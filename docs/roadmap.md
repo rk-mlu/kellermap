@@ -307,6 +307,38 @@ for `spacerat11`: a chain of six steps reaches the map, and it is not one the
 enumerator produces. Whether another untargeted chain reaches the map was not
 tested.
 
+**WP 4.1** puts the chain of WP 4 into the tree as a certificate file. The
+maintainer took decision 4 after WP 4 found the chain.
+
+- The file is `docs/certificates/securityqq10.json`. It is what
+  `Certificate.dumps` writes for the chain that `tests/chains.py` builds: the
+  seven maps, the six steps, Alpoege's three points at the source and the
+  three points at the end. `docs/` ships in the source archive and not in the
+  wheel, and the file goes where `docs/` goes.
+- Every value in it is under terms that allow distribution. Alpoege's map and
+  his three points are printed in arXiv:2608.05392v1 under CC BY 4.0. The map
+  at the end is keller-zero's under MIT. The maps between and the carried
+  points are computed by this project. FMT-1 allows no key for a notice, so
+  `docs/certificates/README.md` carries the attribution, the statement of
+  changes, the MIT notice, and how to check the file.
+- `docs/contracts.md` under "Files and the licence rule" is amended first. It
+  says that the repository holds no certificate file. The amended text names
+  the condition a file has to meet and says that the tree holds only the files
+  a list in `tests/test_certificate.py` names.
+- The test that fails on every file becomes a test that fails on every file
+  not on the list. Each listed file has to be the one the library writes
+  today, character for character, and the checker has to return `VERIFIED`
+  for it. A control shows that a file not on the list is still found.
+
+WP 4.1 is done as planned. `python -m kellermap_check` and `kellermap verify`
+both return `VERIFIED` for the file. A test checks that the README beside it
+carries the MIT notice and the CC BY attribution. `README.md` and
+`docs/api.md` said that the repository keeps no certificate file and are
+corrected.
+
+The amendment of the contract found a wrong sentence in decision 4 of this
+plan, and the decision says so where it stands.
+
 **WP 5** measures the rank. A script computes `n`, `r`, `n + r + 1` and the
 dimension after compression for every map of degree three that the tree
 holds. That includes the maps in `tests/data.py` where the file is present,
@@ -341,7 +373,18 @@ reshapes an interface, so no restructuring has to come first.
    repository holds no file, and a test fails on one. A file of this chain
    would be an example that a reader outside this project can check. The
    proposal is to decide this after WP 4, when it is known whether the chain
-   exists.
+   exists. Decided: the chain of WP 4 becomes the first certificate file.
+   WP 4.1 says how.
+
+   The first sentence of this decision is wrong. The chains to `alpoege12`,
+   `alpoege13`, `alpoege15`, `bcw17` and `spacerat11` also hold only values
+   whose terms allow distribution. They begin at Alpoege's map, which
+   arXiv:2608.05392v1 prints under CC BY 4.0. They end in a map of this
+   project or, for `spacerat11`, in a map of the same paper. Only the chains
+   to `alpoege19` and `macfarlane13` end in a map without a licence. The
+   sentence was found while WP 4.1 amended the contract, and it is kept here
+   because the decision was taken on it. Whether other chains get a file as
+   well is not part of this milestone.
 
 ## What is not planned
 
@@ -363,8 +406,8 @@ figures.
 
 ## Where the milestone stands
 
-WP 1 is this plan. WP 2, WP 3, WP 3.1 and WP 4 are done. Decisions 1 to 3
-are taken. Decision 4 is open: WP 4 found the chain, so it can be taken now.
+WP 1 is this plan. WP 2, WP 3, WP 3.1 and WP 4 are done. All four decisions
+are taken. WP 4.1 is next.
 
 ---
 

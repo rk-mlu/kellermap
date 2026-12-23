@@ -95,7 +95,10 @@ That licence asks for its copyright notice and permission notice to go with
 every substantial portion. Both are in the docstring of the map, so they ship
 in the wheel and in the source archive with the values. Since milestone 0.10
 `scripts/reconstruct_securityqq10.py` holds a second copy of the components,
-and the notice stands beside it in a comment. They are not repeated here. The values are those of the file, written in Python syntax, with the
+and the notice stands beside it in a comment. The certificate file
+`docs/certificates/securityqq10.json` holds the map too, and
+`docs/certificates/README.md` carries the notice and the attribution for it.
+They are not repeated here. The values are those of the file, written in Python syntax, with the
 generators in their names and order.
 
 The submission says how the map was found: by a numerical search over wire

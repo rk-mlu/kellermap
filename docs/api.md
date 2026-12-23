@@ -1490,9 +1490,10 @@ kellermap.errors.VerificationError: [FMT-1] in file Version 2 is not 1.
 ```
 
 The text depends only on what the certificate holds, so a certificate and the
-one read back from its file give the same bytes. The repository keeps no such
-file: the maps of two chains here have no licence, and `docs/contracts.md`
-says why under "Files and the licence rule".
+one read back from its file give the same bytes. The repository keeps one
+such file, `docs/certificates/securityqq10.json`, and no other: the maps of
+two chains here have no licence, and `docs/contracts.md` says under "Files and
+the licence rule" which files may stand in the tree.
 
 ### The independent checker
 

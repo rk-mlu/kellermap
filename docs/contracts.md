@@ -2954,13 +2954,27 @@ those maps. A chain to the published nineteen-dimensional map, or to
 `macfarlane13`, carries a map whose source has no licence. Those two maps are
 in `tests/data.py`, and no distribution of this project ships that file.
 
-So the repository holds no certificate file. The tests write theirs into a
-temporary directory, and a test of work package 3 fails on a file of this
-format anywhere in the tree. `AGENTS.md` asks that a new way for values to
-leave the repository is checked against the licence rule before it is used.
-This paragraph is that check for certificate files. Somebody who writes a file
-of such a chain holds its values under their terms, as somebody who reads
-`tests/data.py` does.
+So the repository holds a certificate file only where every value in it is
+under terms that allow distribution: each map and each point is either this
+project's or published under a licence that permits copies. The notices those
+licences ask for stand beside the file, because FMT-1 allows no key for them.
+`AGENTS.md` asks that a new way for values to leave the repository is checked
+against the licence rule before it is used. This paragraph is that check for
+certificate files. Somebody who writes a file of another chain holds its values
+under their terms, as somebody who reads `tests/data.py` does.
+
+The tests write their own files into a temporary directory. The tree holds
+only the files that a list in `tests/test_certificate.py` names, and a test
+fails on a file of this format anywhere else. A listed file has to be the one
+the library writes for its chain today, and the checker has to verify it.
+Today the list has one entry, `docs/certificates/securityqq10.json`, and
+`docs/certificates/README.md` carries its notices.
+
+*Amended in work package 4.1 of milestone 0.10.* The first wording said that
+the repository holds no certificate file, and a test failed on every one. It
+drew that from the two chains whose end has no licence and applied it to all
+chains. The maintainer decided that the chain to `securityqq10` of work package
+4 goes into the tree, and the condition above replaces the blanket rule.
 
 ### Which of these can fail on supplied data
 

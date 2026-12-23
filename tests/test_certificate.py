@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 import sympy as sp
 
+import kellermap_check
 from kellermap import (
     Certificate,
     Collision,
@@ -1217,16 +1218,80 @@ def certificate_files(root: Path) -> list[str]:
     return found
 
 
-def test_the_repository_holds_no_certificate_file() -> None:
+CERTIFICATES = {"docs/certificates/securityqq10.json": "securityqq10"}
+"""The certificate files the tree may hold, each with its chain in ``chains``.
+
+``docs/contracts.md`` under "Files and the licence rule" says what a file has
+to meet to be on this list, and ``docs/certificates/README.md`` carries the
+notices of the listed files.
+"""
+
+
+def unlisted(root: Path) -> list[str]:
+    """Return the certificate files under ``root`` that the list does not name."""
+    return [name for name in certificate_files(root) if name not in CERTIFICATES]
+
+
+def test_the_repository_holds_only_the_listed_certificate_files() -> None:
     """``docs/contracts.md`` under "Files and the licence rule".
 
-    A file of a chain carries the values of its maps, and two maps of these
-    chains have no licence. So no file of this format is kept in the tree. The
-    tests write theirs in memory or into a temporary directory.
+    A file of a chain carries the values of its maps, and some maps of these
+    chains have no licence. So a file stands in the tree only where the list
+    names it. The tests write their own files in memory or into a temporary
+    directory.
     """
-    found = certificate_files(ROOT)
+    assert unlisted(ROOT) == []
+    assert sorted(certificate_files(ROOT)) == sorted(CERTIFICATES)
 
-    assert not found, f"certificate files in the tree: {found}"
+
+def test_a_file_not_on_the_list_is_found(tmp_path: Path) -> None:
+    """The control: the list lets its own file through and nothing else."""
+    listed = tmp_path / "docs" / "certificates" / "securityqq10.json"
+    listed.parent.mkdir(parents=True)
+    listed.write_text(SMALL_TEXT, encoding="utf-8")
+    (tmp_path / "docs" / "other.json").write_text(SMALL_TEXT, encoding="utf-8")
+
+    assert unlisted(tmp_path) == ["docs/other.json"]
+
+
+@pytest.mark.parametrize("path", sorted(CERTIFICATES))
+def test_a_listed_file_is_the_one_the_library_writes_today(path: str) -> None:
+    """The file in the tree and the chain it records cannot drift apart.
+
+    It is compared character for character with what ``dumps`` writes for the
+    chain ``tests/chains.py`` builds. A change of the format or of the chain
+    fails here until the file is written again. The checker has to verify it,
+    which is what a reader outside the project will run.
+    """
+    text = (ROOT / path).read_text(encoding="utf-8")
+
+    assert text == chains.certificate(CERTIFICATES[path]).dumps(), (
+        f"{path} is stale: write chains.certificate("
+        f"{CERTIFICATES[path]!r}).dumps() to it"
+    )
+    assert kellermap_check.check(text).verdict == kellermap_check.VERIFIED
+
+
+def test_the_notices_of_the_listed_files_stand_beside_them() -> None:
+    """The licences ask for their notices to go with the values.
+
+    FMT-1 allows no key for a notice, so they stand in a file beside the
+    certificates. The MIT notice of keller-zero, and the CC BY attribution
+    of the paper that prints Alpoege's map.
+    """
+    notices = " ".join(
+        (ROOT / "docs" / "certificates" / "README.md")
+        .read_text(encoding="utf-8")
+        .split()
+    )
+
+    assert "Copyright (c) 2026 Open Challenge List contributors" in notices
+    assert (
+        "The above copyright notice and this permission notice shall be included "
+        "in all copies or substantial portions of the Software."
+    ) in notices
+    assert "arXiv:2608.05392v1" in notices
+    assert "https://creativecommons.org/licenses/by/4.0/" in notices
 
 
 def test_the_search_finds_a_certificate_file(tmp_path: Path) -> None:
