@@ -834,6 +834,33 @@ def references_section() -> str:
     return section[: section.index("\n## ", 1)]
 
 
+def milestone_section(version: str) -> str:
+    """Return the section of one milestone, from whichever page holds it.
+
+    It stands on the roadmap while the milestone is open and moves to
+    ``docs/milestones.md`` with its release, so both pages are read.
+    """
+    title = f"# Version {version}\n"
+    for page in (ROADMAP, MILESTONES):
+        text = page.read_text(encoding="utf-8")
+        if title in text:
+            section = text[text.index(title) :]
+            end = section.find("\n# ", 1)
+            return section if end < 0 else section[:end]
+
+    raise AssertionError(f"neither page carries {title.strip()!r}")
+
+
+def home(module: ModuleType, name: str, older: str) -> str:
+    """Return the text that has to carry the figures of one row.
+
+    A row the script names in ``ADDED`` came with a later milestone, and its
+    figures stand in that milestone's section. Every other row stands where it
+    always stood.
+    """
+    return milestone_section("0.10") if name in module.ADDED else older
+
+
 def carrier_section() -> str:
     """Return the work package 1 section of milestone 0.6, without emphasis.
 
@@ -857,10 +884,15 @@ def test_the_pipeline_table_agrees_with_the_measurement_script() -> None:
     written with the weak one; an audit of `0.7.0rc12` found it in that test,
     and this is the table the weak test had been copied from.
     """
+    module = load_pipeline()
     section = references_section()
-    missing = [row for row in pipeline_rows(load_pipeline()) if row not in section]
+    missing = [
+        row
+        for row, stated in zip(pipeline_rows(module), module.TABLE, strict=True)
+        if row not in home(module, stated.name, section)
+    ]
 
-    assert not missing, f"the references page does not carry {missing}"
+    assert not missing, f"the pages do not carry {missing}"
 
 
 def test_the_carrier_table_agrees_with_the_measurement_script() -> None:
@@ -871,10 +903,16 @@ def test_the_carrier_table_agrees_with_the_measurement_script() -> None:
     `0.7.0rc12` with a test that could not see a wrong cell, and an audit of
     that release candidate changed 16 to 17 in one row to show it.
     """
+    module = load_pipeline()
     section = carrier_section()
-    missing = [row for row in carrier_rows(load_pipeline()) if row not in section]
+    names = [name for name, rows in module.CARRIERS.items() for _ in rows]
+    missing = [
+        row
+        for row, name in zip(carrier_rows(module), names, strict=True)
+        if row not in home(module, name, section)
+    ]
 
-    assert not missing, f"the carrier table does not carry {missing}"
+    assert not missing, f"the carrier tables do not carry {missing}"
 
 
 def test_the_complement_of_the_lift_is_stated_beside_the_table() -> None:
@@ -937,17 +975,31 @@ def test_the_laplacian_table_agrees_with_the_two_scripts() -> None:
     dimension of two of the four forms, so a number found anywhere in the
     section proves nothing about the row it belongs to.
     """
+    module = load_pipeline()
     section = laplacian_section()
-    rows = laplacian_rows(load_pipeline(), load_reconstruction())
-    missing = [row for row in rows if row not in section]
+    rows = laplacian_rows(module, load_reconstruction())
+    names = ["prellberg40", *(row.name for row in module.TABLE)]
+    missing = [
+        row
+        for row, name in zip(rows, names, strict=True)
+        if row not in home(module, name, section)
+    ]
 
-    assert not missing, f"the roadmap does not carry {missing}"
+    assert not missing, f"the pages do not carry {missing}"
 
 
 def test_a_changed_laplacian_row_is_found() -> None:
     """The negative control: the same section with one count changed."""
+    module = load_pipeline()
     section = laplacian_section().replace("| 8 999 |", "| 8 998 |")
-    rows = laplacian_rows(load_pipeline(), load_reconstruction())
+    names = ["prellberg40", *(row.name for row in module.TABLE)]
+    rows = [
+        row
+        for row, name in zip(
+            laplacian_rows(module, load_reconstruction()), names, strict=True
+        )
+        if name not in module.ADDED
+    ]
 
     assert [row for row in rows if row not in section] == [rows[1]]
 
@@ -1013,6 +1065,50 @@ def test_a_wrong_cell_is_caught(rows: str, section: str, old: str, new: str) -> 
     mutated = text.replace(old, new)
 
     assert [row for row in expected if row not in mutated]
+
+
+@pytest.mark.parametrize(
+    ("table", "old", "new"),
+    [
+        (
+            "pipeline",
+            "| `securityqq10`, 10 | 20 | 21, 67 monomials | 18, 60 |",
+            "| `securityqq10`, 10 | 20 | 21, 67 monomials | 20, 60 |",
+        ),
+        (
+            "carrier",
+            "| `securityqq10`, `UnipotentStep` | 20 | 16 | 14 | 6 |",
+            "| `securityqq10`, `UnipotentStep` | 20 | 16 | 15 | 6 |",
+        ),
+        (
+            "laplacian",
+            "| `securityqq10` | 36 | 408 | 60 961 | 9 334 |",
+            "| `securityqq10` | 36 | 408 | 60 961 | 9 333 |",
+        ),
+    ],
+)
+def test_a_wrong_cell_of_an_added_row_is_caught(table: str, old: str, new: str) -> None:
+    """The negative control for the rows that stand in a later milestone.
+
+    One cell of each table in the section of milestone 0.10 is changed. The
+    row has to go missing from that section, and the older section must not
+    make up for it.
+    """
+    module = load_pipeline()
+    if table == "pipeline":
+        expected, older = pipeline_rows(module), references_section()
+    elif table == "carrier":
+        expected, older = carrier_rows(module), carrier_section()
+    else:
+        expected = laplacian_rows(module, load_reconstruction())
+        older = laplacian_section()
+
+    (row,) = [row for row in expected if row.startswith(old)]
+    section = milestone_section("0.10")
+
+    assert row in section
+    assert row not in section.replace(old, new)
+    assert row not in older
 
 
 def test_the_order_table_agrees_with_the_measurement_script() -> None:

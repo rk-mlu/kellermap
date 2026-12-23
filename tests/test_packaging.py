@@ -227,6 +227,37 @@ def test_the_wheel_carries_the_library_and_the_checker(
     assert not [name for name in names if name.startswith("tests/")]
 
 
+# Two sentences of the MIT notice of ``examples.securityqq10``. The licence of
+# its source asks for the notice to go with the values, and the maintainer
+# asked for it in the wheel as well as in the archive.
+MIT_NOTICE = (
+    "Copyright (c) 2026 Open Challenge List contributors",
+    "The above copyright notice and this permission notice shall be included",
+)
+
+
+def test_the_mit_notice_ships_with_the_map(
+    archive: tarfile.TarFile, project: Path
+) -> None:
+    """The notice stands in the module that holds the values, in both artefacts."""
+    (wheel,) = sorted((project / "dist").glob("*.whl"))
+    with zipfile.ZipFile(wheel) as opened:
+        in_wheel = opened.read("kellermap/examples.py").decode("utf-8")
+
+    (member,) = [
+        name
+        for name in archive.getnames()
+        if name.endswith("/src/kellermap/examples.py")
+    ]
+    extracted = archive.extractfile(member)
+    assert extracted is not None
+    in_archive = extracted.read().decode("utf-8")
+
+    for text in (in_wheel, in_archive):
+        flat = " ".join(text.split())
+        assert [sentence for sentence in MIT_NOTICE if sentence not in flat] == []
+
+
 def test_the_wheel_installs_the_program(
     archive: tarfile.TarFile, project: Path
 ) -> None:

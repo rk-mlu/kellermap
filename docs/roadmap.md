@@ -46,13 +46,15 @@ SymPy 1.14.0. It used a script outside the tree, and it counted in the way
 `scripts/measure_pipeline.py` counts. As a control, the same script reproduced
 the row of `spacerat11` in that script's table: 60, 56 and 386.
 
-| map | degree three | unipotent | homogeneous | compressed | lift |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| ten-variable map | 10 | 20 | 21, 67 monomials | 18, 60 | 36, `P` of 408 |
-| de Bondt's twelve | 12 | 24 | 25, 52 monomials | 18, 45 | 36, `P` of 330 |
+| from | unipotent | cubic homogeneous | compressed | gradient form |
+| --- | ---: | ---: | ---: | ---: |
+| `securityqq10`, 10 | 20 | 21, 67 monomials | 18, 60 | 36, `P` of 408 |
+| de Bondt's twelve, 12 | 24 | 25, 52 monomials | 18, 45 | 36, `P` of 330 |
 
 Every step was verified, and the collision was carried through to the lift.
-Both maps are published with two points, so each lift carries those two.
+Both maps are published with two points, so each lift carries those two. The
+first row is under a gate since WP 3: `scripts/measure_pipeline.py` recomputes
+it, and a test holds this table against that script.
 
 Three things are worth stating.
 
@@ -66,8 +68,7 @@ De Bondt's map was transcribed from the text of his PDF for this run only. It
 is not in the tree. The text extraction left one exponent ambiguous, in the
 component `x5 + x2^3`. Three other readings were tried, and each gives a map
 of degree seven. The reading taken gives a map of degree three, and its chain
-verifies. It was not
-compared with his ancillary files.
+verifies. It was not compared with his ancillary files.
 
 The ten-variable map was taken from `submissions/SecurityQQ/gadget.json` at
 commit `654a8ec` of that repository. Its Lean proofs were not checked here.
@@ -94,7 +95,7 @@ The same run computed `r` for every map of degree three that
 
 | map | `n` | `r` | `n + r + 1` | after compression |
 | --- | ---: | ---: | ---: | ---: |
-| ten-variable map | 10 | 7 | 18 | 18 |
+| `securityqq10` | 10 | 7 | 18 | 18 |
 | `spacerat11` | 11 | 7 | 19 | 19 |
 | `alpoege12` | 12 | 7 | 20 | 20 |
 | de Bondt's twelve | 12 | 5 | 18 | 18 |
@@ -169,6 +170,43 @@ the row. Its tables of carriers and Laplacians gain the figures of that row,
 and they live in this section. The row is cheap, unlike the two rows that 0.9
 left out of that script.
 
+*Done in WP 3.* `kellermap.examples` holds `securityqq10` and
+`securityqq10_collision`, and `tests/test_examples.py` checks the dimension,
+the degree, the determinant `-2`, the collision, and the MIT notice in the
+docstring. `scripts/measure_pipeline.py` runs the chain on it. Its figures
+stand in the first table of this section, and its carriers and Laplacians
+here:
+
+| stage | n | diagonal ones | carrier | complement |
+| --- | ---: | ---: | ---: | ---: |
+| `securityqq10`, `UnipotentStep` | 20 | 16 | 14 | 6 |
+| `securityqq10`, `HomogenizationStep` | 21 | 17 | 15 | 6 |
+| `securityqq10`, `CompressionStep` | 18 | 14 | 12 | 6 |
+| `securityqq10`, `SymmetricLiftStep` | 36 | 25 | 9 | 27 |
+
+| form | variables | `P` | `P^2` | `Delta(P^2)` |
+| --- | ---: | ---: | ---: | ---: |
+| `securityqq10` | 36 | 408 | 60 961 | 9 334 |
+
+`Delta(P)` and `Delta^2(P^2)` are zero, as for the other lifts.
+
+Three things are worth stating.
+
+The MIT notice stands in the docstring and not in a file of its own. The
+maintainer asked for it in the wheel as well, and a docstring ships in the
+wheel and the source archive with the values it covers. `docs/provenance.md`
+points to it and does not repeat it.
+
+The figures of this row stand here and not beside the older rows on
+`docs/references.md` and `docs/milestones.md`. A figure lives in the milestone
+that produced it, and a released milestone is not edited. The script names
+the row in `ADDED`, and the tests read this section for it. A control changes
+one cell of each of its three tables here and requires the row to go missing.
+
+The test in `tests/test_lift.py` that holds the first three rows of the table
+of 0.9 against the script now takes the rows that are not in `ADDED`, and
+requires three of them.
+
 **WP 4** looks for a chain to the ten-variable map. `peel` runs from
 `examples.alpoege()` and not from its normalization, because the map has
 determinant `-2`. REV-11 forces this, as it did for `spacerat11`. The run takes
@@ -195,10 +233,10 @@ first. The example comes before its chain, because `peel` needs a target. The
 measurement comes last, because its table includes the new example. No package
 reshapes an interface, so no restructuring has to come first.
 
-## Decisions before WP 2
+## Decisions
 
 1. **The name of the example.** By the convention of `spacerat11` it is the
-   author's handle and the dimension. The proposal is `securityqq10`.
+   author's handle and the dimension. Decided: `securityqq10`.
 2. **De Bondt's twelve.** His paper carries the arXiv non-exclusive
    distribution licence. That licence lets arXiv distribute the paper and
    grants nothing to anyone else. So the map can stand in `tests/data.py`,
@@ -209,7 +247,7 @@ reshapes an interface, so no restructuring has to come first.
    the docstring of the example carries the copyright line and points to
    `docs/provenance.md`, which carries the notice. Whether a map of ten
    components needs the notice in the wheel as well is the open part of this
-   question.
+   question. Decided: the notice goes into the wheel as well. WP 3 says how.
 4. **A certificate file in the tree.** The chain of WP 4 would be the first
    chain in which every map has a licence that allows distribution.
    `docs/contracts.md` says under "Files and the licence rule" that the
@@ -238,7 +276,8 @@ figures.
 
 ## Where the milestone stands
 
-WP 1 is this plan. WP 2 is done. The four decisions above are still open.
+WP 1 is this plan. WP 2 and WP 3 are done. Decisions 1 and 3 are taken, and
+decisions 2 and 4 are still open.
 
 ---
 

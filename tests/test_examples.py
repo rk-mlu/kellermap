@@ -41,13 +41,14 @@ COLLISIONS = [name for name in ALL if name not in NAMES]
 
 
 def test_the_module_holds_what_it_says_it_holds() -> None:
-    """Thirteen small maps that recur, four reductions, and the four sources.
+    """Twelve small maps that recur, four reductions, and the five sources.
 
-    And eight collisions, which are not maps and are therefore not covered by
-    the criteria below.
+    And nine collisions, which are not maps and are therefore not covered by
+    the criteria below. The docstring said thirteen small maps until milestone
+    0.10, while the count it stood over was twenty.
     """
-    assert len(NAMES) == 20
-    assert len(COLLISIONS) == 8
+    assert len(NAMES) == 21
+    assert len(COLLISIONS) == 9
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -171,6 +172,7 @@ def test_not_every_example_has_determinant_one() -> None:
         ("alpoege12", "alpoege12_collision", 3),
         ("thompson24_homogeneous", "thompson24_homogeneous_collision", 2),
         ("spacerat11", "spacerat11_collision", 3),
+        ("securityqq10", "securityqq10_collision", 2),
     ],
 )
 def test_each_collision_belongs_to_its_map(
@@ -523,6 +525,70 @@ def test_a_chain_of_six_steps_reaches_it_from_alpoeges_map() -> None:
     reached = outcome.reduction.target.reordered(examples.spacerat11().variables)
 
     assert reached == over_field(examples.spacerat11())
+
+
+# --------------------------------------------------------------------------
+# The published ten-variable map
+# --------------------------------------------------------------------------
+
+# The two sentences of the MIT notice that the licence asks to be carried.
+# The docstring breaks its lines where the licence file does not, so both are
+# compared with the white space collapsed.
+MIT_NOTICE = (
+    "Copyright (c) 2026 Open Challenge List contributors",
+    "The above copyright notice and this permission notice shall be included "
+    "in all copies or substantial portions of the Software.",
+)
+
+
+def missing_notice(text: str) -> list[str]:
+    """Return the sentences of ``MIT_NOTICE`` that ``text`` does not carry."""
+    flat = " ".join(text.split())
+
+    return [sentence for sentence in MIT_NOTICE if sentence not in flat]
+
+
+def test_the_ten_dimensional_map_is_cubic_and_Keller() -> None:  # noqa: N802
+    """Degree three, determinant -2, one below spacerat11."""
+    ten = examples.securityqq10()
+
+    assert (ten.dimension, ten.degree()) == (10, 3)
+    assert ten.determinant() == -2
+
+
+def test_the_ten_dimensional_map_is_not_normalized() -> None:
+    """It stands in Alpoege's coordinates, as spacerat11 does."""
+    ten = examples.securityqq10()
+
+    assert not ten.is_in_MA(1)
+    assert LinearStep.normalize(over_field(ten)).target.determinant() == 1
+
+
+def test_the_ten_dimensional_collision_continues_two_of_alpoeges() -> None:
+    """The source publishes two points, and each begins with one of Alpoege's."""
+    carried = examples.securityqq10_collision()
+    alpoege = set(examples.alpoege_collision().points)
+
+    assert len(carried.points) == 2
+    assert {point[:3] for point in carried.points} < alpoege
+
+
+def test_the_ten_dimensional_map_carries_the_mit_notice() -> None:
+    """The licence of the source asks for its notice beside the values.
+
+    The docstring ships in the wheel and in the source archive with the map,
+    which is why the notice stands there. ``tests/test_packaging.py`` finds it
+    in both.
+    """
+    assert missing_notice(examples.securityqq10.__doc__ or "") == []
+
+
+def test_a_docstring_without_the_notice_is_found() -> None:
+    """The negative control: the same docstring without its copyright line."""
+    doc = examples.securityqq10.__doc__ or ""
+    stripped = doc.replace("Copyright (c) 2026", "")
+
+    assert missing_notice(stripped) == [MIT_NOTICE[0]]
 
 
 # --------------------------------------------------------------------------

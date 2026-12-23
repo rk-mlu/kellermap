@@ -81,6 +81,25 @@ make it this project's: `peel` is given its target, so deriving the map needs
 the map. It is somebody else's, and the reconstruction is a check and not a
 claim of authorship.
 
+`kellermap.examples.securityqq10` and `securityqq10_collision` are the
+ten-variable map of degree three in `submissions/SecurityQQ/gadget.json` of
+<https://github.com/open-challenges/keller-zero>, at commit
+`654a8ec202b86a9e2ae0f7a0e931fb80c0b0b296` of 27 November 2026. The author is
+given there as SecurityQQ. The repository is licensed under the MIT licence.
+That licence asks for its copyright notice and permission notice to go with
+every substantial portion. Both are in the docstring of the map, so they ship
+in the wheel and in the source archive with the values. They are not repeated
+here. The values are those of the file, written in Python syntax, with the
+generators in their names and order.
+
+The submission says how the map was found: by a numerical search over wire
+extensions that respect the grading `(1, -1, -2)` of Alpöge's map, then
+confirmed exactly. Its front matter names a language model, Claude Fable 5.2
+run in Claude Code, as its agent, with the role of author. The repository
+holds Lean proofs of its determinant, its degree and its collision. Those
+proofs were not checked here. The library checks the map itself: the tests
+recompute the determinant, the degree and the image of the two points.
+
 ---
 
 ## How this repository was written

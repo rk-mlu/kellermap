@@ -18,11 +18,12 @@ otherwise about them.
 Provenance, and this module has four kinds of it.
 
 ``alpoege`` and ``gao_quartic`` are the two published counterexamples this
-project starts from. ``thompson24_homogeneous`` and ``spacerat11`` are
-published reductions of the first one, taken from the papers that print them.
-All four are somebody else's mathematics, each docstring names the source and
-its licence, and ``docs/provenance.md`` sorts them and says what the agreement
-of a chain with one of them does and does not establish.
+project starts from. ``thompson24_homogeneous``, ``spacerat11`` and
+``securityqq10`` are published reductions of the first one, taken from the
+papers and the repository that print them. All five are somebody else's
+mathematics, each docstring names the source and its licence, and
+``docs/provenance.md`` sorts them and says what the agreement of a chain with
+one of them does and does not establish.
 
 ``alpoege13`` and ``alpoege12`` are reductions this project found, of the
 published map. Everything else was written for this project's own tests and
@@ -694,6 +695,116 @@ def spacerat11_collision() -> Collision:
                 1,
                 R(13, 2),
             ),
+        ),
+    )
+
+
+def securityqq10() -> PolynomialMap:
+    """Return the published ten-variable cubic reduction of Alpoege's map.
+
+    Degree three, determinant -2, and a collision of two points that continue
+    two of Alpoege's three. The smallest dimension at degree three in this
+    module, one below ``spacerat11``. Not normalized, for the reason
+    ``spacerat11`` is not: it stands in Alpoege's own coordinates, so
+    ``LinearStep.normalize`` comes first.
+
+    Third-party. Transcribed from ``submissions/SecurityQQ/gadget.json`` of
+    https://github.com/open-challenges/keller-zero at commit
+    654a8ec202b86a9e2ae0f7a0e931fb80c0b0b296, of 27 November 2026, where the
+    author is given as SecurityQQ. Changes: the components are written in
+    Python syntax. The generators keep their names and order, and the formulas
+    are not altered. ``docs/provenance.md`` says how the map was found, as far
+    as the source says.
+
+    The name follows the convention of this module for third-party maps,
+    author and dimension.
+
+    That repository is licensed under the MIT licence, whose notice follows.
+
+    MIT License
+
+    Copyright (c) 2026 Open Challenge List contributors
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the
+    "Software"), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to permit
+    persons to whom the Software is furnished to do so, subject to the
+    following conditions:
+
+    The above copyright notice and this permission notice shall be included
+    in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
+    NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+    DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+    OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+    USE OR OTHER DEALINGS IN THE SOFTWARE.
+    """
+    v = sp.symbols("x y z t1:8")
+
+    return PolynomialMap(
+        v,
+        (
+            v[3] ** 2 * v[7]
+            - v[2] * v[3] * v[5]
+            + 2 * v[2] * v[3] ** 2
+            - 3 * v[1] ** 2 * v[5]
+            + 7 * v[1] ** 2 * v[3]
+            + v[0] * v[1] * v[9]
+            + 3 * v[0] * v[1] * v[2]
+            + v[5] * v[7]
+            - v[3] * v[9]
+            - v[2] * v[5]
+            + 4 * v[1] ** 2
+            + v[2],
+            3 * v[3] ** 2 * v[4]
+            - 3 * v[0] * v[2] * v[5]
+            + 6 * v[0] * v[2] * v[3]
+            + v[0] * v[1] * v[8]
+            + 12 * v[0] * v[1] ** 2
+            + 3 * v[4] * v[5]
+            - v[3] * v[8]
+            - 9 * v[1] * v[5]
+            + 3 * v[0] * v[2]
+            + v[1],
+            -v[0] * v[2] * v[6]
+            - v[0] ** 2 * v[4]
+            + v[4] * v[6]
+            - 3 * v[1] * v[6]
+            + 2 * v[0],
+            -v[0] * v[1] + v[3],
+            -v[0] * v[2] + v[4] - 3 * v[1],
+            2 * v[0] * v[1] * v[3] - v[3] ** 2 + v[5],
+            -(v[0] ** 2) + v[6],
+            -v[0] * v[1] * v[2] - 3 * v[1] ** 2 + v[7] - v[2],
+            -3 * v[0] * v[1] * v[4] - 3 * v[3] * v[4] - 6 * v[0] * v[2] + v[8],
+            -v[0] * v[1] * v[7]
+            - 2 * v[0] * v[1] * v[2]
+            - v[3] * v[7]
+            + v[2] * v[5]
+            - 2 * v[2] * v[3]
+            - 7 * v[1] ** 2
+            + v[9],
+        ),
+    )
+
+
+def securityqq10_collision() -> Collision:
+    """Return the two points ``securityqq10`` sends to one image.
+
+    From the same file, in the same coordinates. The first three coordinates
+    of each are two of Alpoege's three points. The image is computed from them
+    rather than written down, as for ``spacerat11``.
+    """
+    return Collision.at(
+        securityqq10(),
+        (
+            (0, 0, R(-1, 4), 0, 0, 0, 0, R(-1, 4), 0, 0),
+            (1, R(-3, 2), R(13, 2), R(-3, 2), 2, R(-9, 4), 1, R(7, 2), 21, R(-153, 8)),
         ),
     )
 

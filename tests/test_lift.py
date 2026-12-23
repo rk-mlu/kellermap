@@ -919,7 +919,8 @@ def test_the_first_three_rows_are_those_of_the_pipeline_script() -> None:
     """The rows the section takes from ``scripts/measure_pipeline.py``.
 
     Held against the script's table, which the references page is held
-    against in turn, so that the section repeats them under a test.
+    against in turn, so that the section repeats them under a test. The rows
+    the script added later, in ``ADDED``, are not in this section.
     """
     path = ROOT / "scripts" / "measure_pipeline.py"
     spec = importlib.util.spec_from_file_location("pipeline_rows", path)
@@ -929,7 +930,9 @@ def test_the_first_three_rows_are_those_of_the_pipeline_script() -> None:
     spec.loader.exec_module(module)
 
     rows = four_stage_rows()
-    for row in module.TABLE:
+    taken = [row for row in module.TABLE if row.name not in module.ADDED]
+    assert len(taken) == 3
+    for row in taken:
         assert rows[row.name] == pipeline_dimensions(row)
 
     # The negative control: one cell changed to a value the table holds

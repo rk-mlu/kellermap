@@ -256,8 +256,10 @@ file it rests on. Nothing in this project depends on the year.
 ## What the pipeline reaches
 
 Milestone 0.6 built the second and third stages of the Reduction Theorem, the
-collision-hull compression and the symmetric lift. Running all four on every
-degree-three map this project holds gives the table below.
+collision-hull compression and the symmetric lift. Running all four on the
+degree-three maps this project held then gives the table below. The row of
+`securityqq10` came with milestone 0.10 and stands in the section of that
+milestone.
 `scripts/measure_pipeline.py` recomputes it, checks every step through the
 library's verification surface, and fails if a figure here changes without the
 script changing with it.
@@ -638,7 +640,7 @@ The literature was searched again for these tables on 23 December 2026.
 
 | Source | Dimension | Determinant | In the suite |
 | --- | --- | ---: | --- |
-| <https://github.com/open-challenges/keller-zero>, `submissions/SecurityQQ` | 10 | −2 | no |
+| <https://github.com/open-challenges/keller-zero>, `examples.securityqq10()` | 10 | −2 | yes |
 | <https://gist.github.com/Spacerat/08b4a43f6b6ca57178efabc220170ce8> | 11 | −2 | yes |
 | <https://github.com/royvanrijn/jacobian-research> | 12 | 1 | no |
 | M. de Bondt, arXiv:2610.24889, Section 4.6 | 12 | 1 | no |
@@ -697,10 +699,12 @@ not copied, and `tests/data.py` holds the one earlier case of the same kind.
 
 De Bondt's maps are not in the suite either. His paper carries the arXiv
 non-exclusive distribution licence, which grants nothing to anyone but arXiv.
-The ten-variable map of keller-zero carries the MIT licence.
-`docs/roadmap.md` plans both under "Version 0.10": the ten-variable map as an
-example, and a decision on whether de Bondt's twelve may stand in
-`tests/data.py`.
+`docs/roadmap.md` lists under "Version 0.10" the decision on whether de
+Bondt's twelve may stand in `tests/data.py`.
+
+The ten-variable map of keller-zero carries the MIT licence. It is in the
+suite since milestone 0.10, as `examples.securityqq10`, with the notice of
+that licence in its docstring. `docs/provenance.md` records the rest.
 
 The determinant of the map of de Bondt's Section 4.6 was computed here, from a
 transcription that is not in the tree. The two cells left empty in that table
