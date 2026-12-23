@@ -56,6 +56,11 @@ number maintained in one place and checked in none does. What it says now holds
 whenever it is read, and the milestone paragraphs below carry the history.
 `docs/errata.md` records the stale one.
 
+**Milestone `0.10`, open.** The milestone adds no obligation, so this page
+carries no `[0.10]` marker. It amends two places, and each amendment says so
+where it stands: CHK-8 no longer counts its chains, and "Files and the licence
+rule" allows a certificate file in the tree under a condition.
+
 **Milestone `0.9`, closed.** The milestone added thirty-three obligations,
 and their `[0.9]` markers are gone with the close. Three of them were
 implemented in work package 1.1: LIN-7, TRA-9 and UNI-13. With HOM-12 they make the conditional chain of Theorem 2.1(b) explicit for every

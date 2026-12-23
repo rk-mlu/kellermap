@@ -5,6 +5,46 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc1
+
+The milestone brings the project to the literature of today. It adds two maps
+published since 0.9.0, a chain to the smaller of them, the first certificate
+files in the tree, and a measurement of the rank of the cubic part. It is the
+first release candidate, and it goes to an external audit.
+
+### Added
+
+- `examples.securityqq10()` and `securityqq10_collision()`, the map of degree
+  three in ten variables of keller-zero, with its MIT notice in the docstring.
+- `scripts/reconstruct_securityqq10.py`, a chain of six steps from Alpoege's
+  map to it, replayed without the library. It is the ninth chain under the
+  controls of the checker, CHK-8.
+- Three certificate files under `docs/certificates/`, with the notices their
+  sources ask for. `kellermap verify` checks each of them.
+- `scripts/measure_rank.py`, which builds a cubic homogeneous map from the rank
+  of the cubic part and checks it, run by `make measure`.
+- De Bondt's map of twelve variables in `tests/data.py`, which the source
+  archive excludes.
+
+### Changed
+
+`docs/contracts.md` allows a certificate file in the tree where every value in
+it is under terms that allow distribution. It used to allow none. CHK-8 no
+longer counts the chains it applies to. Both amendments are visible where they
+stand.
+
+### Corrected
+
+The release 0.9.0 called figures the smallest that were not, and the
+references page said that Macfarlane's map could not be in the suite.
+`docs/errata.md` has both entries.
+
+### Evidence
+
+`docs/roadmap.md` under "Version 0.10" says what each package did, with the
+measurements and the argument for the rank. `docs/references.md` holds the
+figures of the literature.
+
 ## 0.9.0
 
 The milestone gives a certified chain and its witness a file, a checker that

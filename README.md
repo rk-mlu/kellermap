@@ -43,14 +43,14 @@ machine-checkable certificate.
 
 ## Project Status
 
-Current version: **0.9.0**
+Current version: **0.10.0rc1**
 
 DOI: [10.5281/zenodo.23839738](https://doi.org/10.5281/zenodo.23839738). That
 is the DOI of the newest release, reserved on Zenodo before that release. A
 release candidate is not deposited and has none of its own, so while the
 candidates for a release run, the DOI names the release before them: `0.6.0`
-through the candidates for `0.7.0`, `0.7.0` through those for `0.8.0`, and
-`0.8.0` through those for `0.9.0`.
+through the candidates for `0.7.0`, `0.7.0` through those for `0.8.0`,
+`0.8.0` through those for `0.9.0`, and `0.9.0` through those for `0.10.0`.
 `CITATION.cff` carries the same number and a test holds the two against each
 other. The sentence used to name the candidate it was written for and went
 stale at the next one, which is why it names none.
@@ -101,52 +101,43 @@ record holds.
   to degree three; `reduce_to_multi_affine` starts there and removes the
   squares, which is the half of Theorem 2.1(b) the homogenization cannot
   supply.
-- **Example maps** that recur, including four maps this project did not write
+- **Example maps** that recur, including five maps this project did not write
   and the reductions it derived from them.
 - **Obligations, not conventions.** Every promise the verification surface
   makes is written in `docs/contracts.md` under a stable identifier, and the
   exception that fails cites it.
 
-### This milestone, 0.9
+### This milestone, 0.10
 
-Certificates outside the running process. Until this milestone a certificate
-existed only as an object in memory, and only eight reconstruction scripts,
-written by hand, checked a chain without the library.
+The literature of today. Since 0.9.0 smaller counterexamples were published,
+and the references page and the suite follow them.
 
-**The file.** `Certificate` writes a chain, the collisions of its maps and a
-witness to one JSON file, and reads it back. Every map is written once and
-every step as the parameters of its constructor, so a file holds what a reader
-needs and nothing that can be derived from it. A step read from a file is
-`SUPPLIED`, so verifying it is a check that can fail. FMT-1 to FMT-12 in
-`docs/contracts.md` state the format.
+**New maps.** `examples.securityqq10()` is the map of degree three in ten
+variables of keller-zero. De Bondt's map of twelve variables stands in
+`tests/data.py`, because the licence of its paper does not allow copies. The
+pipeline of milestone 0.6 runs on both without a change.
 
-**The checker.** `kellermap_check` is a second package in the same wheel. It
-reads a file without importing `kellermap`, checks every obligation a file can
-break, and reports `VERIFIED`, `INCOMPLETE` or `REFUSED`, the last with the
-identifier of the obligation that failed. On the chains of the eight
-reconstruction scripts it agrees with what the scripts compute, and the
-scripts stay as its controls. CHK-1 to CHK-8.
+**A chain to the ten-variable map.** `peel` finds a chain of six steps from
+Alpoege's map to it. `scripts/reconstruct_securityqq10.py` replays the chain
+without the library, and the checker verifies it under CHK-8.
 
-**The view and the program.** `to_latex` shows a file the checker verifies as
-a LaTeX document. `kellermap verify FILE` runs the checker, and
-`kellermap latex FILE` writes the view. TEX-1 to TEX-6 and CLI-1 to CLI-4.
+**Certificate files.** `docs/certificates/` holds the chains to
+`securityqq10`, `alpoege12` and `spacerat11` as files that
+`kellermap verify` checks, with the notices of their sources. `docs/contracts.md`
+says under "Files and the licence rule" which files may stand there.
 
-**The probe runner.** `scripts/mutation_probe.py` could not report a missed
-probe, and when that began cannot be settled from this repository. It now
-starts every run with a control that has to be missed. `docs/errata.md` records
-what the earlier runs reported.
+**The rank of the cubic part.** `scripts/measure_rank.py` builds from a map of
+degree three a cubic homogeneous map whose size depends on the rank of its
+cubic part, and checks it. The roadmap states the argument.
 
-The repository holds no view. Since milestone 0.10 it holds three
-certificate files under `docs/certificates/`, which `kellermap verify`
-checks. Two of
-the chains end in maps whose licence could not be established, and a file
-holds the values of its maps. `docs/contracts.md` says under "Files and the
-licence rule" which files may stand in the tree.
+The figures stand in `docs/roadmap.md` under "Version 0.10" and in
+`docs/references.md`.
 
 ### Next
 
-The research questions milestones 0.7 and 0.8 left open go to a milestone of
-their own. The plan is in `docs/roadmap.md`.
+The research questions milestones 0.7 and 0.8 left open, and the question
+whether a search should minimize the rank of the cubic part, go to a milestone
+of their own. The plan is in `docs/roadmap.md`.
 `CHANGELOG.md` lists what each release changed, and the milestones before
 this one are there rather than here.
 

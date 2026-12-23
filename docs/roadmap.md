@@ -497,6 +497,18 @@ figures.
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All four decisions are taken. Every package of the plan is done.
 
+What a reviewer should read first. The argument for `n + r + 1` under WP 5,
+which is this project's reading of de Bondt's Theorem 2.2 and the one piece of
+mathematics the milestone adds. Then the amendment of "Files and the licence
+rule" in `docs/contracts.md` with the notices in `docs/certificates/README.md`,
+since the tree now distributes values of other people. Then the two entries of
+`docs/errata.md`.
+
+The literature was checked again for WP 2 when this milestone was planned, on
+the day the candidate was cut.
+
+`0.10.0rc1` is tagged from here.
+
 ---
 
 # Long-term Goals
