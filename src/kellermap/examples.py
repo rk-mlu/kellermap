@@ -579,8 +579,9 @@ def spacerat11() -> PolynomialMap:
     """Return the published eleven-variable cubic reduction of Alpoege's map.
 
     Degree three, determinant -2, and it carries Alpoege's collision. The
-    smallest dimension at degree three this project knows of, one below
-    ``alpoege12``.
+    smallest dimension at degree three in this module, one below
+    ``alpoege12``. It is not the smallest published one, and
+    ``docs/references.md`` says which is.
 
     Not normalized: the linear part of its displacement is not zero and the
     determinant is not one, so ``UNI-2`` refuses it and ``LinearStep.normalize``

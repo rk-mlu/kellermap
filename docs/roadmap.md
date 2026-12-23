@@ -137,6 +137,29 @@ documentation only.
 The literature is searched again on the day the package is written, and the
 page says on which day.
 
+*Done in WP 2.* The search on 23 December 2026 found nothing newer than the
+three publications above. Five things differ from the plan.
+
+The package changes one docstring, so it is not documentation only in the
+strict sense. The docstring of `examples.spacerat11` called eleven the
+smallest dimension at degree three this project knows of. It now says that
+eleven is the smallest in that module and not the smallest published.
+
+A fourth sentence was wrong, and it was not in the plan. "What the comparison
+establishes" called 13 the smallest count recorded at degree three. It has
+contradicted the table on the same page since milestone 0.6. The entry in
+`docs/errata.md` covers it beside the other three.
+
+Wang and Yan stand in a subsection of their own under "The counterexample",
+because their result concerns degree in dimension three and not the maps the
+section describes.
+
+The table at degree three lists de Bondt's maps of Sections 4.4 and 4.5 as
+well. Their determinants were not computed, and the cells stay empty.
+
+The section "Is reusing a carrier known?" gains a paragraph, because
+keller-zero names the same move and its ten-variable map depends on it.
+
 **WP 3** adds the ten-variable map to `kellermap.examples`, with its
 collision. The source is the file and commit named above. `docs/provenance.md`
 records the source, the commit, the author's handle, the licence, and what the
@@ -215,7 +238,7 @@ figures.
 
 ## Where the milestone stands
 
-WP 1 is this plan. No other package is done.
+WP 1 is this plan. WP 2 is done. The four decisions above are still open.
 
 ---
 

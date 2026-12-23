@@ -935,3 +935,38 @@ can show a gap in the set.
 **Worth keeping:** the runner is a check of the other checks, and it had no
 negative control of its own. A tool that can only answer yes needs what every
 other check here needs: a case where the answer has to be no.
+
+## The release 0.9.0 called figures the smallest that were not
+
+**Said, in `docs/references.md` as released with `0.9.0`:** under "What that
+does and does not establish", that composing published constructions reaches
+the smallest figures anybody has published at the cubic homogeneous stage and
+for the quartic gradient form, which were 19 and 38. Under "What the pipeline
+of milestone 0.6 makes of it", that 19 equals the smallest cubic homogeneous
+figure the page records. Under "What the comparison establishes", that 13 is
+the smallest count recorded at degree three. The docstring of
+`examples.spacerat11` called eleven the smallest dimension at degree three
+this project knows of.
+
+**True:** de Bondt, arXiv:2610.24889v1, published 18 cubic homogeneous
+variables and a quartic in 36 on 17 October 2026, two weeks before the
+release. The sentence about 13 was wrong for longer. It contradicted the table
+on the same page, which has listed Spacerat's eleven since milestone 0.6. The
+sentence about eleven became wrong after the release, when keller-zero
+published a map of degree three in ten variables on 27 November 2026.
+
+**Found** when milestone 0.10 opened, by a search of the literature that
+`AGENTS.md` asks for before a number leaves the repository. That search was not
+made for the release of 0.9. The sentence about 13 was found while the page
+was corrected.
+
+**Now:** `docs/references.md` lists the new figures in its tables by stage and
+says that de Bondt's are smaller than 19 and 38. The sentences above say what
+holds now, and none of them names a smallest figure. The docstring of `spacerat11` no longer
+calls eleven the smallest. The roadmap of 0.10 records the measurement that
+takes the pipeline to 18 and 36 from two other maps.
+
+**Worth keeping:** 0.9 changed no figure, and that made the check look
+unnecessary. A figure can become wrong without any change in this repository,
+because its claim is about the literature. The check is owed at every release
+that ships the claim.

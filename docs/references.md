@@ -191,6 +191,23 @@ reductions and their dimension is what distinguishes them; this paper carries
 two maps in three variables, the cuspidal cubic of §3.4 and the quartic here,
 and the geometric degree is what tells them apart.
 
+### Low degree in three variables
+
+**Wang, J., Yan, D.** *Quartic Keller Maps and Tameness in Three Variables.*
+arXiv:2610.36495v2, 22 December 2026. Version 1 is of 27 October 2026.
+
+The paper proves that a Keller map of `C^3` of total degree at most four is an
+automorphism, and that this automorphism is tame. It proves the same over every
+field of characteristic zero. The paper names the case of degree three as
+known before. In three variables, total degrees five and six then remain open.
+Alpöge's map has total degree seven. Gao's map of §3.5 has components of
+degrees 4, 11 and 12, so its geometric degree is four and its total degree is
+twelve.
+
+Nothing in this library rests on the paper, and nothing in it was checked
+here. It is recorded because it says where the question in dimension three
+stands.
+
 ---
 
 ## Whose conjecture, and whose chair
@@ -290,23 +307,49 @@ which reports a quartic potential in 48 variables with 382 monomials over
 Thompson's map from 17 to 18. Nothing here rests on that index; this page has
 never asserted it and the Prellberg reconstruction does not recompute it.
 
+Smaller figures at both stages were published on 17 October 2026, in
+
+**de Bondt, M.** *Alpöge's counterexample to the JC, Economic Stabilization,
+and Zhao's Vanishing Conjecture.* arXiv:2610.24889v1, 17 October 2026.
+
+The paper starts from a rescaled and permuted form of Alpöge's map. Section
+4.6 reduces it to a map of degree three in twelve variables, of which five
+components carry a cubic term. The table in Section 4.7 takes that map to a
+cubic homogeneous one in 18 variables and to a quartic in 36. Its Theorem 2.2
+makes the map unipotent and homogeneous in one step. That step costs one
+variable for each degree a component has above two, and one more for the
+homogenizing variable. All maps of the paper are over the integers or the
+Gaussian integers.
+
+The paper carries the arXiv non-exclusive distribution licence. That licence
+lets arXiv distribute the paper and grants nothing to anyone else, so nothing
+is transcribed from it here.
+
+So 19 and 38 have not been the smallest published figures at their stages
+since 17 October 2026. `docs/errata.md` records that `0.9.0` said they were.
+
 ### What that does and does not establish
 
-It establishes that composing published constructions reaches the smallest
-figures anybody has published at those two stages, and that every step of the
-composition carries a machine-checkable certificate. Two routes arriving at 19
-and 38 independently is evidence about the numbers and not about either route.
+It establishes that composing published constructions reaches van Rijn's
+figures at those two stages, and that every step of the composition carries a
+machine-checkable certificate. Two routes arriving at 19 and 38 independently
+is evidence about the numbers and not about either route. When the table was
+made, in milestone 0.6, those were the smallest published figures. De Bondt's
+18 and 36 are smaller. From two other maps of degree three the same
+composition reaches 18 and 36 as well, and `docs/roadmap.md` has that
+measurement under "Version 0.10".
 
 What it does not establish is that anything here is first. It is not: those two
 bounds were stated on 30 July 2026, and this project reached them on 30 August
 by a chain of five constructions none of which is its own.
 
 It establishes nothing about minimality. The number depends on the map the
-pipeline starts from, and `spacerat11` is the smallest degree-three map this
-project knows of rather than the smallest that exists. `docs/milestones.md`
-records the open question of whether the dimension at degree three is even the
-right thing to minimize; three data points say it is monotone and three data
-points are not a theorem.
+pipeline starts from. `spacerat11` was the smallest degree-three map this
+project knew of when the table was made, and a smaller one has been published
+since. `docs/milestones.md` records the open question of whether the dimension
+at degree three is even the right thing to minimize. `docs/roadmap.md` under
+"Version 0.10" measures a second quantity beside it. Those measurements are
+hints and not a theorem.
 
 It establishes no new mathematics. The eleven-variable map is Spacerat's, the
 two stages are Bass, Connell and Wright's, the compression is Prellberg's, and
@@ -589,15 +632,21 @@ at two stages if two of its forms are published.
 These are *different* reductions of the same source, not alternative
 descriptions of one another.
 
+The literature was searched again for these tables on 23 December 2026.
+
 ### Degree three
 
 | Source | Dimension | Determinant | In the suite |
 | --- | --- | ---: | --- |
+| <https://github.com/open-challenges/keller-zero>, `submissions/SecurityQQ` | 10 | −2 | no |
 | <https://gist.github.com/Spacerat/08b4a43f6b6ca57178efabc220170ce8> | 11 | −2 | yes |
 | <https://github.com/royvanrijn/jacobian-research> | 12 | 1 | no |
+| M. de Bondt, arXiv:2610.24889, Section 4.6 | 12 | 1 | no |
+| M. de Bondt, arXiv:2610.24889, Section 4.5 | 12 | | no |
 | this project, `examples.alpoege12()` (derived) | 12 | 1 | yes |
 | A. Macfarlane, `F13` | 13 | 1 | no |
 | this project, `examples.alpoege13()` (derived) | 13 | 1 | yes |
+| M. de Bondt, arXiv:2610.24889, Section 4.4 | 14 | | no |
 | this project, `examples.alpoege15()` (derived) | 15 | 1 | yes |
 | this project, `examples.bcw17()` (derived) | 17 | 1 | yes |
 | <https://rhicksrad.github.io/jacobian-degree3/> | 19 | −2 | yes* |
@@ -607,6 +656,7 @@ descriptions of one another.
 
 | Source | Dimension | In the suite |
 | --- | --- | --- |
+| M. de Bondt, arXiv:2610.24889, Section 4.7 | 18 | no |
 | <https://github.com/royvanrijn/jacobian-research> | 19 | no |
 | this project, from `spacerat11` | 19 | derived, not stored |
 | A. Macfarlane, `G20` | 20 | no |
@@ -618,6 +668,7 @@ descriptions of one another.
 
 | Source | Dimension | In the suite |
 | --- | --- | --- |
+| M. de Bondt, arXiv:2610.24889, Section 4.7 | 36 | no |
 | <https://github.com/royvanrijn/jacobian-research> | 38 | no |
 | this project, from `spacerat11` | 38 | derived, not stored |
 | arXiv:2608.12543v2 | 40 | derived, not stored |
@@ -640,9 +691,34 @@ checked against it; Spacerat's came in with work package 6 as
 are transcribed from the licensed presentation and not from the link in the
 row, which `docs/provenance.md` records.
 
-Macfarlane's `F13` and `G20` and the twelve-variable map above are not in the
+Macfarlane's `F13` and `G20` and van Rijn's twelve-variable map are not in the
 suite and cannot be: neither repository carries a licence. They are cited and
 not copied, and `tests/data.py` holds the one earlier case of the same kind.
+
+De Bondt's maps are not in the suite either. His paper carries the arXiv
+non-exclusive distribution licence, which grants nothing to anyone but arXiv.
+The ten-variable map of keller-zero carries the MIT licence.
+`docs/roadmap.md` plans both under "Version 0.10": the ten-variable map as an
+example, and a decision on whether de Bondt's twelve may stand in
+`tests/data.py`.
+
+The determinant of the map of de Bondt's Section 4.6 was computed here, from a
+transcription that is not in the tree. The two cells left empty in that table
+were not computed.
+
+### Stages these tables do not have
+
+Some published figures belong to none of the three tables, because they sit
+at another degree or are not homogeneous. They are not comparable with the
+rows above.
+
+- De Bondt, arXiv:2610.24889, gives a unipotent map of degree three in 17
+  variables that is not homogeneous, and a quartic potential in 34 variables
+  that is not homogeneous either. At degree seven, without the reduction to
+  degree three, he gives a unipotent map in 14 variables, a homogeneous one in
+  15, and potentials in 28 and 30 variables.
+- keller-zero gives a map of degree four in seven variables. De Bondt's table
+  in Section 4.7 gives eight at that degree.
 
 The two rows belonging to this project are both marked *derived*, and both mean
 the same thing by it: the suite builds each of them from Alpöge's map and
@@ -947,10 +1023,12 @@ built: 11, then 22 after the unipotent reduction, 23 after the homogenization,
 19 after collision-hull compression. Every step is verified by the library and
 the three points arrive.
 
-That equals the smallest cubic homogeneous figure this page records, and it is
-not below it. The paragraph used to say it was one below Macfarlane's 20, with
-the note that the literature had been checked and nothing smaller found. That
-was wrong when it was written, and not because of anything published since:
+That equals van Rijn's figure, and it is not below it. It is not the smallest
+cubic homogeneous figure this page records either: de Bondt's 18 is smaller,
+as "Against the published figures" above says. The paragraph used to say it
+was one below Macfarlane's 20, with the note that the literature had been
+checked and nothing smaller found. That was wrong when it was written, and not
+because of anything published since:
 "Against the published figures" above states on this same page that 19 and 38
 are van Rijn's figures as well as this project's, by a different route and a
 month earlier. Two sections of one page disagreed, and the one that was checked
@@ -1087,11 +1165,13 @@ has no figure at that stage, having never carried out the homogenization.
 
 ### What the comparison establishes
 
-At the degree-≤3 stage, 13 is the smallest count recorded, and it is reached
-independently twice: by Macfarlane on 22 July 2026 from Thompson's normal form,
-and by this project on 24 August 2026 from Alpöge's map by search. Against 15
-and 17 of this project's own earlier chains, 19 published, and 39 tracked as a
-bound.
+At the degree-≤3 stage, 13 is reached independently twice: by Macfarlane on
+22 July 2026 from Thompson's normal form, and by this project on 24 August 2026
+from Alpöge's map by search. Against 15 and 17 of this project's own earlier
+chains, 19 published, and 39 tracked as a bound. It is not the smallest count
+recorded. Spacerat's 11 was published before either of them, and the
+ten-variable map of keller-zero is smaller still. The table under "Degree
+three" lists both.
 
 It is not a claim of priority, and the section above says who was earlier. It
 is not a claim of minimality either; the reasons are under "What it does not
@@ -1130,6 +1210,13 @@ We make no claim of novelty. The absence of a reference here says only that a
 serious search did not turn one up; the technique is simple enough that it may
 well be folklore, and someone who knows the literature better may recognise it
 at once. If a source is found, it belongs in this section.
+
+The published maps of degree three use the move as well. The eleven-variable
+gist reuses an introduced coordinate, as the section on it says. keller-zero
+calls such a coordinate a wire, in `lean/KellerZero/Wire.lean`. Its
+ten-variable map saves one variable over the eleven-variable map by letting
+one wire serve two components. Neither source discusses whether the move is
+known.
 
 ### `alpoege15`
 
