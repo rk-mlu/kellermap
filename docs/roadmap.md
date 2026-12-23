@@ -9,9 +9,213 @@ They were moved there in work package 1 of milestone 0.9. From then on a
 milestone moves there in its release commit, and a test in
 `tests/test_documentation.py` holds the two pages to the declared version.
 
-No milestone is open after `0.9.0`. The next one opens here with its first work
-package. The research questions 0.9 left aside are listed in its section on
-that page, under "What is not planned".
+---
+
+# Version 0.10
+
+The literature after 0.9, and the rank of the cubic part.
+
+## Why this milestone
+
+`0.9.0` was released on 31 October 2026. Three publications have changed what
+`docs/references.md` calls the smallest published figures. One of them
+appeared before that release.
+
+- **de Bondt, arXiv:2610.24889v1**, 17 October 2026. Counterexamples to
+  JC(12,3), HJC(18,3) and HVC(36,4): twelve variables at degree three, 18
+  cubic homogeneous, and a quartic gradient form in 36. The paper also skips
+  the reduction to degree three and reaches HJC(15) and HVC(30) at degree
+  seven, and it gives non-homogeneous forms in 17 and 34.
+- **keller-zero**, `open-challenges/keller-zero` on GitHub, MIT licence. A map
+  of degree three in ten variables with determinant `-2`, submitted on
+  27 November 2026 under the handle SecurityQQ. Spacerat's map had eleven.
+- **Wang and Yan, arXiv:2610.36495**, v2 of 22 December 2026. A Keller map of
+  `C^3` of degree at most four is a tame automorphism. In dimension three only
+  degrees five and six remain open.
+
+`docs/references.md` says that 19 and 38 are the smallest published figures at
+their stages. That has been wrong since 17 October, and `0.9.0` shipped it.
+`AGENTS.md` asks for the literature to be checked again before a number leaves
+the repository. That check was not made at the release.
+
+## What was measured when the milestone opened
+
+The pipeline of milestone 0.6 was run, unchanged, on the two new maps of degree
+three. The run took place on 2026-12-23 on `paddy4`, with Python 3.10.20 and
+SymPy 1.14.0. It used a script outside the tree, and it counted in the way
+`scripts/measure_pipeline.py` counts. As a control, the same script reproduced
+the row of `spacerat11` in that script's table: 60, 56 and 386.
+
+| map | degree three | unipotent | homogeneous | compressed | lift |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ten-variable map | 10 | 20 | 21, 67 monomials | 18, 60 | 36, `P` of 408 |
+| de Bondt's twelve | 12 | 24 | 25, 52 monomials | 18, 45 | 36, `P` of 330 |
+
+Every step was verified, and the collision was carried through to the lift.
+Both maps are published with two points, so each lift carries those two.
+
+Three things are worth stating.
+
+The pipeline reaches 18 and 36 without a change to the library. Those are de
+Bondt's figures. He reaches them by a direct stabilization, and the pipeline
+reaches them through the stages of Section 4 and the compression. No priority
+is claimed. Whether his 18 and the two 18 of this table are linearly
+equivalent has not been checked.
+
+De Bondt's map was transcribed from the text of his PDF for this run only. It
+is not in the tree. The text extraction left one exponent ambiguous, in the
+component `x5 + x2^3`. Three other readings were tried, and each gives a map
+of degree seven. The reading taken gives a map of degree three, and its chain
+verifies. It was not
+compared with his ancillary files.
+
+The ten-variable map was taken from `submissions/SecurityQQ/gadget.json` at
+commit `654a8ec` of that repository. Its Lean proofs were not checked here.
+The library checked the map itself: the determinant, the degree and the
+collision.
+
+## The rank of the cubic part
+
+Let `F = X + F_(2) + F_(3)` be a map in `MA^1`. Write the coefficients of the
+cubic part as a matrix, one row per component and one column per cubic
+monomial. Call its rank `r`.
+
+`r` does not change under a linear change of the target. So the normalization
+does not change it. A linear conjugation of `F` does not change it either, and
+such a conjugation can leave cubic terms in only `r` components while the
+linear part stays the identity. De Bondt's Theorem 2.2, with `d = 3`, gives a
+cubic homogeneous map in `n + c + 1` variables, where `c` is the number of
+components that carry a cubic term. Applied after that conjugation, it gives
+`n + r + 1`. This argument is this project's and is not yet checked by
+anything. WP 5 states it in full or withdraws it.
+
+The same run computed `r` for every map of degree three that
+`kellermap.examples` holds, and for the two new ones:
+
+| map | `n` | `r` | `n + r + 1` | after compression |
+| --- | ---: | ---: | ---: | ---: |
+| ten-variable map | 10 | 7 | 18 | 18 |
+| `spacerat11` | 11 | 7 | 19 | 19 |
+| `alpoege12` | 12 | 7 | 20 | 20 |
+| de Bondt's twelve | 12 | 5 | 18 | 18 |
+| `alpoege13` | 13 | 8 | 22 | 22 |
+| `alpoege15` | 15 | 8 | 24 | 23 |
+| `bcw17` | 17 | 8 | 26 | 23 |
+
+On these seven maps the compression never ends above `n + r + 1`, and it ends
+there on five of them. That is a hint and not a result.
+
+It bears on the question that milestone 0.6 recorded and did not answer: is
+the dimension at degree three the right quantity for a search to minimize?
+`docs/milestones.md` has it under "Version 0.6". De Bondt's twelve has two
+variables more than the ten-variable map and reaches the same 18, because its
+`r` is two smaller. If the hint holds, a search towards a small lift should
+minimize `n + r` and not `n`.
+
+## The packages
+
+Internal versions `0.9.k`, tags `wp/0.9.k`.
+
+**WP 1** is this plan. Documentation only. It states no obligation, adds no
+check and changes no code.
+
+**WP 2** brings `docs/references.md` to the literature of today. It is
+documentation only.
+
+- The tables by stage gain the new rows: ten variables at degree three, de
+  Bondt's twelve at degree three, his 18 cubic homogeneous and his 36 for the
+  quartic gradient form.
+- The sections that call 11, 19 and 38 the smallest figures are rewritten to
+  the present position.
+- De Bondt's other routes stand at stages the tables do not have: the
+  non-homogeneous 17 and 34, and the routes at degree seven to 15 and 30. One
+  paragraph records them.
+- Wang and Yan go under "The counterexample".
+- `docs/errata.md` gains an entry: `0.9.0` called figures the smallest
+  published that were not.
+
+The literature is searched again on the day the package is written, and the
+page says on which day.
+
+**WP 3** adds the ten-variable map to `kellermap.examples`, with its
+collision. The source is the file and commit named above. `docs/provenance.md`
+records the source, the commit, the author's handle, the licence, and what the
+submission says about how the map was found. The tests check the determinant
+`-2`, the degree three and the collision. `scripts/measure_pipeline.py` gains
+the row. Its tables of carriers and Laplacians gain the figures of that row,
+and they live in this section. The row is cheap, unlike the two rows that 0.9
+left out of that script.
+
+**WP 4** looks for a chain to the ten-variable map. `peel` runs from
+`examples.alpoege()` and not from its normalization, because the map has
+determinant `-2`. REV-11 forces this, as it did for `spacerat11`. The run takes
+a budget.
+
+- If it finds a chain, the chain goes into `tests/chains.py` and gets a
+  reconstruction script that does not use the library. The checker has to
+  agree with that script, as CHK-8 asks for the other chains. CHK-8 speaks of
+  eight chains, and its wording is amended visibly. The steps are compared
+  with the offer of the untargeted enumerator, as for `spacerat11`. The chain
+  also says whether Alpoege's third point arrives.
+- If it finds none, the section records what this run did not find, and
+  nothing more.
+
+**WP 5** measures the rank. A script computes `n`, `r`, `n + r + 1` and the
+dimension after compression for every map of degree three that the tree
+holds. That includes the maps in `tests/data.py` where the file is present,
+and the script reports "not checked" where it is absent. The table above moves
+under a gate. The argument for `n + r + 1` is either written out in full or
+withdrawn. The package states no obligation.
+
+Why this order. `docs/references.md` states something false today, so it goes
+first. The example comes before its chain, because `peel` needs a target. The
+measurement comes last, because its table includes the new example. No package
+reshapes an interface, so no restructuring has to come first.
+
+## Decisions before WP 2
+
+1. **The name of the example.** By the convention of `spacerat11` it is the
+   author's handle and the dimension. The proposal is `securityqq10`.
+2. **De Bondt's twelve.** His paper carries the arXiv non-exclusive
+   distribution licence. That licence lets arXiv distribute the paper and
+   grants nothing to anyone else. So the map can stand in `tests/data.py`,
+   like the two maps whose licence could not be established, or nowhere. The
+   proposal is `tests/data.py`. Then a test can hold its row from a checkout.
+3. **The MIT notice.** The MIT licence asks that its copyright notice and
+   permission notice go with every substantial portion. The proposal is that
+   the docstring of the example carries the copyright line and points to
+   `docs/provenance.md`, which carries the notice. Whether a map of ten
+   components needs the notice in the wheel as well is the open part of this
+   question.
+4. **A certificate file in the tree.** The chain of WP 4 would be the first
+   chain in which every map has a licence that allows distribution.
+   `docs/contracts.md` says under "Files and the licence rule" that the
+   repository holds no file, and a test fails on one. A file of this chain
+   would be an example that a reader outside this project can check. The
+   proposal is to decide this after WP 4, when it is known whether the chain
+   exists.
+
+## What is not planned
+
+No change to any search or to its objective. The rank is measured and not
+used. A new objective would be a milestone of its own, as 0.6 said.
+
+No step type for de Bondt's direct stabilization of degree `d`. It reaches 15
+and 30 without the reduction to degree three. It is a candidate for a later
+milestone. It goes beyond Bass-Connell-Wright, so its obligations would come
+first and would mark it as an extension.
+
+No check of the Lean proofs of keller-zero.
+
+The research questions 0.9 left aside stay aside. They are listed in
+`docs/milestones.md` under "Version 0.9", "What is not planned".
+
+No minimality and no priority. In particular, 18 and 36 are de Bondt's
+figures.
+
+## Where the milestone stands
+
+WP 1 is this plan. No other package is done.
 
 ---
 
