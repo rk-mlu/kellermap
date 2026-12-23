@@ -970,3 +970,23 @@ takes the pipeline to 18 and 36 from two other maps.
 unnecessary. A figure can become wrong without any change in this repository,
 because its claim is about the literature. The check is owed at every release
 that ships the claim.
+
+## The references page said that `F13` could not be in the suite
+
+**Said, in `docs/references.md` under "Related counterexamples, by stage":**
+that Macfarlane's `F13` is not in the suite and cannot be, because its
+repository carries no licence, and the table at degree three marked it "no".
+
+**True:** `tests/data.py` holds it as `MACFARLANE_COMPONENTS`, and the tests
+and `scripts/reconstruct_macfarlane13.py` read it from there.
+`docs/provenance.md` said so correctly. The reason given was right; the
+conclusion ignored the file that exists for this case.
+
+**Found** in work package 3.1 of milestone 0.10, while the same paragraph was
+changed for de Bondt's twelve.
+
+**Now:** the table marks `F13` as in the suite from a checkout, as it marks
+the nineteen-dimensional map, and the paragraph says where it stands.
+
+**Worth keeping:** a sentence about the suite is a claim about the code, and
+`tests/data.py` is part of the suite even though no distribution ships it.

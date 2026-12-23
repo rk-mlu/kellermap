@@ -993,3 +993,74 @@ def test_the_two_new_rows_reach_their_lift(name: str) -> None:
         f"a form of {len(sp.Poly(lift.form, *lift.variables).terms())} monomials"
         in " ".join(four_stage_section().split())
     )
+
+
+# --------------------------------------------------------------------------
+# De Bondt's twelve through the four stages
+# --------------------------------------------------------------------------
+
+
+def section_of_milestone_ten() -> str:
+    """Return the section of milestone 0.10, from whichever page holds it."""
+    title = "# Version 0.10\n"
+    for name in ("roadmap.md", "milestones.md"):
+        page = (ROOT / "docs" / name).read_text(encoding="utf-8")
+        if title in page:
+            section = page[page.index(title) :]
+            end = section.find("\n# ", 1)
+            return section if end < 0 else section[:end]
+
+    raise AssertionError(f"neither page carries {title.strip()!r}")
+
+
+def displacement_terms(polynomial_map: PolynomialMap) -> int:
+    """Return the terms of the displacement, as ``measure_pipeline.py`` counts."""
+    return sum(
+        len(component.terms())
+        for component in polynomial_map.displacement().to_polynomials()
+    )
+
+
+def test_de_bondts_twelve_reaches_the_row_the_roadmap_states() -> None:
+    """The second row of the first table of milestone 0.10, recomputed.
+
+    The map is in ``tests/data.py`` and not in ``scripts/measure_pipeline.py``,
+    because that script ships in the source archive and the map does not. Every
+    step is verified, and the collision arrives at the lift.
+    """
+    pytest.importorskip(
+        "tests.data",
+        reason="tests/data.py is excluded from the source archive",
+    )
+    from tests.data import DEBONDT_COMPONENTS, DEBONDT_POINTS, DEBONDT_VARIABLES
+
+    source = over_field(PolynomialMap(DEBONDT_VARIABLES, DEBONDT_COMPONENTS))
+    collision = Collision.at(source, DEBONDT_POINTS)
+
+    unipotent = UnipotentStep.build(source)
+    homogenized = HomogenizationStep.build(unipotent.target)
+    collision = homogenized.transport(unipotent.transport(collision))
+    compression = CompressionStep.build(homogenized.target, collision)
+    collision = compression.transport(collision)
+    lift = SymmetricLiftStep.build(compression.target)
+
+    assert Reduction([unipotent, homogenized, compression]).verify() is None
+    assert lift.verify() is None
+    assert lift.transport(collision).verify(lift.target) is None
+
+    row = (
+        f"| `debondt12`, {source.dimension} | {unipotent.target.dimension} "
+        f"| {homogenized.target.dimension}, "
+        f"{displacement_terms(homogenized.target)} monomials "
+        f"| {compression.target.dimension}, "
+        f"{displacement_terms(compression.target)} "
+        f"| {lift.target.dimension}, "
+        f"`P` of {len(sp.Poly(lift.form, *lift.variables).terms())} |"
+    )
+    section = section_of_milestone_ten()
+
+    assert row in section
+
+    # The negative control: one cell changed to a value the table holds in
+    # the row above, which a search for the number would not see.
+    assert row not in section.replace("| 18, 45 |", "| 18, 60 |")

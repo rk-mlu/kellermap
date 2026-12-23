@@ -273,3 +273,70 @@ MACFARLANE_THIRD_POINT = (
     R(1, 2),
     R(-9, 4),
 )
+
+
+# --------------------------------------------------------------------------
+# debondt12
+#
+# M. de Bondt, "Alpoege's counterexample to the JC, Economic Stabilization,
+# and Zhao's Vanishing Conjecture", arXiv:2610.24889v1, 17 October 2026,
+# Section 4.6. Twelve variables, degree three, five components with a cubic
+# term, and a two-point collision. By the table in Section 4.7 it homogenizes
+# to eighteen variables, which is the smallest cubic homogeneous figure
+# published when milestone 0.10 opened.
+#
+# Here and not in ``kellermap.examples``: the paper carries the arXiv
+# non-exclusive distribution licence, which grants nothing to anyone but arXiv.
+# ``docs/provenance.md`` records the source and the terms.
+#
+# Transcribed from the paper, in its own variables and in its own shape: the
+# extended map F, the elementary map E, and the cubic map E(F). The ancillary
+# file ``anc/section4c.mac`` of the same submission was read to settle one
+# exponent that the text of the PDF left ambiguous. It writes F, E and the two
+# points as the paper does, and it is not vendored.
+#
+# F starts from the paper's rescaled and permuted form of Alpoege's map, so
+# the first three coordinates of the points are a collision of that form and
+# not of Alpoege's map itself.
+# --------------------------------------------------------------------------
+
+DEBONDT_VARIABLES = sp.symbols("x1:13")
+
+_b = DEBONDT_VARIABLES
+_v = 1 + 2 * _b[0] * _b[1]
+
+_F = (
+    _b[0] - 3 * _b[0] ** 2 * _b[1] - _b[0] ** 3 * _b[2],
+    3 * _v**2 * _b[0] * _b[2] + (9 * _v**2 - 6 * _v - 2) * _b[1],
+    _v**3 * _b[2] + (6 * _v**2 + 2 * _v) * _b[1] ** 2,
+    _b[3] + _b[0] ** 2 * _b[2] + 3 * _b[0] * _b[1],
+    _b[4] + _b[1] ** 3,
+    _b[5] + _b[0] ** 2,
+    _b[6] + _b[0] * _b[2],
+    _b[7] + _b[1] ** 2,
+    _b[8] + _b[0] * _b[4],
+    _b[9] + _b[0] * _b[7],
+    _b[10] + _b[0] * _b[8],
+    _b[11] + _b[0] * _b[1] + _b[0] * _b[9],
+)
+
+# E as a function of the components y1 to y12 of F.
+_y = _F
+_E = (
+    _y[0] + _y[5] * _y[6],
+    _y[1] + 12 * _y[0] * _y[7] + 12 * _y[3] * _y[9] - 12 * _y[6] * _y[11],
+    _y[2]
+    + 8 * _y[0] * _y[4]
+    - 12 * _y[3] * _y[7]
+    + 8 * _y[3] * _y[8]
+    + 12 * _y[6] * _y[9]
+    - 8 * _y[6] * _y[10],
+    *_y[3:],
+)
+
+DEBONDT_COMPONENTS = tuple(sp.expand(component) for component in _E)
+
+DEBONDT_POINTS = (
+    (0, 1, -8, 0, -1, 0, 0, -1, 0, 0, 0, 0),
+    (-1, 1, 4, -1, -1, -1, 4, -1, -1, -1, -1, 0),
+)

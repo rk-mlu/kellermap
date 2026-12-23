@@ -15,6 +15,7 @@ import pytest
 import sympy as sp
 
 from kellermap import (
+    Collision,
     LinearStep,
     PolynomialMap,
     Reduction,
@@ -589,6 +590,62 @@ def test_a_docstring_without_the_notice_is_found() -> None:
     stripped = doc.replace("Copyright (c) 2026", "")
 
     assert missing_notice(stripped) == [MIT_NOTICE[0]]
+
+
+# --------------------------------------------------------------------------
+# De Bondt's twelve, from tests/data.py
+# --------------------------------------------------------------------------
+
+
+def debondt12() -> PolynomialMap:
+    """Return the map of Section 4.6 of arXiv:2610.24889, or skip.
+
+    The values stand in ``tests/data.py``, which the source archive excludes,
+    because the licence of the paper grants nothing to anyone but arXiv.
+    """
+    pytest.importorskip(
+        "tests.data",
+        reason="tests/data.py is excluded from the source archive",
+    )
+    from tests.data import DEBONDT_COMPONENTS, DEBONDT_VARIABLES
+
+    return PolynomialMap(DEBONDT_VARIABLES, DEBONDT_COMPONENTS)
+
+
+def test_de_bondts_twelve_is_cubic_normalized_and_unimodular() -> None:
+    """Degree three, in ``MA^1``, determinant one, as the paper builds it."""
+    twelve = debondt12()
+
+    assert (twelve.dimension, twelve.degree()) == (12, 3)
+    assert twelve.is_in_MA(1)
+    assert twelve.determinant() == 1
+
+
+def test_five_of_its_components_carry_a_cubic_term() -> None:
+    """The property Section 4.6 builds the map for.
+
+    The table of Section 4.7 counts one variable for each such component, and
+    five is what takes the homogenization to eighteen.
+    """
+    twelve = debondt12()
+    cubic = [
+        component
+        for component in twelve.to_polynomials()
+        if any(sum(monomial) == 3 for monomial in component.monoms())
+    ]
+
+    assert len(cubic) == 5
+
+
+def test_its_two_points_share_an_image() -> None:
+    """The two points the paper prints, and the image it states."""
+    twelve = debondt12()
+    from tests.data import DEBONDT_POINTS
+
+    collision = Collision.at(over_field(twelve), DEBONDT_POINTS)
+
+    assert len(collision.points) == 2
+    assert collision.image == (0, 1) + (0,) * 10
 
 
 # --------------------------------------------------------------------------

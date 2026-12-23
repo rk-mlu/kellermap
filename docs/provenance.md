@@ -58,10 +58,15 @@ It stays in the script, which does not import this library. The same subspace
 was found independently by Macfarlane; those values are a different source with
 no licence and stay in `tests/data.py`.
 
-`tests/data.py` holds the published nineteen-dimensional map and
-`macfarlane13`. Neither source carries a licence file, so neither is in the
+`tests/data.py` holds the published nineteen-dimensional map,
+`macfarlane13`, and since milestone 0.10 de Bondt's twelve. The first two
+sources carry no licence file. The third is Section 4.6 of arXiv:2610.24889v1,
+whose arXiv non-exclusive distribution licence lets arXiv distribute the paper
+and grants nothing to anyone else. So none of the three is in the
 distribution: `pyproject.toml` excludes that one file from an archive that
-otherwise ships `/src`, `/tests`, `/docs` and `/scripts`.
+otherwise ships `/src`, `/tests`, `/docs` and `/scripts`. The values of de
+Bondt's map were compared with the ancillary file `anc/section4c.mac` of the
+same submission, which is not vendored.
 
 Both reconstruction scripts therefore *read* their target rather than holding
 it, and say so when the file is absent. That is a rule about every place a

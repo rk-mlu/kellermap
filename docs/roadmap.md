@@ -49,7 +49,7 @@ the row of `spacerat11` in that script's table: 60, 56 and 386.
 | from | unipotent | cubic homogeneous | compressed | gradient form |
 | --- | ---: | ---: | ---: | ---: |
 | `securityqq10`, 10 | 20 | 21, 67 monomials | 18, 60 | 36, `P` of 408 |
-| de Bondt's twelve, 12 | 24 | 25, 52 monomials | 18, 45 | 36, `P` of 330 |
+| `debondt12`, 12 | 24 | 25, 52 monomials | 18, 45 | 36, `P` of 330 |
 
 Every step was verified, and the collision was carried through to the lift.
 Both maps are published with two points, so each lift carries those two. The
@@ -68,7 +68,8 @@ De Bondt's map was transcribed from the text of his PDF for this run only. It
 is not in the tree. The text extraction left one exponent ambiguous, in the
 component `x5 + x2^3`. Three other readings were tried, and each gives a map
 of degree seven. The reading taken gives a map of degree three, and its chain
-verifies. It was not compared with his ancillary files.
+verifies. It was not compared with his ancillary files. WP 3.1 made that
+comparison, and the ancillary file has this reading.
 
 The ten-variable map was taken from `submissions/SecurityQQ/gadget.json` at
 commit `654a8ec` of that repository. Its Lean proofs were not checked here.
@@ -98,7 +99,7 @@ The same run computed `r` for every map of degree three that
 | `securityqq10` | 10 | 7 | 18 | 18 |
 | `spacerat11` | 11 | 7 | 19 | 19 |
 | `alpoege12` | 12 | 7 | 20 | 20 |
-| de Bondt's twelve | 12 | 5 | 18 | 18 |
+| `debondt12` | 12 | 5 | 18 | 18 |
 | `alpoege13` | 13 | 8 | 22 | 22 |
 | `alpoege15` | 15 | 8 | 24 | 23 |
 | `bcw17` | 17 | 8 | 26 | 23 |
@@ -207,6 +208,34 @@ The test in `tests/test_lift.py` that holds the first three rows of the table
 of 0.9 against the script now takes the rows that are not in `ADDED`, and
 requires three of them.
 
+**WP 3.1** puts de Bondt's twelve into `tests/data.py`, as decision 2 below
+settled. It was added after WP 3, when the maintainer took that decision, and
+it is numbered 3.1 because WP 4 was already planned.
+
+*Done in WP 3.1.* `tests/data.py` holds the map of Section 4.6 as the paper
+writes it: the extended map `F`, the elementary map `E`, the cubic map `E(F)`,
+and the two points. It is named `debondt12` in this section, by the convention
+of author and dimension. Three things are worth stating.
+
+The ancillary file `anc/section4c.mac` of the submission was read. It writes
+`F`, `E` and the two points as the paper does, and it settles the exponent the
+text of the PDF left open: the fifth component of `F` is `x5 + x2^3`. The file
+is not vendored, for the reason this project gives for fixed data generally.
+
+`tests/test_examples.py` checks the degree, the determinant one, that the map
+lies in `MA^1`, that five components carry a cubic term, and the collision.
+`tests/test_lift.py` runs the four stages on it and holds the second row of
+the first table of this section, with a control that changes one cell.
+
+The row is not in `scripts/measure_pipeline.py`. That script ships in the
+source archive and reads nothing from `tests/data.py`, and the test is skipped
+where the file is absent. The rank table above names the map as well; WP 5
+puts that table under a gate.
+
+While the paragraph on licences in `docs/references.md` was changed, it turned
+out to say that Macfarlane's `F13` could not be in the suite. `tests/data.py`
+holds it. The page is corrected, and `docs/errata.md` has the entry.
+
 **WP 4** looks for a chain to the ten-variable map. `peel` runs from
 `examples.alpoege()` and not from its normalization, because the map has
 determinant `-2`. REV-11 forces this, as it did for `spacerat11`. The run takes
@@ -242,6 +271,7 @@ reshapes an interface, so no restructuring has to come first.
    grants nothing to anyone else. So the map can stand in `tests/data.py`,
    like the two maps whose licence could not be established, or nowhere. The
    proposal is `tests/data.py`. Then a test can hold its row from a checkout.
+   Decided: `tests/data.py`. WP 3.1 says how.
 3. **The MIT notice.** The MIT licence asks that its copyright notice and
    permission notice go with every substantial portion. The proposal is that
    the docstring of the example carries the copyright line and points to
@@ -276,8 +306,8 @@ figures.
 
 ## Where the milestone stands
 
-WP 1 is this plan. WP 2 and WP 3 are done. Decisions 1 and 3 are taken, and
-decisions 2 and 4 are still open.
+WP 1 is this plan. WP 2, WP 3 and WP 3.1 are done. Decisions 1 to 3 are
+taken, and decision 4 waits for WP 4.
 
 ---
 

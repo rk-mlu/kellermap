@@ -643,10 +643,10 @@ The literature was searched again for these tables on 23 December 2026.
 | <https://github.com/open-challenges/keller-zero>, `examples.securityqq10()` | 10 | −2 | yes |
 | <https://gist.github.com/Spacerat/08b4a43f6b6ca57178efabc220170ce8> | 11 | −2 | yes |
 | <https://github.com/royvanrijn/jacobian-research> | 12 | 1 | no |
-| M. de Bondt, arXiv:2610.24889, Section 4.6 | 12 | 1 | no |
+| M. de Bondt, arXiv:2610.24889, Section 4.6 | 12 | 1 | yes* |
 | M. de Bondt, arXiv:2610.24889, Section 4.5 | 12 | | no |
 | this project, `examples.alpoege12()` (derived) | 12 | 1 | yes |
-| A. Macfarlane, `F13` | 13 | 1 | no |
+| A. Macfarlane, `F13` | 13 | 1 | yes* |
 | this project, `examples.alpoege13()` (derived) | 13 | 1 | yes |
 | M. de Bondt, arXiv:2610.24889, Section 4.4 | 14 | | no |
 | this project, `examples.alpoege15()` (derived) | 15 | 1 | yes |
@@ -677,10 +677,12 @@ The literature was searched again for these tables on 23 December 2026.
 | arXiv:2608.12543v2 | 38 | no |
 | Zenodo 21504303 | 48 | no |
 
-\* The nineteen-dimensional map at degree three is in the suite from a checkout
-and not from the source archive, which excludes `tests/data.py`: it is somebody
-else's mathematics and its licence could not be established. Without the file
-the tests that need it skip themselves and say why.
+\* Three maps at degree three are in the suite from a checkout and not from the
+source archive, which excludes `tests/data.py`: the nineteen-dimensional map,
+Macfarlane's `F13` and de Bondt's twelve. They are somebody else's
+mathematics. For the first two a licence could not be established, and the
+licence of the third grants nothing to anyone but arXiv. Without the file the
+tests that need them skip themselves and say why.
 
 "derived, not stored" means the suite builds the map from a stored one and
 verifies every step, and holds no copy of the result.
@@ -693,22 +695,20 @@ checked against it; Spacerat's came in with work package 6 as
 are transcribed from the licensed presentation and not from the link in the
 row, which `docs/provenance.md` records.
 
-Macfarlane's `F13` and `G20` and van Rijn's twelve-variable map are not in the
-suite and cannot be: neither repository carries a licence. They are cited and
-not copied, and `tests/data.py` holds the one earlier case of the same kind.
+Macfarlane's `G20` and van Rijn's twelve-variable map are not in the suite.
+Neither repository carries a licence, so they are cited and not copied.
+Macfarlane's `F13` stands in `tests/data.py`, as the nineteen-dimensional map
+does.
 
-De Bondt's maps are not in the suite either. His paper carries the arXiv
-non-exclusive distribution licence, which grants nothing to anyone but arXiv.
-`docs/roadmap.md` lists under "Version 0.10" the decision on whether de
-Bondt's twelve may stand in `tests/data.py`.
+De Bondt's twelve of Section 4.6 stands in `tests/data.py` since milestone
+0.10. His paper carries the arXiv non-exclusive distribution licence, which
+grants nothing to anyone but arXiv. His other maps are cited and not copied.
 
 The ten-variable map of keller-zero carries the MIT licence. It is in the
 suite since milestone 0.10, as `examples.securityqq10`, with the notice of
 that licence in its docstring. `docs/provenance.md` records the rest.
 
-The determinant of the map of de Bondt's Section 4.6 was computed here, from a
-transcription that is not in the tree. The two cells left empty in that table
-were not computed.
+The two cells left empty in that table were not computed.
 
 ### Stages these tables do not have
 
