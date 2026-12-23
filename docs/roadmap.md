@@ -105,16 +105,22 @@ last two rows and the last column:
 | `alpoege12` | 12 | 7 | 20 | 20 | 20 |
 | `debondt12` | 12 | 5 | 18 | 18 | 18 |
 | `alpoege13` | 13 | 8 | 22 | 22 | 22 |
-| `macfarlane13` | 13 | 6 | 20 | not computed | 20 |
+| `macfarlane13` | 13 | 6 | 20 | 20 | 20 |
 | `alpoege15` | 15 | 8 | 24 | 23 | 23 |
 | `bcw17` | 17 | 8 | 26 | 23 | 23 |
-| `alpoege19` | 19 | 7 | 27 | not computed | 27 |
+| `alpoege19` | 19 | 7 | 27 | 27 | 27 |
 
 "After compression" is the pipeline of milestone 0.6: unipotent reduction to
 `2n`, homogenization to `2n + 1`, then `CompressionStep`. Its figures stand
 where the pipeline put them, and the column repeats them for the comparison.
 The last column applies `CompressionStep` to the map of `n + r + 1` variables
 instead.
+
+The pipeline of 0.6 was not run on `macfarlane13` and `alpoege19`, and until
+WP 6.1.1 their cells said "not computed". Their figures now come from the
+collision hull of the map in `2n + 1` variables, which the script computes
+under `--hull`. The dimension of that hull is the dimension that
+`CompressionStep` reaches. WP 6.1.1 says more.
 
 On the seven maps where the pipeline was run, its compression never ends above
 `n + r + 1`, and it ends there on five of them. When WP 5 was written, that
@@ -462,7 +468,7 @@ keeps it. From `alpoege19` it gives 27, and compression removes nothing.
 The audit of `0.10.0rc1` answered the open question: the two compressed maps
 are linearly conjugate. "The audits" below states the result. By it, the
 pipeline would also end in 20 from `macfarlane13` and in 27 from `alpoege19`.
-It was not run on them, and the table keeps "not computed".
+WP 6.1.1 computed the two hulls, and they end there.
 
 The search question of milestone 0.6 stays open, because a smaller bound is
 not known to give a smaller dimension after compression. A search towards a
@@ -594,8 +600,8 @@ polarization, step by step, as `src/kellermap/compression.py` says. By
 induction, `J` maps each step of the hull of `G` onto the same step of the
 hull of `L`. On the two hulls, `J` is a linear isomorphism that conjugates
 the two restrictions. The note of the audit gave the dimension of every step
-of both hulls for all nine maps. Those figures are not stated here, because
-no script of the tree recomputes them yet.
+of both hulls for all nine maps. WP 6.1.1 recomputed them, and they stand
+there.
 
 The result compares two constructions on one map and one set of points. It
 says nothing about different starting maps, such as de Bondt's twelve and the
@@ -644,11 +650,49 @@ of the audit as negative controls, the counterexample `x - x^3`, and a check
 of `L(J(v)) = J(G(v))` and of the points on `securityqq10`. The proof above
 does not rest on that check. It is a cross-check of the coordinates.
 
+**WP 6.1.1** puts the dimensions of the steps of both hulls under a gate,
+after the maintainer's decision. They are the figures of the note of the audit,
+which are not in the tree.
+
+WP 6.1.1 is done. `scripts/measure_rank.py` checks on every row that `J` is
+injective, that `L(J(v)) = J(G(v))` holds as an identity, and that `J` sends
+the lifted points to the points of `L`. `make measure` runs those checks. With
+`--hull` the script computes the collision hull of `G` and of `L` with
+`collision_hull`, and both have to pass the dimensions below. That takes
+minutes, so it is not a gate, like `--compress`. It was run once, with
+`--data`, when this package was written. A test computes both hulls of
+`securityqq10` in the fast suite.
+
+| map | dimensions of the steps of both hulls |
+| --- | --- |
+| `securityqq10` | 2, 4, 11, 18, 18 |
+| `spacerat11` | 3, 10, 19, 19 |
+| `alpoege12` | 3, 9, 19, 20, 20 |
+| `debondt12` | 2, 5, 16, 18, 18 |
+| `alpoege13` | 3, 9, 20, 22, 22 |
+| `macfarlane13` | 2, 4, 11, 20, 20 |
+| `alpoege15` | 3, 9, 19, 22, 23, 23 |
+| `bcw17` | 3, 9, 19, 22, 23, 23 |
+| `alpoege19` | 3, 10, 22, 27, 27 |
+
+The first entry is the dimension of the span of the points, which here is
+their number. The iteration stops when a step adds nothing, so the last entry
+repeats the one before. The note of the audit stopped where the hull is the
+whole space and left that repetition out. Apart from it, the note and this
+table agree on every row. The last entry is the dimension after
+compression, and the table of the rank holds the same figure in its last two
+columns.
+
+The two last cells of the column "after compression" were filled from this
+run, for `macfarlane13` and `alpoege19`. That is a deviation from WP 5, which
+held the column against the homes of the pipeline of 0.6. For those two maps
+the home is now this script.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
-WP 6.6, and WP 6.1 is done.
+WP 6.6, and WP 6.1 and WP 6.1.1 are done.
 
 What a reviewer should read first. The argument for `n + r + 1` under WP 5,
 which is this project's reading of de Bondt's Theorem 2.2 and the one piece of
