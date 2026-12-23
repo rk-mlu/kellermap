@@ -2967,8 +2967,9 @@ The tests write their own files into a temporary directory. The tree holds
 only the files that a list in `tests/test_certificate.py` names, and a test
 fails on a file of this format anywhere else. A listed file has to be the one
 the library writes for its chain today, and the checker has to verify it.
-Today the list has one entry, `docs/certificates/securityqq10.json`, and
-`docs/certificates/README.md` carries its notices.
+Today the list has three entries, the chains to `securityqq10`, `alpoege12`
+and `spacerat11` under `docs/certificates/`, and `docs/certificates/README.md`
+carries their notices.
 
 *Amended in work package 4.1 of milestone 0.10.* The first wording said that
 the repository holds no certificate file, and a test failed on every one. It

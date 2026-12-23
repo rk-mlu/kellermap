@@ -136,8 +136,9 @@ probe, and when that began cannot be settled from this repository. It now
 starts every run with a control that has to be missed. `docs/errata.md` records
 what the earlier runs reported.
 
-The repository holds no view, and since milestone 0.10 one certificate file:
-`docs/certificates/securityqq10.json`, which `kellermap verify` checks. Two of
+The repository holds no view. Since milestone 0.10 it holds three
+certificate files under `docs/certificates/`, which `kellermap verify`
+checks. Two of
 the chains end in maps whose licence could not be established, and a file
 holds the values of its maps. `docs/contracts.md` says under "Files and the
 licence rule" which files may stand in the tree.

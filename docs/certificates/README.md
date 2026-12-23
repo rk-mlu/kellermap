@@ -6,6 +6,8 @@ library:
 
 ```
 python -m kellermap_check docs/certificates/securityqq10.json
+python -m kellermap_check docs/certificates/alpoege12.json
+python -m kellermap_check docs/certificates/spacerat11.json
 ```
 
 `kellermap verify` runs the same checker. Both come with the wheel of
@@ -46,6 +48,50 @@ milestone 0.10 section records how the chain was found.
   computed by this project. Two of the three points at the end are the two
   the source of the map publishes. The third is computed here and is not
   printed there.
+
+## `alpoege12.json`
+
+A chain from Alpoege's map in three variables to the map of degree three in
+twelve variables of this project, `examples.alpoege12()`. The first step is the
+linear normalization of Chapter II, Proposition (1.1) of Bass, Connell and
+Wright. Ten `BCWStep`s follow, which a beam search over the untargeted
+enumeration found. `scripts/reconstruct_alpoege12.py` says more about that
+search. The file holds the twelve maps, the eleven steps, Alpoege's three points
+at the source and the three points the chain carries to the end.
+
+`tests/chains.py` builds the chain from the step data of
+`scripts/reconstruct_alpoege12.py`.
+
+### Where the values come from
+
+- Alpoege's map and his three points, as for `securityqq10.json` above, but
+  without a change: the generators are `x1`, `x2` and `x3`, as in the paper.
+- Every other map, every step and the points at the end are computed by this
+  project.
+
+## `spacerat11.json`
+
+A chain of six `BCWStep`s from Alpoege's map in three variables to the map of
+degree three in eleven variables that Section 6 of arXiv:2608.05392v1 prints
+as `Phi`. Both have Jacobian determinant `-2`. The file holds the seven maps,
+the six steps, Alpoege's three points at the source and the three points the
+chain carries to the end.
+
+`tests/chains.py` builds the chain from the step data of
+`scripts/reconstruct_spacerat11.py`.
+
+### Where the values come from
+
+- Alpoege's map and his three points, as for `alpoege12.json`.
+- The map at the end and its three points. They are those of Section 6 of
+  arXiv:2608.05392v1, licensed CC BY 4.0,
+  <https://creativecommons.org/licenses/by/4.0/>. Changes: the generators are
+  renamed to `x1` to `x11`, as `examples.spacerat11()` names them, and the
+  components stand in the order in which the chain introduces the generators.
+  The formulas are not altered. The paper credits a GitHub gist by Spacerat
+  for the calculation. The gist carries no licence, so no value here comes
+  from it.
+- The five maps between and the six steps are computed by this project.
 
 ### The licence of keller-zero
 

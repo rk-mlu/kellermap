@@ -1218,7 +1218,11 @@ def certificate_files(root: Path) -> list[str]:
     return found
 
 
-CERTIFICATES = {"docs/certificates/securityqq10.json": "securityqq10"}
+CERTIFICATES = {
+    "docs/certificates/securityqq10.json": "securityqq10",
+    "docs/certificates/alpoege12.json": "alpoege12",
+    "docs/certificates/spacerat11.json": "spacerat11",
+}
 """The certificate files the tree may hold, each with its chain in ``chains``.
 
 ``docs/contracts.md`` under "Files and the licence rule" says what a file has

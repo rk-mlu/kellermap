@@ -339,6 +339,16 @@ corrected.
 The amendment of the contract found a wrong sentence in decision 4 of this
 plan, and the decision says so where it stands.
 
+**WP 4.2** adds the chains to `alpoege12` and `spacerat11` as certificate
+files, after the maintainer's decision. Both meet the condition of WP 4.1
+without a change of the contract. Each begins at Alpoege's map under CC BY
+4.0. The first ends in a map of this project, and the second in `Phi` of
+Section 6 of arXiv:2608.05392v1, under the same licence. The list in
+`tests/test_certificate.py` gains two entries, and the README beside the
+files gains a section for each, with the statement of changes for `Phi`.
+
+WP 4.2 is done as planned. The checker returns `VERIFIED` for both files.
+
 **WP 5** measures the rank. A script computes `n`, `r`, `n + r + 1` and the
 dimension after compression for every map of degree three that the tree
 holds. That includes the maps in `tests/data.py` where the file is present,
@@ -383,8 +393,9 @@ reshapes an interface, so no restructuring has to come first.
    project or, for `spacerat11`, in a map of the same paper. Only the chains
    to `alpoege19` and `macfarlane13` end in a map without a licence. The
    sentence was found while WP 4.1 amended the contract, and it is kept here
-   because the decision was taken on it. Whether other chains get a file as
-   well is not part of this milestone.
+   because the decision was taken on it. After WP 4.1 the maintainer decided
+   that the chains to `alpoege12` and `spacerat11` get a file as well. WP 4.2
+   says how.
 
 ## What is not planned
 
@@ -406,8 +417,8 @@ figures.
 
 ## Where the milestone stands
 
-WP 1 is this plan. WP 2, WP 3, WP 3.1 and WP 4 are done. All four decisions
-are taken. WP 4.1 is next.
+WP 1 is this plan. WP 2, WP 3, WP 3.1, WP 4, WP 4.1 and WP 4.2 are done. All
+four decisions are taken. WP 5 is next.
 
 ---
 

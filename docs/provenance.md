@@ -78,7 +78,9 @@ archive shipped it. `docs/errata.md` records it.
 eleven-variable map of Section 6 of arXiv:2608.05392v1, licensed CC BY 4.0.
 Attribution, the licence link and a statement of changes are in the docstring
 of the map. That paper credits a GitHub gist for the calculation; the gist
-carries no licence, so every value here comes from the paper.
+carries no licence, so every value here comes from the paper. The certificate
+file `docs/certificates/spacerat11.json` holds the map too, and
+`docs/certificates/README.md` carries the attribution for it.
 
 It is reachable from `examples.alpoege()` by six `BCWStep`s, which
 `scripts/reconstruct_spacerat11.py` replays without the library. That does not
