@@ -57,9 +57,10 @@ whenever it is read, and the milestone paragraphs below carry the history.
 `docs/errata.md` records the stale one.
 
 **Milestone `0.10`, open.** The milestone adds no obligation, so this page
-carries no `[0.10]` marker. It amends two places, and each amendment says so
-where it stands: CHK-8 no longer counts its chains, and "Files and the licence
-rule" allows a certificate file in the tree under a condition.
+carries no `[0.10]` marker. It amends three places, and each amendment says so
+where it stands: CHK-8 no longer counts its chains, "Files and the licence
+rule" allows a certificate file in the tree under a condition, and since work
+package 6.2 the search for files and views reaches the built archives.
 
 **Milestone `0.9`, closed.** The milestone added thirty-three obligations,
 and their `[0.9]` markers are gone with the close. Three of them were
@@ -2970,17 +2971,29 @@ under their terms, as somebody who reads `tests/data.py` does.
 
 The tests write their own files into a temporary directory. The tree holds
 only the files that a list in `tests/test_certificate.py` names, and a test
-fails on a file of this format anywhere else. A listed file has to be the one
-the library writes for its chain today, and the checker has to verify it.
-Today the list has three entries, the chains to `securityqq10`, `alpoege12`
-and `spacerat11` under `docs/certificates/`, and `docs/certificates/README.md`
-carries their notices.
+fails on a file of this format anywhere else. Only directories at the top of
+the tree that a build or a tool creates are left out of that search, and no
+distribution ships them. The source archive and the wheel are searched as
+well, member by member, since they are what leaves the repository. A listed
+file has to be the one the library writes for its chain today, byte for byte,
+and the checker has to verify it. Today the list has three entries, the chains
+to `securityqq10`, `alpoege12` and `spacerat11` under `docs/certificates/`,
+and `docs/certificates/README.md` carries their notices. `.gitattributes`
+keeps their line ends as `dumps` writes them.
 
 *Amended in work package 4.1 of milestone 0.10.* The first wording said that
 the repository holds no certificate file, and a test failed on every one. It
 drew that from the two chains whose end has no licence and applied it to all
 chains. The maintainer decided that the chain to `securityqq10` of work package
 4 goes into the tree, and the condition above replaces the blanket rule.
+
+*Amended in work package 6.2 of milestone 0.10.* The search left out every
+path with a part named like a build directory, at any depth and the file name
+included, so a file `docs/dist` was not searched and the source archive
+shipped it. A listed file was compared as text, which reads CRLF as LF, while
+FMT-12 makes the bytes the thing a hash cites. The audit of `0.10.0rc1` found
+both. The paragraph above now says which directories are left out, that the
+archives are searched, and that the comparison is by bytes.
 
 ### Which of these can fail on supplied data
 
@@ -3317,7 +3330,11 @@ so a character that LaTeX reads as a command stands as itself.
 A view holds the values of the maps in its file, as the file does. So the
 repository holds no view either. The comment line of TEX-4 makes a view
 findable by its content, and a test of work package 5 fails on a file that
-begins with it anywhere in the tree.
+begins with it anywhere in the tree. The search leaves out the same
+directories as the search for certificate files, and it reads the members of
+the source archive and the wheel as well. *Amended in work package 6.2 of
+milestone 0.10*, for the reason given under "Files and the licence rule" of
+the certificate file.
 
 ### Which of these can fail on supplied data
 

@@ -11,7 +11,7 @@ which is the first control of the format that FMT-10 names.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -1181,41 +1181,63 @@ SKIPPED = {
     "sdist_env",
     "sdist_tree",
     "sdist_build",
-    "__pycache__",
     ".pytest_cache",
     ".mypy_cache",
     ".ruff_cache",
 }
-"""Directories a build or a tool creates, and none of them is distributed."""
+"""Directories at the top of the tree that a build or a tool creates.
+
+No distribution ships them. Only the top of the tree is meant: a directory or
+a file of one of these names further down is searched like any other. Until
+work package 6.2 of milestone 0.10 a part of that name anywhere in the path,
+the file name included, left the path out, and the source archive shipped a
+file ``docs/dist`` that the search did not read.
+"""
 
 
-def certificate_files(root: Path) -> list[str]:
-    """Return every file under ``root`` that is a certificate of this format.
+def tree_files(root: Path) -> Iterator[tuple[str, bytes]]:
+    """Yield every file under ``root`` with its path in POSIX form and its bytes.
+
+    The directories of ``SKIPPED`` are left out at the top and nowhere else.
+    """
+    for top in sorted(root.iterdir()):
+        if top.name in SKIPPED:
+            continue
+        for path in [top] if top.is_file() else sorted(top.rglob("*")):
+            if not path.is_file():
+                continue
+            try:
+                data = path.read_bytes()
+            except OSError:  # pragma: no cover - a file that vanished meanwhile
+                continue
+            yield path.relative_to(root).as_posix(), data
+
+
+def is_certificate(data: bytes) -> bool:
+    """Return whether ``data`` is a certificate of this format.
 
     By content and not by name, since a file can be called anything. A text
     that is a JSON object whose ``format`` is the one of FMT-1 is one.
     """
-    found = []
-    for path in root.rglob("*"):
-        if not path.is_file() or SKIPPED & set(path.relative_to(root).parts):
-            continue
-        try:
-            text = path.read_text(encoding="utf-8")
-        except (UnicodeDecodeError, OSError):
-            continue
-        if not text.lstrip().startswith("{"):
-            continue
-        try:
-            document = json.loads(text)
-        except ValueError:
-            continue
-        if (
-            isinstance(document, dict)
-            and document.get("format") == "kellermap-certificate"
-        ):
-            found.append(str(path.relative_to(root)))
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    if not text.lstrip().startswith("{"):
+        return False
+    try:
+        document = json.loads(text)
+    except ValueError:
+        return False
 
-    return found
+    return (
+        isinstance(document, dict) and document.get("format") == "kellermap-certificate"
+    )
+
+
+def certificate_files(root: Path) -> list[str]:
+    """Return every file under ``root`` that is a certificate of this format."""
+    return [name for name, data in tree_files(root) if is_certificate(data)]
 
 
 CERTIFICATES = {
@@ -1258,22 +1280,70 @@ def test_a_file_not_on_the_list_is_found(tmp_path: Path) -> None:
     assert unlisted(tmp_path) == ["docs/other.json"]
 
 
+def test_a_file_named_like_a_build_directory_is_found(tmp_path: Path) -> None:
+    """The control of finding 2 of the audit of ``0.10.0rc1``.
+
+    A file called ``dist`` below the top, and a directory of that name below
+    the top, are searched. A directory ``dist`` at the top is not.
+    """
+    (tmp_path / "docs" / "dist").mkdir(parents=True)
+    (tmp_path / "docs" / "dist" / "chain.json").write_text(SMALL_TEXT, "utf-8")
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "dist").write_text(SMALL_TEXT, encoding="utf-8")
+    (tmp_path / "dist").mkdir()
+    (tmp_path / "dist" / "chain.json").write_text(SMALL_TEXT, encoding="utf-8")
+
+    assert certificate_files(tmp_path) == ["docs/dist/chain.json", "scripts/dist"]
+
+
+def written_today(name: str) -> bytes:
+    """Return the bytes ``dumps`` writes for one chain of ``tests/chains.py``."""
+    return chains.certificate(name).dumps().encode("ascii")
+
+
 @pytest.mark.parametrize("path", sorted(CERTIFICATES))
 def test_a_listed_file_is_the_one_the_library_writes_today(path: str) -> None:
     """The file in the tree and the chain it records cannot drift apart.
 
-    It is compared character for character with what ``dumps`` writes for the
-    chain ``tests/chains.py`` builds. A change of the format or of the chain
-    fails here until the file is written again. The checker has to verify it,
-    which is what a reader outside the project will run.
+    It is compared byte for byte with what ``dumps`` writes for the chain
+    ``tests/chains.py`` builds, since FMT-12 makes the bytes what a hash of the
+    file cites. A change of the format or of the chain fails here until the
+    file is written again. The checker has to verify it, which is what a
+    reader outside the project will run.
     """
-    text = (ROOT / path).read_text(encoding="utf-8")
+    data = (ROOT / path).read_bytes()
 
-    assert text == chains.certificate(CERTIFICATES[path]).dumps(), (
+    assert data == written_today(CERTIFICATES[path]), (
         f"{path} is stale: write chains.certificate("
         f"{CERTIFICATES[path]!r}).dumps() to it"
     )
-    assert kellermap_check.check(text).verdict == kellermap_check.VERIFIED
+    assert kellermap_check.check(data.decode("ascii")).verdict == (
+        kellermap_check.VERIFIED
+    )
+
+
+def test_a_listed_file_with_other_line_ends_is_stale() -> None:
+    """The control: CRLF at the end is a change of the bytes.
+
+    Read as text, the two are equal, and that is what the test compared until
+    work package 6.2. The checker still accepts the file, which is why the
+    comparison of bytes has to be made by the test.
+    """
+    data = written_today("securityqq10")
+    changed = data.replace(b"\n", b"\r\n")
+
+    assert changed != data
+    assert changed.decode("ascii").splitlines() == data.decode("ascii").splitlines()
+    assert kellermap_check.check(changed.decode("ascii")).verdict == (
+        kellermap_check.VERIFIED
+    )
+
+
+def test_the_line_ends_of_the_listed_files_are_fixed() -> None:
+    """``.gitattributes`` keeps a checkout from writing CRLF into the files."""
+    rules = (ROOT / ".gitattributes").read_text(encoding="utf-8").splitlines()
+
+    assert "docs/certificates/*.json text eol=lf" in rules
 
 
 def test_the_notices_of_the_listed_files_stand_beside_them() -> None:

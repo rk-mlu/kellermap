@@ -28,7 +28,7 @@ from kellermap import Certificate, PolynomialMap, VerificationError, over_field
 from kellermap.latex import MARKER, name, text, to_latex
 
 from . import chains
-from .test_certificate import FOLD_TEXT, SKIPPED, SMALL, SMALL_TEXT, edited
+from .test_certificate import FOLD_TEXT, SMALL, SMALL_TEXT, edited, tree_files
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -378,20 +378,22 @@ def test_text_escapes_every_character_latex_reads_as_a_command() -> None:
 # --------------------------------------------------------------------------
 
 
-def view_files(root: Path) -> list[str]:
-    """Return every file under ``root`` whose first line is the marker of TEX-4."""
-    found = []
-    for path in root.rglob("*"):
-        if not path.is_file() or SKIPPED & set(path.relative_to(root).parts):
-            continue
-        try:
-            first = path.read_text(encoding="utf-8").split("\n", 1)[0]
-        except (UnicodeDecodeError, OSError):
-            continue
-        if first == MARKER:
-            found.append(str(path.relative_to(root)))
+def is_view(data: bytes) -> bool:
+    """Return whether ``data`` begins with the marker of TEX-4."""
+    try:
+        first = data.decode("utf-8").splitlines()[:1]
+    except UnicodeDecodeError:
+        return False
 
-    return found
+    return first == [MARKER]
+
+
+def view_files(root: Path) -> list[str]:
+    """Return every file under ``root`` whose first line is the marker of TEX-4.
+
+    The search leaves out what the search for certificate files leaves out.
+    """
+    return [name for name, data in tree_files(root) if is_view(data)]
 
 
 def test_the_repository_holds_no_view() -> None:

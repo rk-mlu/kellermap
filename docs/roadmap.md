@@ -688,11 +688,30 @@ run, for `macfarlane13` and `alpoege19`. That is a deviation from WP 5, which
 held the column against the homes of the pipeline of 0.6. For those two maps
 the home is now this script.
 
+WP 6.2 is done. "Files and the licence rule" in `docs/contracts.md` was
+amended first, for the file and for the view. The search of the tree leaves
+out the build directories at its top and nowhere else. A listed file is
+compared byte for byte with what `dumps` writes. `tests/test_packaging.py`
+reads every member of the source archive it builds and of the wheel, and
+refuses an unlisted file, a listed file whose bytes differ from the tree, a
+missing listed file, and a view. `.gitattributes` keeps LF in the three files.
+The controls are a file `docs/dist`, a file with CRLF line ends, and an archive
+written by the test that holds both, a view and a gap.
+
+One more hole was found while the control of the audit was run on a copy of
+the tree. The fixture of `tests/test_packaging.py` copied the repository with
+patterns that hold at every level, `dist` among them. A file `docs/dist` was
+dropped from the copy before the build, so the new test of the archive could
+not have seen it. The patterns for build directories now hold at the top of
+the copy only, and a control shows that a file of such a name below the top is
+copied. With both changes, the control of the audit fails three tests: the
+search of the tree, the search of the archive, and the comparison of bytes.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
-WP 6.6, and WP 6.1 and WP 6.1.1 are done.
+WP 6.6, and WP 6.1, WP 6.1.1 and WP 6.2 are done.
 
 What a reviewer should read first. The argument for `n + r + 1` under WP 5,
 which is this project's reading of de Bondt's Theorem 2.2 and the one piece of

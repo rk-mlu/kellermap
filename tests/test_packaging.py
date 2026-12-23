@@ -27,14 +27,19 @@ slow marker. A packaging defect should surface on the day it is introduced and
 not in the nightly chain.
 """
 
+import io
 import shutil
 import subprocess
 import tarfile
 import zipfile
 from collections.abc import Iterator
+from fnmatch import fnmatch
 from pathlib import Path
 
 import pytest
+
+from .test_certificate import CERTIFICATES, SMALL_TEXT, is_certificate
+from .test_latex import is_view
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -60,12 +65,10 @@ SHIPPED = {
     ".python-version",
 }
 
-LEAVE_OUT = shutil.ignore_patterns(
+AT_THE_TOP = (
     ".git",
     ".venv*",
     "venv*",
-    "__pycache__",
-    "*.egg-info",
     ".pytest_cache",
     ".mypy_cache",
     ".ruff_cache",
@@ -75,7 +78,37 @@ LEAVE_OUT = shutil.ignore_patterns(
     "build",
     "build_env",
     "min_env",
+    "sdist_env",
+    "sdist_tree",
+    "sdist_build",
 )
+"""What the copy of the repository leaves out, at its top only.
+
+Until work package 6.2 of milestone 0.10 these were patterns of
+``shutil.ignore_patterns``, which hold at every level. A file ``docs/dist``
+was then dropped from the copy before the build, so no test of the archive
+could see it, while a build of the tree ships it. Finding 2 of the audit of
+``0.10.0rc1``.
+"""
+
+EVERYWHERE = ("__pycache__", "*.egg-info")
+"""What the copy leaves out at every level. The archive excludes it as well."""
+
+
+def LEAVE_OUT(directory: str, names: list[str]) -> set[str]:  # noqa: N802
+    """The ``ignore`` of ``shutil.copytree`` for a copy of the repository."""
+    patterns = EVERYWHERE + (AT_THE_TOP if Path(directory) == ROOT else ())
+
+    return {name for name in names if any(fnmatch(name, p) for p in patterns)}
+
+
+def test_the_copy_keeps_a_file_named_like_a_build_directory() -> None:
+    """The control: below the top, a name of ``AT_THE_TOP`` is copied."""
+    assert LEAVE_OUT(str(ROOT / "docs"), ["dist", "build", "notes.md"]) == set()
+    assert LEAVE_OUT(str(ROOT), ["dist", "docs", "__pycache__"]) == {
+        "dist",
+        "__pycache__",
+    }
 
 
 def fake_environment(root: Path, name: str) -> None:
@@ -225,6 +258,97 @@ def test_the_wheel_carries_the_library_and_the_checker(
     assert "kellermap_check/__main__.py" in names
     assert "kellermap_check/py.typed" in names
     assert not [name for name in names if name.startswith("tests/")]
+
+
+def archive_problems(archive: tarfile.TarFile) -> list[str]:
+    """Return what the licence rule refuses among the members of a source archive.
+
+    ``docs/contracts.md`` under "Files and the licence rule", for the file and
+    for the view. Every regular member is read, whatever its name. A
+    certificate file has to be on the list and carry the bytes of the file in
+    the tree, which ``tests/test_certificate.py`` holds to what ``dumps``
+    writes. A view may not ship at all. A listed file that is missing is a
+    problem as well, so an archive without content does not pass.
+    """
+    problems = []
+    found = set()
+    for member in archive.getmembers():
+        if not member.isfile() or "/" not in member.name:
+            continue
+        name = member.name.split("/", 1)[1]
+        extracted = archive.extractfile(member)
+        assert extracted is not None
+        data = extracted.read()
+        if is_view(data):
+            problems.append(f"{name} is a view")
+        if not is_certificate(data):
+            continue
+        found.add(name)
+        if name not in CERTIFICATES:
+            problems.append(f"{name} is not on the list")
+        elif data != (ROOT / name).read_bytes():
+            problems.append(f"{name} differs from the file in the tree")
+    problems.extend(f"{name} is missing" for name in sorted(set(CERTIFICATES) - found))
+
+    return problems
+
+
+def test_the_archive_holds_only_the_listed_certificate_files(
+    archive: tarfile.TarFile,
+) -> None:
+    """Finding 2 of the audit of ``0.10.0rc1``: what is shipped is searched."""
+    assert archive_problems(archive) == []
+
+
+def test_the_search_of_an_archive_finds_what_the_rule_refuses(
+    tmp_path: Path,
+) -> None:
+    """The control: an unlisted file named ``dist``, CRLF, a view, a gap.
+
+    The archive is written here. It holds a file ``docs/dist`` with a
+    certificate, the first listed file with CRLF line ends, a view under an
+    unremarkable name, and none of the other listed files.
+    """
+    from kellermap import to_latex
+
+    first = sorted(CERTIFICATES)[0]
+    members = {
+        "docs/dist": SMALL_TEXT.encode("ascii"),
+        first: (ROOT / first).read_bytes().replace(b"\n", b"\r\n"),
+        "docs/notes.txt": to_latex(SMALL_TEXT).encode("ascii"),
+    }
+    path = tmp_path / "kellermap-0.tar.gz"
+    with tarfile.open(path, "w:gz") as written:
+        for name, data in members.items():
+            info = tarfile.TarInfo(f"kellermap-0/{name}")
+            info.size = len(data)
+            written.addfile(info, io.BytesIO(data))
+
+    with tarfile.open(path) as opened:
+        problems = archive_problems(opened)
+
+    assert problems == [
+        "docs/dist is not on the list",
+        f"{first} differs from the file in the tree",
+        "docs/notes.txt is a view",
+        *(f"{name} is missing" for name in sorted(CERTIFICATES)[1:]),
+    ]
+
+
+def test_the_wheel_holds_no_certificate_file_and_no_view(
+    archive: tarfile.TarFile, project: Path
+) -> None:
+    """The wheel ships the two packages, and neither carries a file or a view."""
+    (wheel,) = sorted((project / "dist").glob("*.whl"))
+
+    with zipfile.ZipFile(wheel) as opened:
+        found = [
+            name
+            for name in opened.namelist()
+            if is_certificate(opened.read(name)) or is_view(opened.read(name))
+        ]
+
+    assert found == []
 
 
 # Two sentences of the MIT notice of ``examples.securityqq10``. The licence of
