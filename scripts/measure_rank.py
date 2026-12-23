@@ -1,21 +1,26 @@
 """The rank of the cubic part, and the map of ``n + r + 1`` variables it gives.
 
-Work package 5 of milestone 0.10. Let ``F = X + F_(2) + F_(3)`` be a map of
-degree three in ``MA^1``. ``r`` is the rank of the matrix of the coefficients
-of ``F_(3)``, one row per component and one column per cubic monomial. The
-section of milestone 0.10 states the argument that a cubic homogeneous map of
-the form ``X + H`` in ``n + r + 1`` variables exists, with the collision
-carried along. This script computes ``r`` and builds that map, on every map of
-degree three that a chain of this project starts from:
+Work package 5 of milestone 0.10. Let ``F = X + F_(2) + F_(3)`` be a Keller
+map of degree three in ``MA^1``. ``r`` is the rank of the matrix of the
+coefficients of ``F_(3)``, one row per component and one column per cubic
+monomial. The section of milestone 0.10 states the argument that a cubic
+homogeneous map of the form ``X + H`` in ``n + r + 1`` variables exists, with
+the collision carried along. The argument needs the Keller hypothesis: for
+``x - x^3``, which is in ``MA^1`` and not Keller, the map built has a
+determinant that is not constant. This script computes ``r`` and builds that
+map, on every map of degree three that a chain of this project starts from:
 
 - normalize with ``LinearStep.normalize`` where the map is not in ``MA^1``;
 - conjugate with a matrix ``P`` that leaves cubic terms in ``r`` components;
 - apply the construction of Theorem 2.2 of arXiv:2610.24889v1 at ``d = 3``.
 
-For each map it checks that the result has ``n + r + 1`` variables, that its
-displacement is homogeneous of degree three, that its Jacobian determinant is
-one, and that the points of the collision stay distinct and share one image.
-The determinant is the library's and is exact.
+For each map it first checks that the source has a collision: at least two
+distinct points with one image. Then it checks that the result has
+``n + r + 1`` variables, that its displacement is homogeneous of degree three,
+that its Jacobian determinant is one, that the points stay distinct, and that
+each lifted point has the image ``(F'(p), 0, ..., 0, 1)``, where ``F'`` and
+``p`` are the map and the point after the conjugation. The determinant is the
+library's and is exact.
 
 Run with::
 
@@ -122,8 +127,9 @@ def conjugate(
 ) -> tuple[PolynomialMap, tuple[tuple[Any, ...], ...]]:
     """Return ``P F(P^-1 X)`` with cubic terms in ``r`` components, and ``P p``.
 
-    ``P`` is the matrix that brings the coefficient matrix of the cubic part
-    to its reduced row echelon form. Its last ``n - r`` rows are then zero.
+    ``P`` is the invertible matrix that brings the coefficient matrix ``C`` of
+    the cubic part to its reduced row echelon form. The last ``n - r`` rows of
+    ``P C`` are then zero.
     """
     matrix = cubic_matrix(source)
     n = source.dimension
@@ -181,6 +187,13 @@ def construct(
     return target, lifted
 
 
+def evaluate(polynomial_map: PolynomialMap, point: tuple[Any, ...]) -> tuple[Any, ...]:
+    """Return the image of one point, exactly."""
+    values = dict(zip(polynomial_map.variables, point, strict=True))
+
+    return tuple(sp.expand(c.xreplace(values)) for c in polynomial_map.components)
+
+
 def check(label: str, measured: object, claimed: object) -> bool:
     """Print one comparison and return whether it holds."""
     held = measured == claimed
@@ -229,6 +242,11 @@ def run(row: Rank, compress: bool) -> bool:
     source = over_field(source)
 
     passed = [check("n", source.dimension, row.n)]
+    passed.append(check("at least two points", len(points) >= 2, True))
+    passed.append(check("distinct points", len(set(points)), len(points)))
+    passed.append(
+        check("images of the source", len({evaluate(source, p) for p in points}), 1)
+    )
     rank = cubic_matrix(source).rank()
     passed.append(check("r", rank, row.r))
 
@@ -262,15 +280,19 @@ def run(row: Rank, compress: bool) -> bool:
             True,
         )
     )
-    images = {
-        tuple(
-            sp.expand(c.xreplace(dict(zip(built.variables, point, strict=True))))
-            for c in built.components
-        )
-        for point in lifted
-    }
+    padding = (sp.Integer(0),) * row.r + (sp.Integer(1),)
     passed.append(check("points", len(set(lifted)), len(points)))
-    passed.append(check("images", len(images), 1))
+    passed.append(
+        check(
+            "each image is (F'(p), 0, ..., 0, 1)",
+            all(
+                evaluate(built, high) == evaluate(conjugated, low) + padding
+                for low, high in zip(points, lifted, strict=True)
+            ),
+            True,
+        )
+    )
+    passed.append(check("images", len({evaluate(built, p) for p in lifted}), 1))
     passed.append(check("Jacobian determinant", built.determinant(), 1))
 
     if compress:

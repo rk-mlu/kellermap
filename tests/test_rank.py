@@ -9,7 +9,9 @@
 - they hold the table of the section of milestone 0.10 against the script, row
   by row, and its column "after compression" against the places where those
   figures were measured;
-- they show that the checks of the script can fail.
+- they show that the checks of the script can fail;
+- they check, on the cheapest row, the identity behind the result of the
+  audit of ``0.10.0rc1`` that the two compressions are linearly conjugate.
 """
 
 from __future__ import annotations
@@ -20,8 +22,10 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
+import sympy as sp
 
-from kellermap import LinearStep, examples, over_field
+from kellermap import Collision, LinearStep, PolynomialMap, examples, over_field
+from kellermap.bcw import HomogenizationStep, UnipotentStep
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -203,3 +207,161 @@ def test_the_conjugation_is_needed(script: ModuleType) -> None:
     assert script.carrying(normalized) == 8
     assert script.carrying(conjugated) == 7
     assert script.cubic_matrix(normalized).rank() == 7
+
+
+def bad_checks(capsys: pytest.CaptureFixture[str]) -> list[str]:
+    """Return the labels of the checks the script printed as failed."""
+    return [
+        line.split("] ", 1)[1].split(": ", 1)[0]
+        for line in capsys.readouterr().out.splitlines()
+        if line.strip().startswith("[BAD]")
+    ]
+
+
+def test_a_wrong_image_is_reported(
+    script: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """``s^3`` added to the first component of ``G``, from the audit.
+
+    The displacement stays homogeneous, the determinant stays one, and the
+    lifted points still share one image. Only the comparison with
+    ``(F'(p), 0, ..., 0, 1)`` sees the change.
+    """
+    original = script.construct
+
+    def shifted(
+        source: PolynomialMap, points: tuple[tuple[object, ...], ...]
+    ) -> tuple[PolynomialMap, tuple[tuple[object, ...], ...]]:
+        built, lifted = original(source, points)
+        components = list(built.components)
+        components[0] += built.variables[-1] ** 3
+        return PolynomialMap(built.variables, tuple(components)), lifted
+
+    monkeypatch.setattr(script, "construct", shifted)
+    (row,) = [row for row in script.EXAMPLES if row.name == "securityqq10"]
+
+    assert not script.run(row, compress=False)
+    assert bad_checks(capsys) == ["each image is (F'(p), 0, ..., 0, 1)"]
+
+
+def test_a_single_point_is_reported(
+    script: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A source with one point is no collision, from the audit.
+
+    ``alpoege12`` is in ``MA^1`` already, so no normalization would refuse
+    the point first.
+    """
+    source, points = script.source_of("alpoege12")
+    assert over_field(source).is_in_MA(1)
+    monkeypatch.setattr(script, "source_of", lambda name: (source, points[:1]))
+    (row,) = [row for row in script.EXAMPLES if row.name == "alpoege12"]
+
+    assert not script.run(row, compress=False)
+    assert bad_checks(capsys) == ["at least two points"]
+
+
+def test_two_points_without_one_image_are_reported(
+    script: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The check of the source sees two points that do not collide.
+
+    The images of the lifted points differ as well, so the count of images
+    fails with it.
+    """
+    source, points = script.source_of("alpoege12")
+    moved = (points[0], tuple(c + 1 for c in points[1]))
+    monkeypatch.setattr(script, "source_of", lambda name: (source, moved))
+    (row,) = [row for row in script.EXAMPLES if row.name == "alpoege12"]
+
+    assert not script.run(row, compress=False)
+    assert bad_checks(capsys) == ["images of the source", "images"]
+
+
+def test_the_construction_needs_the_keller_hypothesis(script: ModuleType) -> None:
+    """The counterexample of the audit: ``x - x^3`` is in ``MA^1``, not Keller.
+
+    The construction carries the collision ``F(0) = F(1)``, and the
+    determinant of the result is ``1 - 3 s^2 x^2``. Step 6 of the argument
+    is where the hypothesis is used.
+    """
+    x = sp.Symbol("x")
+    source = over_field(PolynomialMap((x,), (x - x**3,)))
+    built, lifted = script.construct(source, ((sp.Integer(0),), (sp.Integer(1),)))
+    _, y, s = built.variables
+
+    assert source.is_in_MA(1)
+    assert built.components == (x - s**2 * y, y - x**3, s)
+    assert len({script.evaluate(built, p) for p in lifted}) == 1
+    assert sp.expand(built.determinant() - (1 - 3 * s**2 * x**2)) == 0
+
+
+def test_the_two_constructions_are_intertwined(script: ModuleType) -> None:
+    """``L(J(v)) = J(G(v))`` on ``securityqq10``, with the library's steps.
+
+    ``L`` is the map after ``UnipotentStep`` and ``HomogenizationStep``, ``G``
+    the map of the script, and ``J(z, y, s) = (P^-1 z, -P^-1 E y, s)``. ``J``
+    also sends the lifted points of ``G`` to the transported points of
+    ``L``. The proof in the roadmap does not rest on this test. It checks
+    that the coordinates there are the ones the code uses.
+    """
+    source, points = script.source_of("securityqq10")
+    source = over_field(source)
+    normalization = LinearStep.normalize(source)
+    collision = normalization.transport(Collision.at(source, points))
+    source = normalization.target
+    n = source.dimension
+    standard = tuple(tuple(row) for row in sp.eye(n).tolist())
+    conjugated, moved = script.conjugate(source, (*collision.points, *standard))
+    p = sp.Matrix(moved[-n:]).T
+    built, lifted = script.construct(conjugated, moved[:-n])
+    rows = [
+        i
+        for i, c in enumerate(conjugated.components)
+        if script.cubic_terms(c, conjugated.variables) != 0
+    ]
+    e = sp.eye(n)[:, rows]
+    j = sp.diag(p.inv(), -p.inv() * e, sp.eye(1))
+
+    unipotent = UnipotentStep.build(source)
+    homogenization = HomogenizationStep.build(unipotent.target)
+    bcw = homogenization.target
+    image = dict(zip(bcw.variables, j * sp.Matrix(built.variables), strict=True))
+    difference = sp.Matrix(bcw.components).xreplace(image) - j * sp.Matrix(
+        built.components
+    )
+    transported = homogenization.transport(unipotent.transport(collision))
+
+    assert j.rank() == built.dimension == bcw.dimension - n + len(rows)
+    assert all(sp.expand(entry) == 0 for entry in difference)
+    assert set(transported.points) == {tuple(j * sp.Matrix(q)) for q in lifted}
+
+
+def test_a_wrong_embedding_is_not_intertwining(script: ModuleType) -> None:
+    """The negative control: without the sign of ``y`` the identity fails."""
+    source = LinearStep.normalize(over_field(examples.securityqq10())).target
+    n = source.dimension
+    standard = tuple(tuple(row) for row in sp.eye(n).tolist())
+    conjugated, moved = script.conjugate(source, standard)
+    p = sp.Matrix(moved).T
+    built, _ = script.construct(conjugated, ())
+    rows = [
+        i
+        for i, c in enumerate(conjugated.components)
+        if script.cubic_terms(c, conjugated.variables) != 0
+    ]
+    e = sp.eye(n)[:, rows]
+    j = sp.diag(p.inv(), p.inv() * e, sp.eye(1))
+    bcw = HomogenizationStep.build(UnipotentStep.build(source).target).target
+    image = dict(zip(bcw.variables, j * sp.Matrix(built.variables), strict=True))
+    difference = sp.Matrix(bcw.components).xreplace(image) - j * sp.Matrix(
+        built.components
+    )
+
+    assert any(sp.expand(entry) != 0 for entry in difference)

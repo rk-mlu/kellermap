@@ -85,11 +85,15 @@ monomial. Call its rank `r`.
 `r` does not change under a linear change of the target. So the normalization
 does not change it. A linear conjugation of `F` does not change it either, and
 such a conjugation can leave cubic terms in only `r` components while the
-linear part stays the identity. De Bondt's Theorem 2.2, with `d = 3`, gives a
-cubic homogeneous map in `n + c + 1` variables, where `c` is the number of
-components that carry a cubic term. Applied after that conjugation, it gives
-`n + r + 1`. WP 5 states the argument in full, and
+linear part stays the identity. De Bondt's Theorem 2.2, with `d = 3`, takes a
+Keller map and gives a cubic homogeneous map in `n + c + 1` variables, where
+`c` is the number of components that carry a cubic term. Applied after that
+conjugation, it gives `n + r + 1`. WP 5 states the argument in full, and
 `scripts/measure_rank.py` builds the map on every row of the table below.
+
+Until WP 6.1 this paragraph said "gives" without "takes a Keller map". The
+audit of `0.10.0rc1` found that the argument of WP 5 needs that hypothesis.
+WP 5 says where.
 
 The run that opened the milestone computed `r` for seven maps. WP 5 added the
 last two rows and the last column:
@@ -113,15 +117,25 @@ The last column applies `CompressionStep` to the map of `n + r + 1` variables
 instead.
 
 On the seven maps where the pipeline was run, its compression never ends above
-`n + r + 1`, and it ends there on five of them. That is a hint and not a
-result.
+`n + r + 1`, and it ends there on five of them. When WP 5 was written, that
+was a hint and not a result. The audit of `0.10.0rc1` proved it. For one
+normalized Keller map and one set of points, the two compressions give
+linearly conjugate maps. "The audits" below states the result and its proof.
+So on every Keller map of degree three with a collision, the pipeline's
+compression ends at or below `n + r + 1`.
 
 It bears on the question that milestone 0.6 recorded and did not answer: is
 the dimension at degree three the right quantity for a search to minimize?
 `docs/milestones.md` has it under "Version 0.6". De Bondt's twelve has two
 variables more than the ten-variable map and reaches the same 18, because its
-`r` is two smaller. If the hint holds, a search towards a small lift should
-minimize `n + r` and not `n`.
+`r` is two smaller. A search towards a small lift could minimize `n + r`
+rather than `n`. That lowers the bound. It is not known to lower the
+dimension after compression: from `alpoege15` and `bcw17` the compression ends
+below the bound.
+
+Until WP 6.1 the paragraph above ended: "If the hint holds, a search towards a
+small lift should minimize `n + r` and not `n`." The result of the audit
+makes `n + r + 1` a bound and does not support "should".
 
 ## The packages
 
@@ -365,10 +379,12 @@ and the script reports "not checked" where it is absent. The table above moves
 under a gate. The argument for `n + r + 1` is either written out in full or
 withdrawn. The package states no obligation.
 
-WP 5 is done. The argument holds, and here it is in full. Let
-`F = X + Q + K` be a map of degree three in `MA^1` in `n` variables, with `Q`
-quadratic and `K` cubic. Let `C` be the coefficient matrix of `K` and `r` its
-rank.
+WP 5 is done. The argument holds, and here it is in full. Let `k` be a field
+of characteristic zero. Let `F = X + Q + K` be a Keller map of degree three in
+`MA^1` over `k`, in `n` variables, with `Q` homogeneous of degree two and `K`
+homogeneous of degree three. Since `J(F)(0) = I`, the constant determinant of
+`F` is 1. Let `C` be the coefficient matrix of `K` and `r` its rank. Steps 1
+to 5 do not use that `F` is Keller. Step 6 does.
 
 1. *`r` is an invariant of the normalized forms of `F`.* Take `A F(B X + a) + b`
    with `A` and `B` invertible. Its cubic part is `A K(B X)`, because a
@@ -381,9 +397,11 @@ rank.
    matrix has at least as many non-zero rows as its rank.
 3. *Exactly `r` can be reached.* Let `P` be the invertible matrix that brings
    `C` to its reduced row echelon form, so that the last `n - r` rows of `P C`
-   are zero. Then `F' = P F(P^-1 X)` lies in `MA^1`, has the determinant of
-   `F`, carries a cubic term in `r` components, and maps the points `P p` of a
-   collision of `F` to one image.
+   are zero. Then `F' = P F(P^-1 X)` lies in `MA^1`, is a Keller map with determinant 1, carries a cubic term in `r`
+   components, and maps the points `P p` of a collision of `F` to one image.
+   Write `F' = X + Q' + K'` with homogeneous parts as for `F`. Steps 4 to 6
+   use these parts and write `Q_i` and `K_i` for the components of `Q'` and
+   `K'`.
 4. *The construction.* This is Theorem 2.2 of arXiv:2610.24889v1 at `d = 3`,
    written out. Let `i_1, ..., i_r` be the components of `F'` with a cubic
    part, and take new variables `y_1, ..., y_r` and `s`. The map `G` has the
@@ -394,26 +412,45 @@ rank.
    `(F'(p), 0, ..., 0, 1)`. Distinct points stay distinct and share one image.
 6. *`G` is Keller.* The last row of `J(G)` is `(0, ..., 0, 1)`, so `det J(G)`
    is the determinant of the block in `x` and `y`. That block is
-   `[[I + s J(Q), -s^2 B], [J(K_r), I]]`, where `B` places `y_k` in row `i_k`
-   and `K_r` collects the `r` cubic components. Its Schur complement gives
-   `det(I + s J(Q) + s^2 B J(K_r)) = det(I + s J(Q) + s^2 J(K))`. `J(Q)` is
-   linear and `J(K)` quadratic in `x`, so this is `det J(F')(s X) = 1`.
+   `[[I + s J(Q'), -s^2 E], [J(K_r), I]]`, where `E` places `y_k` in row
+   `i_k` and `K_r` collects the `r` cubic components. The Schur complement of
+   the identity block gives
+   `det(I + s J(Q') + s^2 E J(K_r)) = det(I + s J(Q') + s^2 J(K'))`. `J(Q')`
+   is linear and `J(K')` quadratic in `x`, so this is `det J(F')(s X)`. It is
+   1 because `F'` is a Keller map with determinant 1.
 
-So every map of degree three in `MA^1` with a collision gives a cubic
+So every Keller map of degree three in `MA^1` with a collision gives a cubic
 homogeneous map `X + H` with a collision in `n + r + 1` variables. By 1 and 2,
 no affine change of `F` gives fewer by this construction. The theorem is de
 Bondt's. The conjugation in 3 is this project's step, and it may well be
 known. Nothing here says that `n + r + 1` is a lower bound for any other
 route: the pipeline reaches 23 from `alpoege15` and `bcw17`, below 24 and 26.
 
+Until WP 6.1 the hypothesis and the conclusion said "a map of degree three in
+`MA^1`", without "Keller". Step 6 used the Keller property without stating
+it, so the argument as written was wrong. The audit of `0.10.0rc1` found it
+and gave a counterexample. `F = x - x^3` over `QQ` lies in `MA^1` and has the
+collision `F(0) = F(1)`. The construction gives `G = (x - s^2 y, y - x^3, s)`
+with `det J(G) = 1 - 3 s^2 x^2`. Every map of the table is a Keller map, and
+the script computes the determinant of each result, so no figure changes.
+
 `scripts/measure_rank.py` checks 1, 3, 4, 5 and 6 on every row of the table.
-It computes `r` before and after the normalization, the number of cubic
-components after `P`, the dimension, the degree of `H`, the points and their
-image, and the determinant, exactly, with the library. `make measure` runs it
-on the six maps of `kellermap.examples`. With `--data` it adds the three maps
-of `tests/data.py` and reports "not checked" without that file. A test holds
-`r` of those three in the fast suite and is skipped without the file. The
-table above is held against the script by `tests/test_documentation.py`.
+First it checks that the points of the source are at least two, distinct, and
+share one image. It computes `r` before and after the normalization, the
+number of cubic components after `P`, the dimension, the degree of `H`, and
+the determinant, exactly, with the library. For each point `p` it compares
+the image of the lifted point with `(F'(p), 0, ..., 0, 1)`. `make measure`
+runs it on the six maps of `kellermap.examples`. With `--data` it adds the
+three maps of `tests/data.py` and reports "not checked" without that file. A
+test holds `r` of those three in the fast suite and is skipped without the
+file. The table above is held against the script by `tests/test_rank.py`.
+
+Until WP 6.1 the script counted the images instead of comparing them, and it
+did not check the source. The audit showed two changes it accepted: `s^3`
+added to the first component of `G`, and a source with a single point. Both
+are negative controls in `tests/test_rank.py` now. The last sentence of the
+paragraph above named `tests/test_documentation.py` until WP 6.1, which was
+wrong.
 
 The last column of the table comes from `--compress`, which is not a gate
 because it runs for minutes. It was run once, with `--data`, when this package
@@ -422,9 +459,16 @@ compressions end in the same dimension. Whether they end in the same map was
 not checked. From `macfarlane13` the construction gives 20 and compression
 keeps it. From `alpoege19` it gives 27, and compression removes nothing.
 
-The hint stands as it was. The search question of milestone 0.6 stays open,
-and a search towards a small lift could minimize `n + r` rather than `n`. That
-is a milestone of its own, as "What is not planned" says.
+The audit of `0.10.0rc1` answered the open question: the two compressed maps
+are linearly conjugate. "The audits" below states the result. By it, the
+pipeline would also end in 20 from `macfarlane13` and in 27 from `alpoege19`.
+It was not run on them, and the table keeps "not computed".
+
+The search question of milestone 0.6 stays open, because a smaller bound is
+not known to give a smaller dimension after compression. A search towards a
+small lift could minimize `n + r` rather than `n`. That is a milestone of its
+own, as "What is not planned" says. Until WP 6.1 this paragraph began "The
+hint stands as it was."
 
 Two deviations from the plan. The plan had the script report "not checked"
 where `tests/data.py` is absent. It does so under `--data`, and `make measure`
@@ -473,6 +517,21 @@ reshapes an interface, so no restructuring has to come first.
    because the decision was taken on it. After WP 4.1 the maintainer decided
    that the chains to `alpoege12` and `spacerat11` get a file as well. WP 4.2
    says how.
+5. **Claims of an incomplete report.** Finding 3 of the audit allows two
+   corrections. A report that is not `VERIFIED` could list no claim at all,
+   or each claim could appear only when every check it rests on has run. The
+   first is simpler and throws away what was confirmed under a narrow
+   `--skip`. The proposal is the second. Decided: the second. WP 6.3 says how.
+6. **Long integers.** Finding 5 allows a limit or an exact conversion of any
+   length. The proposal is a limit of 4300 digits, the default of Python,
+   enforced by both readers and the writer with an obligation. The limit of
+   the process stays as it is. Decided: the limit. WP 6.5 says how.
+7. **A parametric collision of a map over a ground ring.** Finding 4 allows
+   the writer to be repaired or the readers to be narrowed. The proposal is
+   to repair the writer: the parameters are the free symbols of the points
+   and the image, in the order of their names, and the ring is the polynomial
+   ring unless a denominator needs the field of fractions. Decided: the
+   writer. WP 6.4 says how.
 
 ## What is not planned
 
@@ -492,10 +551,104 @@ The research questions 0.9 left aside stay aside. They are listed in
 No minimality and no priority. In particular, 18 and 36 are de Bondt's
 figures.
 
+## The audits
+
+`0.10.0rc1` was tagged when the packages above were done. Its audit
+recomputed the three certificate files, the chain to `securityqq10` and the
+nine rows of the rank table independently, and found no defect in them. It
+found seven defects and some smaller points, and it recommended a second
+candidate.
+
+| finding | defect | since |
+| ---: | --- | --- |
+| 1 | the argument of WP 5 used the Keller property without stating it | `0.10.0rc1` |
+| 2 | the test of the list of certificate files missed a file named `dist` and compared text rather than bytes | `0.10.0rc1` |
+| 3 | under `--skip`, the report of the checker listed claims whose checks did not run, a false one among them | `0.9.0` |
+| 4 | a parametric collision of a map over a ground ring verified, and the library could not write it | `0.9.0` |
+| 5 | an integer of more than 4300 digits made both readers raise an error that names no obligation | `0.9.0` |
+| 6 | the rank script accepted a wrong image and a source with a single point | `0.10.0rc1` |
+| 7 | a test of the packaging depended on the wording of a message of uv | `0.4.0` |
+
+Findings 3 to 5 are in the released `0.9.0`, so `docs/errata.md` records
+them. The others were never in a release, and the corrections stand where the
+text was wrong.
+
+### The two compressions are linearly conjugate
+
+The audit also proved the observation WP 5 left open. Let `F` be a Keller map
+of degree three in `MA^1` over a field of characteristic zero, with a
+collision of at least two points. Let `L` be the map in `2n + 1` variables
+that `UnipotentStep` and `HomogenizationStep` give from `F`, and `G` the map
+of WP 5 in `n + r + 1` variables, each with its transported points. Then
+`CompressionStep` gives linearly conjugate maps from `L` and from `G`. In
+particular both end in the same dimension, and it is at most `n + r + 1`.
+
+The proof, in the coordinates of the script. Let `E` be the `n` by `r` matrix
+that places `y_k` in row `i_k`. The linear map
+`J(z, y, s) = (P^-1 z, -P^-1 E y, s)` is injective and satisfies
+`L(J(v)) = J(G(v))`. It sends the lifted points of `G` to the transported
+points of `L`. Both maps are `X` plus a cubic homogeneous displacement, so the
+two displacements and their polarizations satisfy the same identity. The
+collision hull starts from the span of the points and adds the values of the
+polarization, step by step, as `src/kellermap/compression.py` says. By
+induction, `J` maps each step of the hull of `G` onto the same step of the
+hull of `L`. On the two hulls, `J` is a linear isomorphism that conjugates
+the two restrictions. The note of the audit gave the dimension of every step
+of both hulls for all nine maps. Those figures are not stated here, because
+no script of the tree recomputes them yet.
+
+The result compares two constructions on one map and one set of points. It
+says nothing about different starting maps, such as de Bondt's twelve and the
+ten-variable map, which both reach 18. It does not make `n + r + 1` a lower
+bound, and the compression can end below it.
+
+`docs/provenance.md` names the model that carried out the audits, under "How
+this repository was written". It says there that this proof and the
+counterexample of finding 1 are the audit's.
+
+### The packages of the second candidate
+
+**WP 6.1** corrects WP 5 and its script, findings 1 and 6, and records the
+result above. Documentation and a script. It states no obligation.
+
+**WP 6.2** corrects the test of the list of certificate files, finding 2.
+Only named directories at the top of the tree are skipped. Paths are compared
+in POSIX form, and each listed file byte for byte with what the library
+writes. The members of a built source archive are searched as well.
+`.gitattributes` fixes the line ends of the files. A file named `dist` and a
+file with CRLF line ends are the negative controls.
+
+**WP 6.3** binds the claims of the checker's report to the checks that ran,
+finding 3. CHK-7 is amended first. A claim appears only when every check it
+rests on has run.
+
+**WP 6.4** lets the library write what the checker accepts for a parametric
+collision, finding 4. FMT-8 is amended first with the rule for the parameters
+and the ring of such a collision. The writer and the LaTeX view follow it.
+
+**WP 6.5** gives long integers a refusal, finding 5. The file format gets a
+limit on the number of digits, and both readers and the writer enforce it with
+an obligation. The contract is amended first.
+
+**WP 6.6** corrects finding 7 and the smaller points of the audit.
+
+Why this order. WP 6.1 corrects a wrong statement of mathematics. WP 6.2
+guards what the archive distributes. WP 6.3 to WP 6.5 change the two programs,
+each with its contract first, and the most serious defect comes first. The
+smaller points come last.
+
+WP 6.1 is done. Each correction stands where the text was wrong, with a
+sentence that says what it said before. The script checks the source
+collision and compares each image. `tests/test_rank.py` gains the two changes
+of the audit as negative controls, the counterexample `x - x^3`, and a check
+of `L(J(v)) = J(G(v))` and of the points on `securityqq10`. The proof above
+does not rest on that check. It is a cross-check of the coordinates.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
-All four decisions are taken. Every package of the plan is done.
+All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
+WP 6.6, and WP 6.1 is done.
 
 What a reviewer should read first. The argument for `n + r + 1` under WP 5,
 which is this project's reading of de Bondt's Theorem 2.2 and the one piece of
@@ -507,7 +660,7 @@ since the tree now distributes values of other people. Then the two entries of
 The literature was checked again for WP 2 when this milestone was planned, on
 the day the candidate was cut.
 
-`0.10.0rc1` is tagged from here.
+`0.10.0rc1` was tagged after WP 5.
 
 ---
 
