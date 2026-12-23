@@ -2993,9 +2993,8 @@ reads version `1`. What a later version reads is for that version to state.
 
 A second implementation of the checks a file needs, without the library. It
 reads a file of the format above and reaches one of the three verdicts of
-CHK-6. It is the eight
-reconstruction scripts made general: each of them repeats one chain in plain
-SymPy, and the checker repeats any chain a file holds.
+CHK-6. It is the reconstruction scripts made general: each of them repeats
+one chain in plain SymPy, and the checker repeats any chain a file holds.
 
 ```python
 class Refusal(Exception):
@@ -3179,7 +3178,7 @@ mistaken for a proof that a map is Keller.
 
 **CHK-8 — Its controls.** Three kinds.
 
-On each of the eight chains of the reconstruction scripts, the checker returns
+On each chain of the reconstruction scripts, the checker returns
 `VERIFIED` for the file the library writes, and the maps and collisions that
 the script computes are the ones in the file. No chain depends on
 `tests/data.py`: the library reaches the end of every chain from its steps, and
@@ -3189,6 +3188,13 @@ the file is compared with what the script computes and not with that file.
 maps are in `tests/data.py` are skipped where that file is absent. The
 implementation needs no skip, so the controls run from the source archive as
 well.
+
+*Amended in work package 4 of milestone 0.10.* The first wording said "each of
+the eight chains", and the introduction of this section called the checker
+"the eight reconstruction scripts made general". Milestone 0.10 added a ninth
+chain, from Alpoege's map to `securityqq10`, and the controls run on it. The
+count is taken out of both places, so that the next chain does not make the
+wording false. What the obligation asks of each chain is unchanged.
 
 The negative controls. Each takes a file the checker verifies and changes one
 coefficient, one slot or one point, chosen so that the change breaks an

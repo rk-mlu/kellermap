@@ -12,7 +12,7 @@ here and the chain a script computes rest on one transcription. What the
 library adds is its own arithmetic: every step is built with ``build`` and the
 script's ``apply`` is never called.
 
-The seven scripts that start from Alpoege's map are covered here. The eighth,
+The eight scripts that start from Alpoege's map are covered here. The ninth,
 ``reconstruct_prellberg40.py``, compresses and lifts Thompson's map, and the
 library builds that chain from ``kellermap.examples`` without the script's data.
 ``tests/conftest.py`` builds its two steps once per session, so the test that
@@ -51,7 +51,7 @@ ROOT = Path(__file__).resolve().parent.parent
 NORMALIZED = ("bcw17", "alpoege15", "alpoege13", "alpoege12", "macfarlane13")
 """The chains whose script normalizes Alpoege's map before the first step."""
 
-UNNORMALIZED = ("spacerat11", "alpoege19")
+UNNORMALIZED = ("spacerat11", "alpoege19", "securityqq10")
 """The chains whose script starts from Alpoege's map as it is."""
 
 NAMES = NORMALIZED + UNNORMALIZED

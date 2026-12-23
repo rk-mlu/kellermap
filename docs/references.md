@@ -1222,6 +1222,10 @@ ten-variable map saves one variable over the eleven-variable map by letting
 one wire serve two components. Neither source discusses whether the move is
 known.
 
+This project reaches the ten-variable map from Alpoege's by a chain of six
+steps, and four of them take a factor from a coordinate an earlier step
+bought. The section of milestone 0.10 records the chain.
+
 ### `alpoege15`
 
 Not an external source: this project's own reduction of Alpöge's map, obtained

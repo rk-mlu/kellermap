@@ -93,8 +93,9 @@ ten-variable map of degree three in `submissions/SecurityQQ/gadget.json` of
 given there as SecurityQQ. The repository is licensed under the MIT licence.
 That licence asks for its copyright notice and permission notice to go with
 every substantial portion. Both are in the docstring of the map, so they ship
-in the wheel and in the source archive with the values. They are not repeated
-here. The values are those of the file, written in Python syntax, with the
+in the wheel and in the source archive with the values. Since milestone 0.10
+`scripts/reconstruct_securityqq10.py` holds a second copy of the components,
+and the notice stands beside it in a comment. They are not repeated here. The values are those of the file, written in Python syntax, with the
 generators in their names and order.
 
 The submission says how the map was found: by a numerical search over wire
@@ -164,7 +165,7 @@ the Zenodo record and of `CITATION.cff` lists one person.
 **What was verified rather than trusted.** Every claim in this repository is
 under a gate that a person ran: the obligations of `docs/contracts.md` with a
 negative control each, the mutation probes of `scripts/mutation_probe.py`,
-eight reconstructions that do not import the library, the measurement scripts
+nine reconstructions that do not import the library, the measurement scripts
 `make measure` runs, each tied to a page in both directions, one more that the
 maintainer runs with a budget because it does not fit a gate, and the audits.
 How many probes there are is written in that script and held against the set

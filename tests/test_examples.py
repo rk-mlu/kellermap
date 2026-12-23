@@ -592,6 +592,75 @@ def test_a_docstring_without_the_notice_is_found() -> None:
     assert missing_notice(stripped) == [MIT_NOTICE[0]]
 
 
+def test_the_ten_dimensional_script_and_example_agree() -> None:
+    """The independent replay against the transcription in this module.
+
+    ``scripts/reconstruct_securityqq10.py`` recomputes six steps in plain SymPy
+    and holds its own copy of the published components and of the two
+    published points. Two transcriptions of one source can differ in a
+    coefficient, and the script compares its chain against its copy rather
+    than against this one.
+    """
+    root = Path(__file__).resolve().parent.parent
+    path = root / "scripts" / "reconstruct_securityqq10.py"
+    spec = importlib.util.spec_from_file_location("reconstruct_securityqq10", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+
+    ten = examples.securityqq10()
+    published = tuple(sp.expand(c) for c in module.PUBLISHED)
+
+    assert module.X == ten.variables
+    assert published == tuple(sp.expand(c) for c in ten.components)
+
+    printed = {tuple(sp.sympify(v) for v in p) for p in module.PUBLISHED_POINTS}
+
+    assert printed == {
+        tuple(sp.sympify(v) for v in p)
+        for p in examples.securityqq10_collision().points
+    }
+
+
+def test_a_chain_of_six_steps_reaches_the_ten_dimensional_map() -> None:
+    """It lies in the space of ``BCWStep`` chains from Alpoege's map.
+
+    ``peel`` is given the target, so this does not say the map was found here.
+    The source is Alpoege's map written in the generators ``x``, ``y`` and
+    ``z`` of the published one, because a step keeps the generators of its
+    source and REV-11 refuses a pair over different ones. It is not
+    normalized, because both ends have determinant ``-2``.
+    """
+    ten = examples.securityqq10()
+    alpoege = examples.alpoege()
+    renamed = dict(zip(alpoege.variables, ten.variables[:3], strict=True))
+    source = PolynomialMap(
+        ten.variables[:3],
+        tuple(sp.expand(c.xreplace(renamed)) for c in alpoege.components),
+    )
+
+    outcome = peel(over_field(source), over_field(ten))
+
+    assert outcome.reduction is not None
+    assert len(outcome.reduction.steps) == 6
+    assert outcome.reduction.verify() is None
+    assert outcome.reduction.target.reordered(ten.variables) == over_field(ten)
+
+
+def test_the_published_map_is_not_reached_from_alpoeges_generators() -> None:
+    """The negative control of the test above: REV-11 answers at once.
+
+    Over ``x1``, ``x2`` and ``x3`` the source's generators are missing from the
+    target, so ``peel`` examines nothing. This is why the test above renames
+    the source first, and it is what the first run of work package 4 returned.
+    """
+    outcome = peel(over_field(examples.alpoege()), over_field(examples.securityqq10()))
+
+    assert outcome.reduction is None
+    assert (outcome.examined, outcome.exhausted) == (0, True)
+
+
 # --------------------------------------------------------------------------
 # De Bondt's twelve, from tests/data.py
 # --------------------------------------------------------------------------

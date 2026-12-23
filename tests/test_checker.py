@@ -10,7 +10,7 @@ tested here, in the order of the contract:
 - that its checks fail where the data is wrong, CHK-4, and leave out what a
   caller names, CHK-6;
 - what its report and its command line say, CHK-6 and CHK-7;
-- its controls, CHK-8: the eight chains of the reconstruction scripts verify,
+- its controls, CHK-8: the nine chains of the reconstruction scripts verify,
   their maps and collisions are the ones the scripts compute, and each change
   made to break an obligation is refused for that obligation, by the checker
   and by the library.
@@ -516,7 +516,7 @@ def test_the_chain_of_a_reconstruction_script_is_verified(name: str) -> None:
 def test_the_chain_of_thompson_is_verified_and_is_the_scripts(
     witness_text: str,
 ) -> None:
-    """The eighth chain, ``reconstruct_prellberg40.py``.
+    """The ninth chain, ``reconstruct_prellberg40.py``.
 
     The compressed map, the pair of points, the lifted points and the lift are
     the ones the script transcribes and computes, after its variables are

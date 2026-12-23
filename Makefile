@@ -76,6 +76,7 @@ reconstruct:
 	uv run python scripts/reconstruct_alpoege13.py || echo "$$? reconstruct_alpoege13.py" >> $(RECORD)/reconstruct
 	uv run python scripts/reconstruct_alpoege12.py || echo "$$? reconstruct_alpoege12.py" >> $(RECORD)/reconstruct
 	uv run python scripts/reconstruct_spacerat11.py || echo "$$? reconstruct_spacerat11.py" >> $(RECORD)/reconstruct
+	uv run python scripts/reconstruct_securityqq10.py || echo "$$? reconstruct_securityqq10.py" >> $(RECORD)/reconstruct
 	uv run python scripts/reconstruct_macfarlane13.py || echo "$$? reconstruct_macfarlane13.py" >> $(RECORD)/reconstruct
 	uv run python scripts/reconstruct_prellberg40.py || echo "$$? reconstruct_prellberg40.py" >> $(RECORD)/reconstruct
 	uv run python scripts/gate_outcome.py reconstruct --expect "$(EXPECT_RECONSTRUCT)"

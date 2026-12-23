@@ -156,6 +156,7 @@ python scripts/reconstruct_alpoege19.py
 python scripts/reconstruct_alpoege13.py
 python scripts/reconstruct_alpoege12.py
 python scripts/reconstruct_spacerat11.py
+python scripts/reconstruct_securityqq10.py
 python scripts/reconstruct_macfarlane13.py
 python scripts/reconstruct_prellberg40.py
 python scripts/untargeted_space.py
@@ -164,7 +165,7 @@ python scripts/measure_pivot_search.py
 ```
 
 `make check` runs the first five, `make check-full` adds the slow markers,
-`make reconstruct` runs the eight reconstructions, and `make measure` the
+`make reconstruct` runs the nine reconstructions, and `make measure` the
 figures behind the untargeted family, behind the pipeline of 0.6, and behind
 the bound FAC-2 states. The last takes a budget and the target passes it a
 small one; run it with a larger one when the pivot search changes. Before a

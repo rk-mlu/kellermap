@@ -237,7 +237,7 @@ def test_the_chain_of_a_reconstruction_script_reads_back_and_verifies(
 def test_the_compression_lift_and_witness_of_thompson_read_back(
     thompson_compressed: CompressionStep, thompson_lift: SymmetricLiftStep
 ) -> None:
-    """The eighth chain, ``reconstruct_prellberg40.py``, with its witness."""
+    """The ninth chain, ``reconstruct_prellberg40.py``, with its witness."""
     collision = examples.thompson24_homogeneous_collision()
     pair = thompson_compressed.transport(collision)
     lifted = thompson_lift.transport(pair)

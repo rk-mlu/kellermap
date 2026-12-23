@@ -250,6 +250,63 @@ a budget.
 - If it finds none, the section records what this run did not find, and
   nothing more.
 
+WP 4 is done. `peel` found a chain of six steps and examined seven maps. The
+budget was the default of 20 000 maps.
+
+The first run returned at once, with nothing examined and the space reported
+exhausted. Alpoege's map is written over `x1`, `x2` and `x3`, and the published
+map over `x`, `y`, `z` and seven more. REV-11 refuses a pair whose source
+generators are missing from the target, before any search. The run that found
+the chain starts from Alpoege's map written in `x`, `y` and `z`. The test that
+holds the chain has the first run as its negative control.
+
+| | dimensions | degrees |
+| --- | --- | --- |
+| the chain | 3, 5, 6, 7, 8, 9, 10 | 7, 7, 5, 5, 5, 5, 3 |
+
+Its end equals the published map after the generators are reordered. Step 1
+buys both factors. Step 3 buys one coordinate and uses it in both slots, so it
+subtracts a square, as one step of the chain to `spacerat11` does. Steps 2, 4,
+5 and 6 take one factor from a coordinate an earlier step bought.
+
+`scripts/reconstruct_securityqq10.py` recomputes the six steps without the
+library, with the published map and its two points. `tests/chains.py` builds
+the chain with the library from the data of that script, so FMT-10 and CHK-8
+run on it. CHK-8 said "each of the eight chains" and is amended where it
+stands.
+
+**The third point arrives.** All three of Alpoege's points are carried to the
+end and have one image. Two of them are the points the source publishes. The
+third is
+
+```
+(-1, 3/2, 13/2, -3/2, -2, -9/4, 1, 7/2, -21, -153/8)
+```
+
+in the order of the published generators. The source does not print it. The
+script holds it apart from the two published points, because it is this
+project's and not the source's. `examples.securityqq10_collision()` keeps the
+two published points.
+
+**None of the six steps is one the untargeted enumerator offers.** Each step
+was compared with every candidate `untargeted_candidates` produces at the map
+before it. Each candidate was built with the names the step uses, in every
+order. The comparison was run on three chains of the tree first:
+
+| chain | steps that match a candidate |
+| --- | ---: |
+| `alpoege12` | 10 of 10 |
+| `macfarlane13` | 2 of 7 |
+| `spacerat11` | 0 of 6 |
+| `securityqq10` | 0 of 6 |
+
+The chain to `alpoege12` came out of the enumerator, so ten of ten is the
+control. The rows of `macfarlane13` and `spacerat11` repeat what
+`docs/references.md` records for them. The statement is the narrow one, as
+for `spacerat11`: a chain of six steps reaches the map, and it is not one the
+enumerator produces. Whether another untargeted chain reaches the map was not
+tested.
+
 **WP 5** measures the rank. A script computes `n`, `r`, `n + r + 1` and the
 dimension after compression for every map of degree three that the tree
 holds. That includes the maps in `tests/data.py` where the file is present,
@@ -306,8 +363,8 @@ figures.
 
 ## Where the milestone stands
 
-WP 1 is this plan. WP 2, WP 3 and WP 3.1 are done. Decisions 1 to 3 are
-taken, and decision 4 waits for WP 4.
+WP 1 is this plan. WP 2, WP 3, WP 3.1 and WP 4 are done. Decisions 1 to 3
+are taken. Decision 4 is open: WP 4 found the chain, so it can be taken now.
 
 ---
 
