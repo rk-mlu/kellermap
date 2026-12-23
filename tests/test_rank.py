@@ -1,0 +1,205 @@
+"""The rank of the cubic part, work package 5 of milestone 0.10.
+
+``scripts/measure_rank.py`` computes ``r``, builds the cubic homogeneous map of
+``n + r + 1`` variables and checks it. ``make measure`` runs it on the maps of
+``kellermap.examples``. These tests do three things the script does not:
+
+- they hold ``r`` of the three maps in ``tests/data.py`` in the fast suite,
+  and are skipped without that file;
+- they hold the table of the section of milestone 0.10 against the script, row
+  by row, and its column "after compression" against the places where those
+  figures were measured;
+- they show that the checks of the script can fail.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+from kellermap import LinearStep, examples, over_field
+
+ROOT = Path(__file__).resolve().parent.parent
+
+HEADER = (
+    "| map | `n` | `r` | `n + r + 1` | after compression | `n + r + 1`, compressed |"
+)
+
+
+def load(name: str) -> ModuleType:
+    """Load one script by path, once."""
+    if name in sys.modules:
+        return sys.modules[name]
+    path = ROOT / "scripts" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+
+    return module
+
+
+@pytest.fixture(scope="module")
+def script() -> ModuleType:
+    return load("measure_rank")
+
+
+def section_of_milestone_ten() -> str:
+    """Return the section of milestone 0.10, from whichever page holds it."""
+    title = "# Version 0.10\n"
+    for name in ("roadmap.md", "milestones.md"):
+        page = (ROOT / "docs" / name).read_text(encoding="utf-8")
+        if title in page:
+            section = page[page.index(title) :]
+            end = section.find("\n# ", 1)
+            return section if end < 0 else section[:end]
+
+    raise AssertionError(f"neither page carries {title.strip()!r}")
+
+
+def rank_table(section: str) -> dict[str, list[str]]:
+    """Return the rows of the rank table, by map, as their cells."""
+    lines = section[section.index(HEADER) :].splitlines()[2:]
+    rows = {}
+    for line in lines:
+        if not line.startswith("| `"):
+            break
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        rows[cells[0].strip("`")] = cells[1:]
+
+    return rows
+
+
+def compressed_elsewhere(name: str) -> str:
+    """Return the dimension after the pipeline's compression, from its home."""
+    pipeline = load("measure_pipeline")
+    for row in pipeline.TABLE:
+        if row.name == name:
+            return str(row.compressed)
+
+    if name == "debondt12":
+        section = section_of_milestone_ten()
+        line = next(
+            line
+            for line in section.splitlines()
+            if line.startswith("| `debondt12`, 12 |")
+        )
+        return line.split("|")[4].split(",")[0].strip()
+
+    if name in ("alpoege15", "bcw17"):
+        page = (ROOT / "docs" / "milestones.md").read_text(encoding="utf-8")
+        part = page[page.index("## Two more rows through the four stages") :]
+        line = next(
+            line for line in part.splitlines() if line.startswith(f"| `{name}` |")
+        )
+        return line.split("|")[5].strip()
+
+    return "not computed"
+
+
+def disagreements(section: str, script: ModuleType) -> list[str]:
+    """Return every cell of the rank table that its source does not confirm."""
+    rows = rank_table(section)
+    stated = script.EXAMPLES + script.DATA
+    found = []
+    if sorted(rows) != sorted(row.name for row in stated):
+        found.append(f"rows {sorted(rows)}")
+    for row in stated:
+        cells = rows.get(row.name)
+        expected = [
+            str(row.n),
+            str(row.r),
+            str(row.n + row.r + 1),
+            compressed_elsewhere(row.name),
+            str(row.compressed),
+        ]
+        if cells != expected:
+            found.append(f"{row.name}: {cells} against {expected}")
+
+    return found
+
+
+def test_the_table_agrees_with_the_script_and_the_pipeline(script: ModuleType) -> None:
+    """Every cell, against the script or against where the pipeline measured it."""
+    assert disagreements(section_of_milestone_ten(), script) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("| `debondt12` | 12 | 5 | 18 |", "| `debondt12` | 12 | 6 | 18 |"),
+        ("| `bcw17` | 17 | 8 | 26 | 23 |", "| `bcw17` | 17 | 8 | 26 | 24 |"),
+        (
+            "| `alpoege19` | 19 | 7 | 27 | not computed | 27 |",
+            "| `alpoege19` | 19 | 7 | 27 | not computed | 26 |",
+        ),
+    ],
+)
+def test_a_changed_cell_is_found(script: ModuleType, old: str, new: str) -> None:
+    """The negative control: one cell changed, in each kind of column."""
+    section = section_of_milestone_ten()
+    assert old in section
+
+    assert disagreements(section.replace(old, new), script) != []
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["securityqq10", "spacerat11", "alpoege12", "alpoege13", "alpoege15", "bcw17"],
+)
+def test_the_rank_of_an_example_is_the_stated_one(
+    script: ModuleType, name: str
+) -> None:
+    """``n`` and ``r`` of the maps ``make measure`` runs, cheaply."""
+    (row,) = [row for row in script.EXAMPLES if row.name == name]
+    source, _ = script.source_of(name)
+
+    assert (source.dimension, script.cubic_matrix(source).rank()) == (row.n, row.r)
+
+
+@pytest.mark.parametrize("name", ["debondt12", "macfarlane13", "alpoege19"])
+def test_the_rank_of_a_map_in_tests_data_is_the_stated_one(
+    script: ModuleType, name: str
+) -> None:
+    """The three rows ``make measure`` does not run, in the fast suite."""
+    pytest.importorskip(
+        "tests.data", reason="tests/data.py is excluded from the source archive"
+    )
+    (row,) = [row for row in script.DATA if row.name == name]
+    source, _ = script.source_of(name)
+
+    assert (source.dimension, script.cubic_matrix(source).rank()) == (row.n, row.r)
+
+
+def test_the_construction_holds_on_the_ten_dimensional_map(script: ModuleType) -> None:
+    """Every check of the script, on its cheapest row."""
+    (row,) = [row for row in script.EXAMPLES if row.name == "securityqq10"]
+
+    assert script.run(row, compress=False)
+
+
+def test_a_wrong_rank_is_reported(script: ModuleType) -> None:
+    """The negative control of the test above: a row that states ``r = 6``."""
+    wrong = script.Rank("securityqq10", 10, 6, 18)
+
+    assert not script.run(wrong, compress=False)
+
+
+def test_the_conjugation_is_needed(script: ModuleType) -> None:
+    """After the normalization, eight components of ``securityqq10`` are cubic.
+
+    The rank is seven, so the construction without ``P`` would give
+    ``n + c + 1 = 19`` and not 18. This is why step 3 of the argument exists.
+    """
+    source = over_field(examples.securityqq10())
+    normalized = LinearStep.normalize(source).target
+    conjugated, _ = script.conjugate(normalized, ())
+
+    assert script.carrying(normalized) == 8
+    assert script.carrying(conjugated) == 7
+    assert script.cubic_matrix(normalized).rank() == 7

@@ -88,24 +88,33 @@ such a conjugation can leave cubic terms in only `r` components while the
 linear part stays the identity. De Bondt's Theorem 2.2, with `d = 3`, gives a
 cubic homogeneous map in `n + c + 1` variables, where `c` is the number of
 components that carry a cubic term. Applied after that conjugation, it gives
-`n + r + 1`. This argument is this project's and is not yet checked by
-anything. WP 5 states it in full or withdraws it.
+`n + r + 1`. WP 5 states the argument in full, and
+`scripts/measure_rank.py` builds the map on every row of the table below.
 
-The same run computed `r` for every map of degree three that
-`kellermap.examples` holds, and for the two new ones:
+The run that opened the milestone computed `r` for seven maps. WP 5 added the
+last two rows and the last column:
 
-| map | `n` | `r` | `n + r + 1` | after compression |
-| --- | ---: | ---: | ---: | ---: |
-| `securityqq10` | 10 | 7 | 18 | 18 |
-| `spacerat11` | 11 | 7 | 19 | 19 |
-| `alpoege12` | 12 | 7 | 20 | 20 |
-| `debondt12` | 12 | 5 | 18 | 18 |
-| `alpoege13` | 13 | 8 | 22 | 22 |
-| `alpoege15` | 15 | 8 | 24 | 23 |
-| `bcw17` | 17 | 8 | 26 | 23 |
+| map | `n` | `r` | `n + r + 1` | after compression | `n + r + 1`, compressed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `securityqq10` | 10 | 7 | 18 | 18 | 18 |
+| `spacerat11` | 11 | 7 | 19 | 19 | 19 |
+| `alpoege12` | 12 | 7 | 20 | 20 | 20 |
+| `debondt12` | 12 | 5 | 18 | 18 | 18 |
+| `alpoege13` | 13 | 8 | 22 | 22 | 22 |
+| `macfarlane13` | 13 | 6 | 20 | not computed | 20 |
+| `alpoege15` | 15 | 8 | 24 | 23 | 23 |
+| `bcw17` | 17 | 8 | 26 | 23 | 23 |
+| `alpoege19` | 19 | 7 | 27 | not computed | 27 |
 
-On these seven maps the compression never ends above `n + r + 1`, and it ends
-there on five of them. That is a hint and not a result.
+"After compression" is the pipeline of milestone 0.6: unipotent reduction to
+`2n`, homogenization to `2n + 1`, then `CompressionStep`. Its figures stand
+where the pipeline put them, and the column repeats them for the comparison.
+The last column applies `CompressionStep` to the map of `n + r + 1` variables
+instead.
+
+On the seven maps where the pipeline was run, its compression never ends above
+`n + r + 1`, and it ends there on five of them. That is a hint and not a
+result.
 
 It bears on the question that milestone 0.6 recorded and did not answer: is
 the dimension at degree three the right quantity for a search to minimize?
@@ -356,6 +365,74 @@ and the script reports "not checked" where it is absent. The table above moves
 under a gate. The argument for `n + r + 1` is either written out in full or
 withdrawn. The package states no obligation.
 
+WP 5 is done. The argument holds, and here it is in full. Let
+`F = X + Q + K` be a map of degree three in `MA^1` in `n` variables, with `Q`
+quadratic and `K` cubic. Let `C` be the coefficient matrix of `K` and `r` its
+rank.
+
+1. *`r` is an invariant of the normalized forms of `F`.* Take `A F(B X + a) + b`
+   with `A` and `B` invertible. Its cubic part is `A K(B X)`, because a
+   translation of the source changes only the parts of lower degree.
+   Substituting `B X` into a cubic form is an invertible linear map of the
+   space of cubic forms. So the coefficient matrix becomes `A C T` with `T`
+   invertible, and its rank is `r`. `LinearStep.normalize` is the case
+   `B = I`, `a = 0`.
+2. *At least `r` components carry a cubic term,* in every such form, since a
+   matrix has at least as many non-zero rows as its rank.
+3. *Exactly `r` can be reached.* Let `P` be the invertible matrix that brings
+   `C` to its reduced row echelon form, so that the last `n - r` rows of `P C`
+   are zero. Then `F' = P F(P^-1 X)` lies in `MA^1`, has the determinant of
+   `F`, carries a cubic term in `r` components, and maps the points `P p` of a
+   collision of `F` to one image.
+4. *The construction.* This is Theorem 2.2 of arXiv:2610.24889v1 at `d = 3`,
+   written out. Let `i_1, ..., i_r` be the components of `F'` with a cubic
+   part, and take new variables `y_1, ..., y_r` and `s`. The map `G` has the
+   components `x_i + s Q_i - s^2 y_k` for `i = i_k`, `x_i + s Q_i` for every
+   other `i`, `y_k + K_(i_k)` for each `k`, and `s`. So `G = X + H` in
+   `n + r + 1` variables with `H` homogeneous of degree three.
+5. *The collision is carried.* `G(p, -K_(i_1)(p), ..., -K_(i_r)(p), 1)` is
+   `(F'(p), 0, ..., 0, 1)`. Distinct points stay distinct and share one image.
+6. *`G` is Keller.* The last row of `J(G)` is `(0, ..., 0, 1)`, so `det J(G)`
+   is the determinant of the block in `x` and `y`. That block is
+   `[[I + s J(Q), -s^2 B], [J(K_r), I]]`, where `B` places `y_k` in row `i_k`
+   and `K_r` collects the `r` cubic components. Its Schur complement gives
+   `det(I + s J(Q) + s^2 B J(K_r)) = det(I + s J(Q) + s^2 J(K))`. `J(Q)` is
+   linear and `J(K)` quadratic in `x`, so this is `det J(F')(s X) = 1`.
+
+So every map of degree three in `MA^1` with a collision gives a cubic
+homogeneous map `X + H` with a collision in `n + r + 1` variables. By 1 and 2,
+no affine change of `F` gives fewer by this construction. The theorem is de
+Bondt's. The conjugation in 3 is this project's step, and it may well be
+known. Nothing here says that `n + r + 1` is a lower bound for any other
+route: the pipeline reaches 23 from `alpoege15` and `bcw17`, below 24 and 26.
+
+`scripts/measure_rank.py` checks 1, 3, 4, 5 and 6 on every row of the table.
+It computes `r` before and after the normalization, the number of cubic
+components after `P`, the dimension, the degree of `H`, the points and their
+image, and the determinant, exactly, with the library. `make measure` runs it
+on the six maps of `kellermap.examples`. With `--data` it adds the three maps
+of `tests/data.py` and reports "not checked" without that file. A test holds
+`r` of those three in the fast suite and is skipped without the file. The
+table above is held against the script by `tests/test_documentation.py`.
+
+The last column of the table comes from `--compress`, which is not a gate
+because it runs for minutes. It was run once, with `--data`, when this package
+was written. On the seven maps where both routes were run, the two
+compressions end in the same dimension. Whether they end in the same map was
+not checked. From `macfarlane13` the construction gives 20 and compression
+keeps it. From `alpoege19` it gives 27, and compression removes nothing.
+
+The hint stands as it was. The search question of milestone 0.6 stays open,
+and a search towards a small lift could minimize `n + r` rather than `n`. That
+is a milestone of its own, as "What is not planned" says.
+
+Two deviations from the plan. The plan had the script report "not checked"
+where `tests/data.py` is absent. It does so under `--data`, and `make measure`
+runs it without that flag, so the source archive checks the six other rows
+and its expected set of unchecked scripts does not change. The column "after
+compression" was not recomputed by the new script. Its figures have a home
+already, and the test holds the column against those homes.
+
 Why this order. `docs/references.md` states something false today, so it goes
 first. The example comes before its chain, because `peel` needs a target. The
 measurement comes last, because its table includes the new example. No package
@@ -417,8 +494,8 @@ figures.
 
 ## Where the milestone stands
 
-WP 1 is this plan. WP 2, WP 3, WP 3.1, WP 4, WP 4.1 and WP 4.2 are done. All
-four decisions are taken. WP 5 is next.
+WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
+All four decisions are taken. Every package of the plan is done.
 
 ---
 

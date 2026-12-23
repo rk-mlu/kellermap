@@ -82,6 +82,7 @@ python scripts/reconstruct_macfarlane13.py
 python scripts/reconstruct_prellberg40.py
 python scripts/untargeted_space.py
 python scripts/measure_pipeline.py
+python scripts/measure_rank.py
 python scripts/measure_pivot_search.py
 ```
 

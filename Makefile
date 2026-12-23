@@ -85,6 +85,7 @@ measure:
 	uv run python scripts/gate_outcome.py measure --start
 	uv run python scripts/untargeted_space.py || echo "$$? untargeted_space.py" >> $(RECORD)/measure
 	uv run python scripts/measure_pipeline.py || echo "$$? measure_pipeline.py" >> $(RECORD)/measure
+	uv run python scripts/measure_rank.py || echo "$$? measure_rank.py" >> $(RECORD)/measure
 	uv run python scripts/measure_pivot_search.py --budget 10 || echo "$$? measure_pivot_search.py" >> $(RECORD)/measure
 	uv run python scripts/gate_outcome.py measure --expect "$(EXPECT_MEASURE)"
 
