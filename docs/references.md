@@ -292,6 +292,17 @@ together: 12 at degree three, 19 cubic homogeneous, and 38 for the quartic
 gradient form. It says of itself that it is an upper-bound theorem and not a
 minimality or priority claim.
 
+The nineteen comes from what the record calls rank-compressed
+homogenization, in its section "Homogeneous consequence". The cubic parts of
+the twelve components span a space of dimension six, and the record builds
+`G19(z, w, tau) = (z + tau Q(z) + tau^2 B w, w - (C_1, ..., C_6)(z), tau)`,
+with `B` the first six coordinate directions. It states the construction for
+this map only, with no general form and no source. It is the construction of
+work package 5 of milestone 0.10, in one instance: `12 + 6 + 1` variables.
+This paragraph was written in milestone 0.10 from the record at revision
+`4c9316ad2f46c14310f6dc3b886d419ec3e46beb`, the one Prellberg cites. On the
+default branch the file no longer stands at its old path.
+
 So 19 and 38 are its figures as well as this project's, by a different route
 and a month earlier. What was new here is neither number.
 
@@ -457,6 +468,14 @@ thirty-eight-variable lift, in any codimension. The lift is written out with
 340 monomials against the 350 of the forty-variable one, and with its own
 explicit collision over `Q(i)`. The monomial count is the figure this page had
 no way to compare against before.
+
+Section 5 of version 3 writes van Rijn's twelve-variable map out, with its
+rank-compressed homogenization as equation (18), the two lifted points as
+equation (19), and the sequence `2, 4, 11, 19, 19` as equation (20). The audit
+of `0.10.0rc1` found the same equations in version 2. This page did not name
+the construction until work package 6.1.2 of milestone 0.10, and the roadmap
+of that milestone then called its general form this project's step.
+`docs/roadmap.md` says how it was corrected.
 
 The two route-specific minimality statements are the paper's, and neither is a
 claim of global minimality; the paper says so and this page repeats it because

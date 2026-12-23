@@ -88,8 +88,10 @@ such a conjugation can leave cubic terms in only `r` components while the
 linear part stays the identity. De Bondt's Theorem 2.2, with `d = 3`, takes a
 Keller map and gives a cubic homogeneous map in `n + c + 1` variables, where
 `c` is the number of components that carry a cubic term. Applied after that
-conjugation, it gives `n + r + 1`. WP 5 states the argument in full, and
-`scripts/measure_rank.py` builds the map on every row of the table below.
+conjugation, it gives `n + r + 1`. Van Rijn applied this to one map before de
+Bondt's paper appeared. WP 5 states the argument in full and says who
+published what, and `scripts/measure_rank.py` builds the map on every row of
+the table below.
 
 Until WP 6.1 this paragraph said "gives" without "takes a Keller map". The
 audit of `0.10.0rc1` found that the argument of WP 5 needs that hypothesis.
@@ -427,10 +429,25 @@ to 5 do not use that `F` is Keller. Step 6 does.
 
 So every Keller map of degree three in `MA^1` with a collision gives a cubic
 homogeneous map `X + H` with a collision in `n + r + 1` variables. By 1 and 2,
-no affine change of `F` gives fewer by this construction. The theorem is de
-Bondt's. The conjugation in 3 is this project's step, and it may well be
-known. Nothing here says that `n + r + 1` is a lower bound for any other
+no affine change of `F` gives fewer by this construction. None of the
+construction is this project's. Van Rijn applied it to his twelve-variable
+map, whose cubic part has rank six, and reached 19. He calls it
+rank-compressed homogenization. Prellberg's arXiv:2608.12543 displays it as
+equation (18), in version 3 of 15 September 2026 at the latest, a month before
+de Bondt's paper. De Bondt's Theorem 2.2 states the general form, for the
+`c` components that carry a cubic term. The conjugation in 3 is van Rijn's
+choice of a basis of the cubic part, stated for every map.
+`docs/references.md` says where each of them stands. Nothing here says that `n + r + 1` is a lower bound for any other
 route: the pipeline reaches 23 from `alpoege15` and `bcw17`, below 24 and 26.
+
+Until WP 6.1.2 the paragraph above said: "The theorem is de Bondt's. The
+conjugation in 3 is this project's step, and it may well be known." It was
+known. The audit of `0.10.0rc1` pointed to equations (18) to (20) of
+Prellberg's version 2. The maintainer supplied version 3, whose Section 5 has
+them, and van Rijn's record was read at the revision Prellberg cites. Both were
+sources of `docs/references.md` before this milestone opened, and that page
+named the figure 19 and not the construction behind it. The claim of a step
+of this project was not checked against them.
 
 Until WP 6.1 the hypothesis and the conclusion said "a map of degree three in
 `MA^1`", without "Keller". Step 6 used the Keller property without stating
@@ -589,6 +606,11 @@ of WP 5 in `n + r + 1` variables, each with its transported points. Then
 `CompressionStep` gives linearly conjugate maps from `L` and from `G`. In
 particular both end in the same dimension, and it is at most `n + r + 1`.
 
+In the coordinates of the note the second map is van Rijn's rank-compressed
+homogenization. This project has not found the comparison of the two hulls in
+van Rijn's record or in Section 5 of Prellberg's version 3, which compute the
+hull of that map alone. That is not a search of the literature.
+
 The proof, in the coordinates of the script. Let `E` be the `n` by `r` matrix
 that places `y_k` in row `i_k`. The linear map
 `J(z, y, s) = (P^-1 z, -P^-1 E y, s)` is injective and satisfies
@@ -688,6 +710,17 @@ run, for `macfarlane13` and `alpoege19`. That is a deviation from WP 5, which
 held the column against the homes of the pipeline of 0.6. For those two maps
 the home is now this script.
 
+**WP 6.1.2** corrects the attribution of the construction of WP 5, after the
+copy of Prellberg's version 3 confirmed the pointer of the audit. It is
+documentation only.
+
+WP 6.1.2 is done. The argument of WP 5 says that the construction was
+published by van Rijn for one map and by de Bondt in general, and that the
+conjugation is van Rijn's choice of basis made general. The entries of van
+Rijn and of Prellberg in `docs/references.md` name the construction.
+`docs/errata.md` gains no entry: the sentence stood only in `0.10.0rc1`, which
+was not released.
+
 WP 6.2 is done. "Files and the licence rule" in `docs/contracts.md` was
 amended first, for the file and for the view. The search of the tree leaves
 out the build directories at its top and nowhere else. A listed file is
@@ -711,7 +744,7 @@ search of the tree, the search of the archive, and the comparison of bytes.
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
-WP 6.6, and WP 6.1, WP 6.1.1 and WP 6.2 are done.
+WP 6.6, and WP 6.1, WP 6.1.1, WP 6.1.2 and WP 6.2 are done.
 
 What a reviewer should read first. The argument for `n + r + 1` under WP 5,
 which is this project's reading of de Bondt's Theorem 2.2 and the one piece of

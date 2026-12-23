@@ -14,6 +14,10 @@ map, on every map of degree three that a chain of this project starts from:
 - conjugate with a matrix ``P`` that leaves cubic terms in ``r`` components;
 - apply the construction of Theorem 2.2 of arXiv:2610.24889v1 at ``d = 3``.
 
+Together the last two steps are what van Rijn calls rank-compressed
+homogenization and applies to his twelve-variable map. ``docs/references.md``
+says where it was published.
+
 For each map it first checks that the source has a collision: at least two
 distinct points with one image. Without one it checks nothing else. Then it
 checks that the result has ``n + r + 1`` variables, that its displacement is
