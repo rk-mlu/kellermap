@@ -57,10 +57,12 @@ whenever it is read, and the milestone paragraphs below carry the history.
 `docs/errata.md` records the stale one.
 
 **Milestone `0.10`, open.** The milestone adds no obligation, so this page
-carries no `[0.10]` marker. It amends three places, and each amendment says so
+carries no `[0.10]` marker. It amends four places, and each amendment says so
 where it stands: CHK-8 no longer counts its chains, "Files and the licence
-rule" allows a certificate file in the tree under a condition, and since work
-package 6.2 the search for files and views reaches the built archives.
+rule" allows a certificate file in the tree under a condition, since work
+package 6.2 the search for files and views reaches the built archives, and
+since work package 6.3 CHK-7 binds each claim of a report to the checks it
+rests on.
 
 **Milestone `0.9`, closed.** The milestone added thirty-three obligations,
 and their `[0.9]` markers are gone with the close. Three of them were
@@ -3208,6 +3210,25 @@ map.
 paragraph was added. The audit pointed out that a file with one map passes
 every check and confirms nothing, and that a successful read must not be
 mistaken for a proof that a map is Keller.
+
+A claim rests on every check of the objects it is about, and the report states
+it only when none of those checks was left out. A claim about a step rests on
+the checks of that step. A claim about a collision rests on the checks of that
+collision. The claim about the witness rests on the checks of the witness, of
+its collision and of its step. A claim that is not stated for this reason
+goes to what is not claimed, with the identifiers that were left out. In the
+same way the report says that map 0 is not claimed to be a Keller map when
+the first step is of a type that checks its source and that check was left
+out: UNI-4, CHC-4 or SYM-4.
+
+*Amended in work package 6.3 of milestone 0.10, after the audit of
+`0.10.0rc1`.* Until then the claims were taken from the file and not from the
+checks. With `--skip COL-4` the report confirmed three distinct points in a
+collision whose last point was a copy of its first. With `--skip COL-3` it
+confirmed a collision whose points have different images, and with
+`--skip BCW-1` a step whose target is not the map it computes. Each verdict was
+`INCOMPLETE`, as it had to be, and each report stated a false claim.
+`docs/errata.md` records it, since `0.9.0` shipped it.
 
 **CHK-8 — Its controls.** Three kinds.
 

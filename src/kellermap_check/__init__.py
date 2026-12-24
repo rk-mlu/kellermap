@@ -118,8 +118,12 @@ FORMAT = (
 )
 """The rules of the format the reading checks, reported for the file."""
 
-KELLER = ("UnipotentStep", "CompressionStep", "SymmetricLiftStep")
-"""The step types that check that their source is a Keller map."""
+KELLER = {
+    "UnipotentStep": "UNI-4",
+    "CompressionStep": "CHC-4",
+    "SymmetricLiftStep": "SYM-4",
+}
+"""The step types that check that their source is a Keller map, and the check."""
 
 
 def check(text: str, skip: Iterable[str] = frozenset()) -> Report:
@@ -165,35 +169,64 @@ def check(text: str, skip: Iterable[str] = frozenset()) -> Report:
 
 
 def _report(document: Document, ledger: Ledger) -> Report:
-    claims = [
-        f"step {index} ({step.kind}) takes map {index} to map {index + 1}"
-        for index, step in enumerate(document.steps)
-    ]
-    claims += [
-        f"collision {number} is a collision of map {entry.position}, "
-        f"{len(entry.points)} distinct points with one image"
-        for number, entry in enumerate(document.collisions)
-    ]
+    """Return the report, with each claim bound to the checks it rests on.
+
+    CHK-7. A claim is stated only when no check of the objects it is about
+    was left out. Otherwise it goes to ``not_claimed`` with the identifiers
+    that were left out.
+    """
+    claims: list[str] = []
+    not_claimed: list[str] = []
+
+    def state(claim: str, *locations: str) -> None:
+        left_out = [
+            identifier
+            for location in locations
+            for identifier in ledger.skipped.get(location, [])
+        ]
+        if left_out:
+            not_claimed.append(f"that {claim}: {' '.join(left_out)} left out")
+        else:
+            claims.append(claim)
+
+    for index, step in enumerate(document.steps):
+        state(
+            f"step {index} ({step.kind}) takes map {index} to map {index + 1}",
+            f"step {index}",
+        )
+    for number, entry in enumerate(document.collisions):
+        state(
+            f"collision {number} is a collision of map {entry.position}, "
+            f"{len(entry.points)} distinct points with one image",
+            f"collision {number}",
+        )
     not_computed = []
     if any(step.kind == "SymmetricLiftStep" for step in document.steps):
         not_computed.append("SYM-7")
     if document.witness is not None:
         witness = document.witness
-        claims.append(
+        state(
             f"the form of step {witness.step} with collision {witness.collision} is "
             "a witness: the lift of a cubic source and a collision of its gradient "
             f"map; the depth {witness.depth} is in range, and the hypothesis is not "
-            "computed here (VAN-3)"
+            "computed here (VAN-3)",
+            "witness",
+            f"collision {witness.collision}",
+            f"step {witness.step}",
         )
         not_computed.append("VAN-5")
 
-    not_claimed = []
     if not document.steps and not document.collisions:
         not_claimed.append("this file makes no mathematical claim")
     elif not document.steps or document.steps[0].kind not in KELLER:
         not_claimed.append(
             "that map 0 is a Keller map: no step of this file checks its source "
             "for it there (RED-3)"
+        )
+    elif KELLER[document.steps[0].kind] in ledger.skipped.get("step 0", []):
+        not_claimed.append(
+            "that map 0 is a Keller map: "
+            f"{KELLER[document.steps[0].kind]} was left out at step 0"
         )
 
     return Report(

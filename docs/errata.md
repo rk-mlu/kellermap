@@ -936,6 +936,37 @@ can show a gap in the set.
 negative control of its own. A tool that can only answer yes needs what every
 other check here needs: a case where the answer has to be no.
 
+## The report of the checker confirmed claims whose checks were left out
+
+**Said, by `kellermap_check` as released with `0.9.0`, and by `kellermap
+verify`:** under `claims`, the statements of a file that the checker
+confirmed, whatever checks the caller had left out with `--skip`. CHK-7 in
+`docs/contracts.md` says that `claims` holds what the checker confirmed.
+
+**True:** the claims were taken from the file and not from the checks. With a
+check left out, the report could state a claim that is false. Three cases on
+the file of the chain to `securityqq10`: with the last point of a collision
+replaced by its first, `--skip COL-4` confirmed three distinct points. With
+the first coordinate of the image set to zero, `--skip COL-3` confirmed the
+collision. With the coefficient of the last step doubled, `--skip BCW-1`
+confirmed that the step takes its map to the next. The verdict was
+`INCOMPLETE` each time, and the exit status 3, as CHK-6 asks. The defect was
+in what the report said beside the verdict. Without `--skip` the report was
+right, so a `VERIFIED` file was never affected.
+
+**Found** by the audit of `0.10.0rc1`, which made the three changes.
+
+**Now:** CHK-7 binds each claim to the checks of the objects it is about. A
+claim is stated only when none of them was left out, and otherwise it goes to
+what is not claimed, with the identifiers left out. The report also withdraws
+the Keller property of map 0 when the check of the first step that would show
+it was left out. `tests/test_checker.py` holds the three cases, through
+`check` and through the command line, and three probes of
+`scripts/mutation_probe.py` remove each binding.
+
+**Worth keeping:** a report has two parts, the verdict and the text beside it.
+The controls of CHK-8 tested the verdict. The text needs controls of its own.
+
 ## The release 0.9.0 called figures the smallest that were not
 
 **Said, in `docs/references.md` as released with `0.9.0`:** under "What that

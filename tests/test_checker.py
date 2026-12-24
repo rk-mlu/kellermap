@@ -910,6 +910,141 @@ def test_a_collision_alone_claims_only_itself() -> None:
     assert any("Keller" in item for item in report.not_claimed)
 
 
+def securityqq10_text() -> str:
+    """The certificate file of the chain to ``securityqq10`` in the tree."""
+    return (ROOT / "docs" / "certificates" / "securityqq10.json").read_text(
+        encoding="ascii"
+    )
+
+
+def _copy_first_point(document: Any) -> None:
+    points = document["collisions"][1]["points"]
+    points[-1] = points[0]
+
+
+def _zero_first_image(document: Any) -> None:
+    document["collisions"][1]["image"][0] = "0"
+
+
+def _double_last_coefficient(document: Any) -> None:
+    document["steps"][-1]["coefficient"] = "2"
+
+
+# The three changes of finding 3 of the audit of 0.10.0rc1, each with the check
+# it breaks, where, and the claim the report confirmed until work package 6.3.
+FALSE_CLAIMS = [
+    (
+        _copy_first_point,
+        "COL-4",
+        "collision 1",
+        "collision 1 is a collision of map 6, 3 distinct points with one image",
+    ),
+    (
+        _zero_first_image,
+        "COL-3",
+        "collision 1",
+        "collision 1 is a collision of map 6, 3 distinct points with one image",
+    ),
+    (
+        _double_last_coefficient,
+        "BCW-1",
+        "step 5",
+        "step 5 (BCWStep) takes map 5 to map 6",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("change", "obligation", "location", "claim"),
+    FALSE_CLAIMS,
+    ids=[obligation for _, obligation, _, _ in FALSE_CLAIMS],
+)
+def test_a_skipped_check_withholds_its_claim(
+    change: Callable[[Any], None], obligation: str, location: str, claim: str
+) -> None:
+    """CHK-7: the claim is not stated, and what is not claimed says why.
+
+    Each change breaks one check, and the full checker refuses it there. With
+    that check left out the verdict is ``INCOMPLETE``. Until work package 6.3
+    of milestone 0.10 the report still stated the claim, which is false.
+    """
+    text = edited(securityqq10_text(), change)
+    refused(text, obligation, location)
+
+    report = check(text, {obligation})
+
+    assert report.verdict == INCOMPLETE
+    assert claim not in report.claims
+    assert f"that {claim}: {obligation} left out" in report.not_claimed
+
+
+@pytest.mark.parametrize(
+    ("change", "obligation", "location", "claim"),
+    FALSE_CLAIMS,
+    ids=[obligation for _, obligation, _, _ in FALSE_CLAIMS],
+)
+def test_the_command_line_prints_no_false_claim(
+    file: Callable[[str], str],
+    capsys: pytest.CaptureFixture[str],
+    change: Callable[[Any], None],
+    obligation: str,
+    location: str,
+    claim: str,
+) -> None:
+    """The same three changes, through the program a reader runs."""
+    text = edited(securityqq10_text(), change)
+
+    assert main([file(text), "--skip", obligation]) == 3
+    out = capsys.readouterr().out
+    assert f"claim    {claim}" not in out
+    assert f"not claimed  that {claim}: {obligation} left out" in out
+
+
+def test_a_skip_withholds_only_the_claims_it_touches() -> None:
+    """The control: the other claims stay, and the unchanged file has them all.
+
+    ``COL-4`` is checked at both collisions, so both of their claims go. The
+    six steps keep theirs.
+    """
+    text = securityqq10_text()
+    full = check(text)
+    report = check(text, {"COL-4"})
+
+    assert full.verdict == VERIFIED
+    assert [claim for claim in full.claims if claim.startswith("step")] == [
+        claim for claim in report.claims if claim.startswith("step")
+    ]
+    assert len([c for c in report.claims if c.startswith("step")]) == 6
+    assert [c for c in report.claims if c.startswith("collision")] == []
+    assert len(report.not_claimed) == len(full.not_claimed) + 2
+
+
+def test_a_skipped_source_check_withdraws_the_keller_property() -> None:
+    """UNI-4 left out at step 0: map 0 is not claimed to be a Keller map."""
+    text = pipeline().dumps()
+    assert not any("Keller" in item for item in check(text).not_claimed)
+
+    report = check(text, {"UNI-4"})
+
+    assert "that map 0 is a Keller map: UNI-4 was left out at step 0" in (
+        report.not_claimed
+    )
+    assert not any(claim.startswith("step 0") for claim in report.claims)
+
+
+def test_the_witness_claim_rests_on_its_collision_and_its_step(
+    witness_text: str,
+) -> None:
+    """A check left out at the step of the witness withholds its claim too."""
+    report = check(witness_text, {"SYM-3"})
+
+    assert not any("witness" in claim for claim in report.claims)
+    assert any(
+        item.startswith("that the form of step 1") and item.endswith("SYM-3 left out")
+        for item in report.not_claimed
+    )
+
+
 # --------------------------------------------------------------------------
 # The determinant
 # --------------------------------------------------------------------------

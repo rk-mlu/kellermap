@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 117 probes. That sentence is held against ``PROBES`` by
+The set holds 120 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -1023,6 +1023,27 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap_check/__init__.py",
         '        not_computed.append("SYM-7")',
         "        pass",
+    ),
+    Probe(
+        "CHK-7",
+        "a claim is stated whatever was left out",
+        "src/kellermap_check/__init__.py",
+        "        if left_out:",
+        "        if False:",
+    ),
+    Probe(
+        "CHK-7",
+        "the claim of the witness does not rest on its step",
+        "src/kellermap_check/__init__.py",
+        '            f"step {witness.step}",',
+        '            "witness",',
+    ),
+    Probe(
+        "CHK-7",
+        "a skipped check of the source keeps map 0 a Keller map",
+        "src/kellermap_check/__init__.py",
+        '    elif KELLER[document.steps[0].kind] in ledger.skipped.get("step 0", []):',
+        "    elif False:",
     ),
     Probe(
         "TEX-1",

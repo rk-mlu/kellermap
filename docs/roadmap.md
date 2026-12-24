@@ -740,11 +740,26 @@ the copy only, and a control shows that a file of such a name below the top is
 copied. With both changes, the control of the audit fails three tests: the
 search of the tree, the search of the archive, and the comparison of bytes.
 
+WP 6.3 is done. CHK-7 was amended first, and its amendment says what it said
+before. The report states a claim only when no check of the objects it is
+about was left out: the step, the collision, or for the witness the witness,
+its collision and its step. A claim that is withheld goes to what is not
+claimed, with the identifiers left out. The report also withdraws the Keller
+property of map 0 when the first step checks its source and that check was
+left out. `docs/errata.md` records the defect, which `0.9.0` shipped.
+
+The three changes of the audit are tests through `check` and through the
+command line, and each failed before the correction. A control shows that a
+skip withholds only the claims it touches. Three new probes of
+`scripts/mutation_probe.py` remove each binding. Each was run alone in a copy
+of the tree against `tests/test_checker.py`, with the probe of CHK-7 that was
+already there, and all four were caught. The whole sweep is the maintainer's.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
-WP 6.6, and WP 6.1, WP 6.1.1, WP 6.1.2 and WP 6.2 are done.
+WP 6.6, and WP 6.1, WP 6.1.1, WP 6.1.2, WP 6.2 and WP 6.3 are done.
 
 What a reviewer should read first. The argument for `n + r + 1` under WP 5,
 which is this project's reading of de Bondt's Theorem 2.2 and the one piece of
