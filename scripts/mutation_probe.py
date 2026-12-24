@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 122 probes. That sentence is held against ``PROBES`` by
+The set holds 127 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -867,6 +867,41 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap/certificate.py",
         "    if denominator and (q < 2 or math.gcd(p, q) != 1):",
         "    if False:",
+    ),
+    Probe(
+        "FMT-6",
+        "loads reads a number of any length",
+        "src/kellermap/certificate.py",
+        '    if max(len(numerator.lstrip("-")), len(denominator)) > DIGITS:',
+        "    if False:",
+    ),
+    Probe(
+        "FMT-6",
+        "loads reads a JSON integer of any length",
+        "src/kellermap/certificate.py",
+        '        if len(spelling.lstrip("-")) > DIGITS:',
+        "        if False:",
+    ),
+    Probe(
+        "FMT-6",
+        "dumps writes a value of any length",
+        "src/kellermap/certificate.py",
+        "    if abs(value) >= _BOUND:",
+        "    if False:",
+    ),
+    Probe(
+        "FMT-6",
+        "the checker reads a number of any length",
+        "src/kellermap_check/_reading.py",
+        '        if max(len(numerator), len(denominator or "")) > DIGITS:',
+        "        if False:",
+    ),
+    Probe(
+        "FMT-6",
+        "the checker reads a JSON integer of any length",
+        "src/kellermap_check/_reading.py",
+        '        if len(spelling.lstrip("-")) > DIGITS:',
+        "        if False:",
     ),
     Probe(
         "FMT-7",

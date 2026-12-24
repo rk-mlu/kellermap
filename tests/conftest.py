@@ -17,6 +17,9 @@ idempotent on this very object.
 
 from __future__ import annotations
 
+import sys
+from collections.abc import Iterator
+
 import pytest
 
 from kellermap import (
@@ -66,3 +69,21 @@ def witness_text(
         ((1, pair), (2, lifted)),
         VanishingWitness(thompson_lift, lifted),
     ).dumps()
+
+
+@pytest.fixture(params=[0, 2 * 4300], ids=["lifted", "raised"])
+def process_limit(request: pytest.FixtureRequest) -> Iterator[int]:
+    """Set the limit of the process on the conversion of integers, and reset it.
+
+    Shared by ``tests/test_certificate.py`` and ``tests/test_checker.py``,
+    which check under it that FMT-6 limits a file and not the process. 4300 is
+    the default of Python and the limit of FMT-6.
+    """
+    if not hasattr(sys, "set_int_max_str_digits"):
+        pytest.skip("this Python sets no limit on the conversion of integers")
+    before = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(request.param)
+    try:
+        yield request.param
+    finally:
+        sys.set_int_max_str_digits(before)

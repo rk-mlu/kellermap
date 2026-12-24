@@ -19,7 +19,7 @@ import kellermap_check.__main__
 from kellermap.cli import main
 from kellermap.latex import to_latex
 
-from .test_certificate import SMALL_TEXT, edited
+from .test_certificate import NINES, SMALL_TEXT, WIDEST_TEXT, edited
 
 Write = Callable[[str, str], Path]
 
@@ -129,6 +129,21 @@ def test_latex_of_a_refused_file_says_why_and_writes_nothing(
     assert main(["latex", path, "--output", str(output)]) == 1
     assert capsys.readouterr().out.splitlines() == checker
     assert not output.exists()
+
+
+@pytest.mark.parametrize("command", ["verify", "latex"])
+def test_a_number_too_long_for_a_file_is_refused_by_both_commands(
+    file: Write, command: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """FMT-6 since work package 6.5 of milestone 0.10, finding 5 of an audit.
+
+    Before, ``verify`` exited with 2, as for an error of the call, and
+    ``latex`` with a traceback.
+    """
+    path = str(file(WIDEST_TEXT.replace(str(NINES), f"1{NINES}")))
+
+    assert main([command, path]) == 1
+    assert capsys.readouterr().out.splitlines()[1].startswith("  [FMT-6] in map 0:")
 
 
 def test_latex_of_a_file_that_cannot_be_read_exits_with_two(

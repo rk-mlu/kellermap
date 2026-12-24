@@ -74,6 +74,17 @@ NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 NUMBER = re.compile(r"-?(0|[1-9][0-9]*)(/[1-9][0-9]*)?")
 """The spelling of a number, FMT-6. The rest of the rule is checked after it."""
 
+DIGITS = 4300
+"""The most digits of a number or of a JSON integer, FMT-6.
+
+It is the default limit of Python on the conversion between an integer and its
+decimal text. Both directions check it before that limit applies, and neither
+changes the limit of the process.
+"""
+
+_BOUND = 10**DIGITS
+"""The least integer with more than ``DIGITS`` digits."""
+
 _BASE_DOMAINS: dict[str, Any] = {
     "ZZ": sp.ZZ,
     "QQ": sp.QQ,
@@ -233,24 +244,30 @@ class Certificate:
     def dumps(self) -> str:
         """Return the text of the file, FMT-12.
 
-        A map or a collision over a domain FMT-5 does not admit, and a name
-        FMT-7 does not admit, is refused with a ``VerificationError``.
+        A map or a collision over a domain FMT-5 does not admit, a name FMT-7
+        does not admit, and a value with more digits than FMT-6 allows are
+        refused with a ``VerificationError``.
         """
         maps = self.maps
         document: dict[str, Json] = {
             "format": FORMAT,
             "version": VERSION,
             "maps": [
-                _encode_map(polynomial_map, f"map {index}")
+                _located(f"map {index}", _encode_map, polynomial_map, f"map {index}")
                 for index, polynomial_map in enumerate(maps)
             ],
             "steps": [
-                _encode_step(step, f"step {index}")
+                _located(f"step {index}", _encode_step, step, f"step {index}")
                 for index, step in enumerate(self.steps)
             ],
             "collisions": [
-                _encode_collision(
-                    position, maps[position], collision, f"collision {number}"
+                _located(
+                    f"collision {number}",
+                    _encode_collision,
+                    position,
+                    maps[position],
+                    collision,
+                    f"collision {number}",
                 )
                 for number, (position, collision) in enumerate(self.collisions)
             ],
@@ -262,7 +279,7 @@ class Certificate:
             document["witness"] = {
                 "step": indices[0],
                 "collision": indices[1],
-                "depth": self.witness.depth,
+                "depth": _located("witness", _short, self.witness.depth),
             }
 
         return _text(document)
@@ -294,6 +311,39 @@ def _text(document: Json) -> str:
 
 def _refuse(obligation: str, location: str, message: str) -> NoReturn:
     raise VerificationError(obligation, message, location=location)
+
+
+class _TooLong(Exception):
+    """A value would need more digits than FMT-6 allows.
+
+    The functions that write a number do not know where it stands, so
+    ``_located`` turns this into the refusal and adds the location.
+    """
+
+
+def _located(location: str, encode: Callable[..., Json], *arguments: Any) -> Json:
+    """Return ``encode(*arguments)``, or refuse a value that is too long, FMT-6."""
+    try:
+        return encode(*arguments)
+    except _TooLong:
+        _refuse(
+            "FMT-6",
+            location,
+            f"A number or an integer has more than {DIGITS} digits, "
+            "which a file does not hold.",
+        )
+
+
+def _decimal(value: int) -> str:
+    """Return an integer in decimal, or raise ``_TooLong``, FMT-6."""
+    return str(_short(value))
+
+
+def _short(value: int) -> int:
+    """Return an integer that a file can hold, or raise ``_TooLong``, FMT-6."""
+    if abs(value) >= _BOUND:
+        raise _TooLong
+    return value
 
 
 def _name(symbol: sp.Symbol, location: str) -> str:
@@ -352,15 +402,15 @@ def _number(value: Any) -> str:
     """Return a rational number in the spelling of FMT-6."""
     rational = sp.Rational(int(value.numerator), int(value.denominator))
     if rational.q == 1:
-        return str(rational.p)
+        return _decimal(rational.p)
 
-    return f"{rational.p}/{rational.q}"
+    return f"{_decimal(rational.p)}/{_decimal(rational.q)}"
 
 
 def _encode_element(domain: Any, descriptor: Descriptor, element: Any) -> Json:
     """Return an element of a domain as the table of FMT-5 writes it."""
     if descriptor == "ZZ":
-        return str(int(element))
+        return _decimal(int(element))
     if descriptor == "QQ":
         return _number(element)
     if descriptor in ("ZZ_I", "QQ_I"):
@@ -388,7 +438,10 @@ def _encode_polynomial(
     terms = sorted(polynomial.terms(), key=lambda term: tuple(term[0]), reverse=True)
 
     return [
-        [list(monomial), _encode_element(domain, descriptor, coefficient)]
+        [
+            [_short(exponent) for exponent in monomial],
+            _encode_element(domain, descriptor, coefficient),
+        ]
         for monomial, coefficient in terms
     ]
 
@@ -460,7 +513,7 @@ def _encode_step(step: Step, location: str) -> Json:
             "index": step.index,
             "left": slots[0],
             "right": slots[1],
-            "filtration_level": int(step.filtration_level),
+            "filtration_level": _short(int(step.filtration_level)),
             "coefficient": element(step.coefficient),
         }
     elif isinstance(step, LinearStep):
@@ -597,7 +650,7 @@ def _candidates(
     """
     if isinstance(inner, str):
         quadratic: list[Descriptor] = [
-            {"quadratic": str(d)}
+            {"quadratic": _decimal(d)}
             for d in sorted(
                 {d for value in coordinates for d in _square_free_candidates(value)}
             )
@@ -797,9 +850,18 @@ def _parse(text: str) -> Json:
             "as a string, and a float would be a different number.",
         )
 
+    def integer(spelling: str) -> int:
+        if len(spelling.lstrip("-")) > DIGITS:
+            _refuse("FMT-6", "file", f"A JSON integer has more than {DIGITS} digits.")
+        return int(spelling)
+
     try:
         document = json.loads(
-            text, object_pairs_hook=pairs, parse_constant=constant, parse_float=number
+            text,
+            object_pairs_hook=pairs,
+            parse_constant=constant,
+            parse_float=number,
+            parse_int=integer,
         )
     except json.JSONDecodeError as failure:
         raise VerificationError(
@@ -938,6 +1000,8 @@ def _read_number(value: Json, location: str) -> tuple[int, int]:
         )
 
     numerator, _, denominator = spelling.partition("/")
+    if max(len(numerator.lstrip("-")), len(denominator)) > DIGITS:
+        _refuse("FMT-6", location, f"A number has more than {DIGITS} digits.")
     p, q = int(numerator), int(denominator or "1")
     if denominator and (q < 2 or math.gcd(p, q) != 1):
         _refuse(

@@ -31,6 +31,10 @@ ORDERS = ("lex", "grlex", "grevlex")
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 NUMBER = re.compile(r"(-?)(0|[1-9][0-9]*)(?:/([1-9][0-9]*))?")
 
+# The most digits of a number or of a JSON integer, FMT-6. The default limit
+# of Python on the conversion of decimal text, and checked before it applies.
+DIGITS = 4300
+
 # Which base lies in which, FMT-8. A base lies in itself as well.
 INSIDE = {
     "ZZ": {"ZZ", "QQ", "ZZ_I", "QQ_I"},
@@ -193,6 +197,8 @@ class _Reader:
         sign, numerator, denominator = match.groups()
         if sign and numerator == "0":
             self.refuse("FMT-6", "zero is written 0")
+        if max(len(numerator), len(denominator or "")) > DIGITS:
+            self.refuse("FMT-6", f"a number has more than {DIGITS} digits")
         p = int(sign + numerator)
         q = int(denominator) if denominator else 1
         if denominator is not None and (q == 1 or math.gcd(p, q) != 1):
@@ -312,9 +318,18 @@ def _parse(text: str) -> Any:
     def floating(spelling: str) -> NoReturn:
         reader.refuse("FMT-6", f"{spelling} is a float, and a file writes no float")
 
+    def integer(spelling: str) -> int:
+        if len(spelling.lstrip("-")) > DIGITS:
+            reader.refuse("FMT-6", f"a JSON integer has more than {DIGITS} digits")
+        return int(spelling)
+
     try:
         return json.loads(
-            text, object_pairs_hook=pairs, parse_constant=constant, parse_float=floating
+            text,
+            object_pairs_hook=pairs,
+            parse_constant=constant,
+            parse_float=floating,
+            parse_int=integer,
         )
     except json.JSONDecodeError as failure:
         raise Refusal("FMT-1", "file", f"the text is not JSON: {failure}") from failure

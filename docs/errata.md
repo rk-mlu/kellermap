@@ -964,6 +964,35 @@ collision in `t1` and `t_1`, and `tests/test_latex.py` shows the last.
 lists disagreed in one corner. A test that writes what a reader accepts finds
 such a corner; a test that reads what the writer writes does not.
 
+## A number with too many digits was refused without an obligation
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** under "Which of
+these can fail on supplied data", that FMT-1 and FMT-6 can fail on a file from
+outside, and that each of them is a reason to refuse it. Under CHK-6, that the
+checker exits with 1 for a refused file and with 2 for an error of the call.
+
+**True:** FMT-6 set no limit on the length of a number. Python limits the
+conversion between an integer and its decimal text, by default to 4300
+digits. A coefficient or the version with more digits made both readers fail
+with a `ValueError` that named no obligation. `kellermap verify` reported it
+as an error of the call and exited with 2, and `kellermap latex` printed a
+traceback. In a process with that limit lifted the same file reached the
+checks, so whether a file was read depended on the process.
+
+**Found** by the audit of `0.10.0rc1`, which wrote a coefficient and a version
+of 4301 digits into the file of the chain to `securityqq10`.
+
+**Now:** FMT-6 limits a number and a JSON integer to 4300 digits. Both readers
+refuse a longer one under FMT-6, before Python converts it, and `dumps`
+refuses to write one. The limit of the process is not changed.
+`tests/test_certificate.py`, `tests/test_checker.py` and `tests/test_cli.py`
+hold the cases with the limit of the process at its default, lifted and
+raised, and five probes of `scripts/mutation_probe.py` remove each check.
+
+**Worth keeping:** a limit that a file format does not state is still a
+limit, set by whatever the reader runs on. Stating it makes it the same for
+every reader.
+
 ## The report of the checker confirmed claims whose checks were left out
 
 **Said, by `kellermap_check` as released with `0.9.0`, and by `kellermap

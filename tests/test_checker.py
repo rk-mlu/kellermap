@@ -52,12 +52,14 @@ from .test_certificate import (
     FOLD_TEXT,
     FRAME_EDITS,
     GAUSSIAN_VALUES,
+    LONG_TEXTS,
     MAP_EDITS,
     SMALL,
     SMALL_TEXT,
     STEP_EDITS,
     TEXTS,
     TYPE_EDITS,
+    WITHIN_TEXTS,
     WITNESS_EDITS,
     Edit,
     descent,
@@ -332,6 +334,31 @@ def test_a_fraction_is_refused_as_the_library_refuses_it(
     edit: Edit, obligation: str
 ) -> None:
     refused(edited(FOLD_TEXT, edit), obligation, "collision 0")
+
+
+@pytest.mark.parametrize(("text", "location"), LONG_TEXTS)
+def test_a_value_with_more_digits_than_fmt6_allows_is_refused(
+    text: str, location: str
+) -> None:
+    """FMT-6 since work package 6.5 of milestone 0.10, finding 5 of an audit.
+
+    The same refusal as the library's. Before, the checker failed with a
+    ``ValueError``, and ``kellermap verify`` reported an error of the call.
+    """
+    refused(text, "FMT-6", location)
+
+
+@pytest.mark.parametrize(("text", "location"), LONG_TEXTS)
+def test_the_limit_of_the_process_does_not_move_the_limit_of_the_checker(
+    process_limit: int, text: str, location: str
+) -> None:
+    refused(text, "FMT-6", location)
+
+
+@pytest.mark.parametrize("text", WITHIN_TEXTS)
+def test_a_value_of_4300_digits_is_verified(text: str) -> None:
+    """The control: the checker's limit is not lower than FMT-6 says."""
+    assert check(text).verdict == VERIFIED
 
 
 def test_an_integer_domain_refuses_a_fraction() -> None:

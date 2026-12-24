@@ -740,6 +740,14 @@ the copy only, and a control shows that a file of such a name below the top is
 copied. With both changes, the control of the audit fails three tests: the
 search of the tree, the search of the archive, and the comparison of bytes.
 
+WP 6.2.1 corrects WP 6.2. The new test of the line ends reads `.gitattributes`,
+and the source archive did not ship that file. `make release` failed in
+`sdist-test`, which runs the shipped tests from the archive; the gates the
+assistant runs had run them from the tree only. The file is now on the list of
+the archive in `pyproject.toml` and in `SHIPPED` in `tests/test_packaging.py`.
+Since then each work package is committed after a green `make release` on its
+own state.
+
 WP 6.3 is done. CHK-7 was amended first, and its amendment says what it said
 before. The report states a claim only when no check of the objects it is
 about was left out: the step, the collision, or for the witness the witness,
@@ -771,12 +779,40 @@ name of the domain, and passed on the old code. Two probes of
 TEX-5. Each was run alone in a copy of the tree against
 `tests/test_certificate.py` and `tests/test_latex.py`, and both were caught.
 
+WP 6.5 is done. FMT-6 was amended first. A number has at most 4300 digits in
+its numerator and in its denominator, and a JSON integer at most 4300 digits,
+the sign not counted. Both readers check the length before Python converts the
+text, and `dumps` checks the value before it writes it. The refusal names
+FMT-6 at the place of the number, and a JSON integer at the file, since the
+parser meets it before its place is known. The version is one of them, so a
+version of 4301 digits is refused under FMT-6 and one of 4300 under FMT-1.
+The limit of the process is not changed. Under a limit lower than the default,
+a number within FMT-6 can still fail to convert, and the amendment says so.
+`docs/errata.md` records the defect, which `0.9.0` shipped.
+
+The tests take a coefficient, a negative one, a denominator, the version, an
+exponent and the radicand of a quadratic field, each of 4301 digits. Both
+readers refuse each of them, with the limit of the process at its default,
+lifted and raised. `dumps` refuses a coefficient, a denominator, an exponent
+and a point. The controls are values of 4300 digits, which are read,
+verified and written back. On the old code the radicand in a process with the
+limit lifted or raised went into the factorization and did not come back;
+that run was stopped after ten minutes. Five probes of
+`scripts/mutation_probe.py` remove each check. Each was run alone in a copy of
+the tree against `tests/test_certificate.py`, `tests/test_checker.py` and
+`tests/test_cli.py`, and all five were caught.
+
+Found and not corrected here. A radicand within the limit can still stop both
+readers. Both check that it is square-free by factoring it, and a product of
+two primes of 31 digits each kept either reader busy for more than a minute.
+This is not finding 5, and the fix is a decision about FMT-5.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
-WP 6.6, and WP 6.1, WP 6.1.1, WP 6.1.2, WP 6.2, WP 6.3 and WP 6.4 are
-done.
+WP 6.6, and WP 6.1, WP 6.1.1, WP 6.1.2, WP 6.2, WP 6.2.1, WP 6.3, WP 6.4
+and WP 6.5 are done.
 
 What a reviewer should read first. The argument for `n + r + 1` under WP 5,
 which is this project's reading of de Bondt's Theorem 2.2 and the one piece of

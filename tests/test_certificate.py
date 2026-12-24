@@ -11,6 +11,7 @@ which is the first control of the format that FMT-10 names.
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -43,6 +44,7 @@ from kellermap import (
 )
 from kellermap.bcw import BCWStep, HomogenizationStep, UnipotentStep
 from kellermap.bcw.step import Carried, Fresh
+from kellermap.certificate import DIGITS
 from kellermap.descent import DescentStep
 
 from . import chains
@@ -1465,3 +1467,149 @@ def test_the_search_finds_a_certificate_file(tmp_path: Path) -> None:
     (tmp_path / "binary").write_bytes(bytes([0xFF, 0xFE, 0x00]))
 
     assert certificate_files(tmp_path) == ["chain.data"]
+
+
+# --------------------------------------------------------------------------
+# The number of digits: FMT-6 since work package 6.5 of milestone 0.10
+# --------------------------------------------------------------------------
+
+
+NINES = 10**DIGITS - 1
+"""The largest integer a file holds. It has 4300 digits."""
+
+
+def long_map(coefficient: Any) -> Certificate:
+    return Certificate(PolynomialMap((x, y), (x + coefficient * y**2, y)))
+
+
+def with_exponent(spelling: str) -> str:
+    """Return the small chain with its first exponent written as ``spelling``."""
+    text = edited(SMALL_TEXT, lambda d: first_term(d)[0].__setitem__(0, 271828))
+    assert text.count("271828") == 1
+
+    return text.replace("271828", spelling)
+
+
+def quadratic(spelling: str) -> str:
+    """Return Gao's file with the radicand of its field written as ``spelling``."""
+
+    def domain(document: Any) -> None:
+        document["collisions"][0]["domain"] = {"quadratic": spelling}
+
+    return edited(gao().dumps(), domain)
+
+
+WIDEST_TEXT = long_map(NINES).dumps()
+NARROWEST_TEXT = long_map(sp.Rational(1, NINES)).dumps()
+
+LONG_TEXTS = [
+    pytest.param(
+        WIDEST_TEXT.replace(str(NINES), f"1{NINES}"), "map 0", id="a coefficient"
+    ),
+    pytest.param(
+        WIDEST_TEXT.replace(str(NINES), f"-1{NINES}"),
+        "map 0",
+        id="a negative coefficient",
+    ),
+    pytest.param(
+        NARROWEST_TEXT.replace(f"/{NINES}", f"/1{NINES}"), "map 0", id="a denominator"
+    ),
+    pytest.param(
+        SMALL_TEXT.replace('"version":1', '"version":1' + "0" * DIGITS),
+        "file",
+        id="the version",
+    ),
+    pytest.param(with_exponent("1" + "0" * DIGITS), "file", id="an exponent"),
+    pytest.param(quadratic("1" * (DIGITS + 1)), "collision 0", id="a radicand"),
+]
+"""Files with one value of 4301 digits, and where the readers refuse them.
+
+A JSON integer is refused while the text is parsed, before its place is known.
+"""
+
+WITHIN_TEXTS = [
+    pytest.param(WIDEST_TEXT, id="a coefficient"),
+    pytest.param(WIDEST_TEXT.replace(str(NINES), f"-{NINES}"), id="a negative one"),
+    pytest.param(NARROWEST_TEXT, id="a denominator"),
+]
+"""The controls: files with a value of 4300 digits, which a file holds."""
+
+
+def test_the_limit_is_the_default_of_python() -> None:
+    """FMT-6 names 4300, and both readers hold the same number."""
+    assert DIGITS == 4300
+    assert kellermap_check._reading.DIGITS == DIGITS
+    # Python before 3.10.7 has no limit and no default to compare with.
+    assert getattr(sys.int_info, "default_max_str_digits", DIGITS) == DIGITS
+
+
+@pytest.mark.parametrize(("text", "location"), LONG_TEXTS)
+def test_a_value_with_more_digits_than_fmt6_allows_is_refused(
+    text: str, location: str
+) -> None:
+    """Finding 5 of the audit of ``0.10.0rc1``.
+
+    Before, each of them made ``loads`` fail with a ``ValueError`` from the
+    conversion, which names no obligation.
+    """
+    refused(text, "FMT-6", location)
+
+
+@pytest.mark.parametrize(("text", "location"), LONG_TEXTS)
+def test_the_limit_of_the_process_does_not_move_the_limit_of_a_file(
+    process_limit: int, text: str, location: str
+) -> None:
+    """With the limit of the process lifted or raised, the same files are refused.
+
+    Before, a process with the limit lifted read each of them. The radicand was
+    then factored, and the run of the old code was stopped after ten minutes.
+    """
+    refused(text, "FMT-6", location)
+
+
+@pytest.mark.parametrize("text", WITHIN_TEXTS)
+def test_a_value_of_4300_digits_is_read_and_written_back(text: str) -> None:
+    """The control: the limit is not lower than FMT-6 says, nor the sign counted."""
+    read = Certificate.loads(text)
+    read.verify()
+
+    assert read.dumps() == text
+
+
+def test_a_version_of_4300_digits_is_a_wrong_version() -> None:
+    """The control for a JSON integer: it is parsed, and then refused as a version."""
+    refused(
+        SMALL_TEXT.replace('"version":1', '"version":1' + "0" * (DIGITS - 1)),
+        "FMT-1",
+        "file",
+    )
+
+
+@pytest.mark.parametrize(
+    ("make", "location"),
+    [
+        pytest.param(lambda: long_map(NINES + 1), "map 0", id="a coefficient"),
+        pytest.param(lambda: long_map(-NINES - 1), "map 0", id="a negative one"),
+        pytest.param(
+            lambda: long_map(sp.Rational(1, NINES + 1)), "map 0", id="a denominator"
+        ),
+        pytest.param(
+            lambda: Certificate(PolynomialMap((x, y), (x + y ** (NINES + 1), y))),
+            "map 0",
+            id="an exponent",
+        ),
+        pytest.param(
+            lambda: squared((NINES + 1, 0), (-NINES - 1, 0)),
+            "collision 0",
+            id="a point",
+        ),
+    ],
+)
+def test_dumps_refuses_a_value_with_more_digits_than_fmt6_allows(
+    make: Callable[[], Certificate], location: str
+) -> None:
+    """Before, ``dumps`` failed with a ``ValueError`` that names no obligation."""
+    with pytest.raises(VerificationError) as refusal:
+        make().dumps()
+
+    assert (refusal.value.obligation, refusal.value.location) == ("FMT-6", location)

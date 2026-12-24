@@ -57,13 +57,14 @@ whenever it is read, and the milestone paragraphs below carry the history.
 `docs/errata.md` records the stale one.
 
 **Milestone `0.10`, open.** The milestone adds no obligation, so this page
-carries no `[0.10]` marker. It amends six places, and each amendment says so
+carries no `[0.10]` marker. It amends seven places, and each amendment says so
 where it stands: CHK-8 no longer counts its chains, "Files and the licence
 rule" allows a certificate file in the tree under a condition, since work
 package 6.2 the search for files and views reaches the built archives, since
 work package 6.3 CHK-7 binds each claim of a report to the checks it rests
-on, and since work package 6.4 FMT-8 and TEX-5 cover a collision with
-parameters over a map over a base.
+on, since work package 6.4 FMT-8 and TEX-5 cover a collision with
+parameters over a map over a base, and since work package 6.5 FMT-6 limits
+the number of digits.
 
 **Milestone `0.9`, closed.** The milestone added thirty-three obligations,
 and their `[0.9]` markers are gone with the close. Three of them were
@@ -2825,6 +2826,24 @@ spelling of a value, so that a file cannot say one thing in two ways. The one
 exception is an element of a field of fractions. Its numerator and denominator
 are compared by value and are written as SymPy holds them, which FMT-12 makes
 deterministic.
+
+A number has at most 4300 digits in its numerator and at most 4300 in its
+denominator, and a JSON integer has at most 4300 digits. The sign is not
+counted. A reader refuses a longer one, and `dumps` refuses to write a value
+that would need one. 4300 is the limit that Python sets by default on the
+conversion between an integer and its decimal text. In a process that keeps
+that limit, raises it or lifts it, the readers accept the same files, and
+`dumps` writes every value within this rule. Neither the readers nor `dumps` change the limit of the
+process. Under a limit lower than the default, a number within this rule may
+fail to convert, and that failure names no obligation.
+
+*Amended in work package 6.5 of milestone 0.10, after the audit of
+`0.10.0rc1`.* The paragraph above was added. Before, a coefficient or the
+version with more digits than the limit of the process made both readers fail
+with an error that named no obligation. `kellermap verify` reported it as an
+error of the call, and `kellermap latex` printed a traceback. Under a process
+with the limit lifted the same file reached the checks. `docs/errata.md`
+records it, since `0.9.0` shipped it.
 
 **FMT-7 — Names.** A generator or a parameter is written by its name,
 and the name matches `[A-Za-z_][A-Za-z0-9_]*`. The generators of one ring and
