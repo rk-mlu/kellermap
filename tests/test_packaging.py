@@ -62,6 +62,7 @@ SHIPPED = {
     "pyproject.toml",
     "uv.lock",
     ".gitignore",
+    ".gitattributes",
     ".python-version",
 }
 

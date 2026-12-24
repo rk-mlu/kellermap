@@ -165,6 +165,9 @@ include = [
     "/pyproject.toml",
     "/uv.lock",
     "/.gitignore",
+    # Since work package 6.2 of milestone 0.10 a test reads the line ends it
+    # fixes for the certificate files, and the archive runs that test.
+    "/.gitattributes",
     "/.python-version",
 ]
 exclude = [
