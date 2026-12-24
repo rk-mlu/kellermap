@@ -554,8 +554,9 @@ def _collision_domain(
     inner = _describe(polynomial_map.ring.domain, location)
     coordinates = [value for entry in collision.points for value in entry]
     coordinates += list(collision.image)
+    parameters = _parameters(coordinates, location)
 
-    for descriptor in _candidates(inner, coordinates):
+    for descriptor in _candidates(inner, coordinates, parameters):
         if not _contains(descriptor, inner):
             continue
         domain = _build_domain(descriptor)
@@ -570,8 +571,30 @@ def _collision_domain(
     )
 
 
-def _candidates(inner: Descriptor, coordinates: list[sp.Expr]) -> list[Descriptor]:
-    """Return the domains of FMT-8 in the order ``dumps`` tries them."""
+def _parameters(coordinates: list[sp.Expr], location: str) -> list[str]:
+    """Return the names of the free symbols of a collision, sorted, FMT-8.
+
+    Each name has to be one a file can hold, FMT-7. None is a generator of
+    the map, since a collision checks COL-2 when it is made.
+    """
+    symbols = {
+        symbol for value in coordinates for symbol in sp.sympify(value).free_symbols
+    }
+
+    return sorted(_name(symbol, location) for symbol in symbols)
+
+
+def _candidates(
+    inner: Descriptor, coordinates: list[sp.Expr], parameters: list[str]
+) -> list[Descriptor]:
+    """Return the domains of FMT-8 in the order ``dumps`` tries them.
+
+    For a map over a base and a collision with free symbols, the polynomial
+    rings and then the fields of fractions in those symbols follow the bases,
+    in the order of their names and under the first order of ``ORDERS``.
+    Until work package 6.4 of milestone 0.10 they were not tried, and such a
+    collision, which the readers accept, could not be written.
+    """
     if isinstance(inner, str):
         quadratic: list[Descriptor] = [
             {"quadratic": str(d)}
@@ -579,7 +602,15 @@ def _candidates(inner: Descriptor, coordinates: list[sp.Expr]) -> list[Descripto
                 {d for value in coordinates for d in _square_free_candidates(value)}
             )
         ]
-        return list(BASES) + quadratic
+        if not parameters:
+            return list(BASES) + quadratic
+        free = {"parameters": parameters, "order": ORDERS[0]}
+        return (
+            list(BASES)
+            + quadratic
+            + [{"polynomial": base, **free} for base in BASES]
+            + [{"fraction": base, **free} for base in BASES]
+        )
 
     rest = {"parameters": inner["parameters"], "order": inner["order"]}
 

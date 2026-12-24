@@ -403,6 +403,94 @@ def test_a_reader_accepts_a_domain_that_dumps_would_not_choose() -> None:
     assert widened.dumps() == text
 
 
+t1, t_1 = sp.symbols("t1 t_1")
+
+
+@pytest.mark.parametrize(
+    ("points", "domain"),
+    [
+        pytest.param(
+            ((T, 0), (-T, 0)),
+            {"polynomial": "ZZ", "parameters": ["T"], "order": "lex"},
+            id="T and -T",
+        ),
+        pytest.param(
+            ((1 / T, 0), (-1 / T, 0)),
+            {"fraction": "ZZ", "parameters": ["T"], "order": "lex"},
+            id="1/T and -1/T",
+        ),
+        pytest.param(
+            ((t1 + t_1 / 2, 0), (-t1 - t_1 / 2, 0)),
+            {"polynomial": "QQ", "parameters": ["t1", "t_1"], "order": "lex"},
+            id="two names, one with an underscore",
+        ),
+    ],
+)
+def test_a_parametric_collision_of_a_map_over_a_base_is_written(
+    points: tuple[tuple[sp.Expr, ...], ...], domain: Any
+) -> None:
+    """FMT-8 since work package 6.4 of milestone 0.10, finding 4 of an audit.
+
+    The map is over ``ZZ`` and the points hold parameters. The readers
+    accepted such a file before, and ``dumps`` refused it under FMT-5. Now it
+    writes the domain in the free symbols, sorted by name, and the file reads
+    back to the certificate it was written from.
+    """
+    made = squared(*points)
+    text = made.dumps()
+
+    assert json.loads(text)["collisions"][0]["domain"] == domain
+    assert round_trip(made).collisions == made.collisions
+    assert Certificate.loads(text).dumps() == text
+    assert kellermap_check.check(text).verdict == kellermap_check.VERIFIED
+
+
+def test_the_file_of_the_audit_is_written_back() -> None:
+    """The file of finding 4: ``x^2`` over ``ZZ`` and ``t, -t`` over ``ZZ[t]``."""
+    document = {
+        "format": "kellermap-certificate",
+        "version": 1,
+        "steps": [],
+        "maps": [
+            {
+                "ring": {"domain": "ZZ", "generators": ["x"], "order": "lex"},
+                "components": [[[[2], "1"]]],
+            }
+        ],
+        "collisions": [
+            {
+                "map": 0,
+                "domain": {"polynomial": "ZZ", "order": "lex", "parameters": ["t"]},
+                "points": [[[[[1], "1"]]], [[[[1], "-1"]]]],
+                "image": [[[[2], "1"]]],
+            }
+        ],
+    }
+    text = json.dumps(document)
+    written = Certificate.loads(text).dumps()
+
+    assert json.loads(written)["collisions"][0]["domain"] == {
+        "polynomial": "ZZ",
+        "parameters": ["t"],
+        "order": "lex",
+    }
+    assert Certificate.loads(written).collisions == Certificate.loads(text).collisions
+
+
+def test_a_parameter_with_assumptions_is_refused_when_written() -> None:
+    """FMT-7 for the parameters of a collision, as for those of a map."""
+    s = sp.Symbol("s", positive=True)
+    made = squared((s, 0), (-s, 0))
+
+    with pytest.raises(VerificationError) as refusal:
+        made.dumps()
+
+    assert (refusal.value.obligation, refusal.value.location) == (
+        "FMT-7",
+        "collision 0",
+    )
+
+
 def test_a_polynomial_ring_does_not_contain_a_field_of_fractions() -> None:
     def narrow(document: Any) -> None:
         collision(document)["domain"]["polynomial"] = collision(document)["domain"].pop(

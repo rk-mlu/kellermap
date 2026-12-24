@@ -936,6 +936,34 @@ can show a gap in the set.
 negative control of its own. A tool that can only answer yes needs what every
 other check here needs: a case where the answer has to be no.
 
+## A collision the checker verified could not be written or shown
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** under FMT-12 and
+TEX-3, that `dumps` writes every certificate it can hold and that the view is
+made from the text `Certificate.loads(text).dumps()` returns. Under FMT-8,
+that a base lies in a polynomial ring and in a field of fractions over a base
+that contains it.
+
+**True:** for a map over a base, `dumps` tried only the bases and the
+quadratic fields. A collision whose points hold a parameter, which FMT-8
+allows and both readers accept, had no domain on that list. The file of
+`x^2` over `ZZ` with the points `t` and `-t` over `ZZ[t]` was `VERIFIED` by
+the checker and by `kellermap verify`. `dumps` refused it under FMT-5, and
+`kellermap latex` refused it with exit status 1, because the view writes the
+file again first.
+
+**Found** by the audit of `0.10.0rc1`, which wrote that file.
+
+**Now:** FMT-8 adds the polynomial rings and then the fields of fractions in
+the free symbols of the collision, sorted by name, to the order `dumps` tries
+for a map over a base. TEX-5 shows the parameters of a collision by its rule.
+`tests/test_certificate.py` writes and reads back `t, -t`, `1/t, -1/t` and a
+collision in `t1` and `t_1`, and `tests/test_latex.py` shows the last.
+
+**Worth keeping:** the readers and the writer had one list each, and the
+lists disagreed in one corner. A test that writes what a reader accepts finds
+such a corner; a test that reads what the writer writes does not.
+
 ## The report of the checker confirmed claims whose checks were left out
 
 **Said, by `kellermap_check` as released with `0.9.0`, and by `kellermap

@@ -57,12 +57,13 @@ whenever it is read, and the milestone paragraphs below carry the history.
 `docs/errata.md` records the stale one.
 
 **Milestone `0.10`, open.** The milestone adds no obligation, so this page
-carries no `[0.10]` marker. It amends four places, and each amendment says so
+carries no `[0.10]` marker. It amends six places, and each amendment says so
 where it stands: CHK-8 no longer counts its chains, "Files and the licence
 rule" allows a certificate file in the tree under a condition, since work
-package 6.2 the search for files and views reaches the built archives, and
-since work package 6.3 CHK-7 binds each claim of a report to the checks it
-rests on.
+package 6.2 the search for files and views reaches the built archives, since
+work package 6.3 CHK-7 binds each claim of a report to the checks it rests
+on, and since work package 6.4 FMT-8 and TEX-5 cover a collision with
+parameters over a map over a base.
 
 **Milestone `0.9`, closed.** The milestone added thirty-three obligations,
 and their `[0.9]` markers are gone with the close. Three of them were
@@ -2857,7 +2858,11 @@ what makes the evaluation defined. A map may carry several collisions or none.
 first domain of the following order that contains the domain of the map and
 every coordinate. For a map over a base, the order is `ZZ`, `QQ`, `ZZ_I`,
 `QQ_I`, and then the quadratic field of the one square-free `d` that the
-coordinates need. For a map over a polynomial ring or a field of fractions, the
+coordinates need. Where the coordinates hold free symbols, the polynomial
+rings over `ZZ`, `QQ`, `ZZ_I` and `QQ_I` follow, and then the fields of
+fractions over the same bases. Their parameters are those symbols, sorted by
+name, and their order is `lex`. A symbol whose name a file cannot hold, or
+that carries assumptions, is refused under FMT-7. For a map over a polynomial ring or a field of fractions, the
 polynomial rings come before the fields of fractions. Each is in the parameters
 and the order of the map's domain, and over the bases in the order `ZZ`, `QQ`,
 `ZZ_I`, `QQ_I`. A collision for which no domain of the list qualifies is
@@ -2869,6 +2874,15 @@ and does not ask for the one `dumps` would choose.
 the last paragraph and the last item of the list were added. A collision of
 rational points over a map over `ZZ` lies in `QQ`, in `QQ_I` and in every
 quadratic field, and the first wording did not say which of them a file writes.
+
+*Amended in work package 6.4 of milestone 0.10, after the audit of
+`0.10.0rc1`.* The sentence on free symbols was added. The list allowed a
+collision with parameters over a map over a base, and both readers accepted
+one, but the order `dumps` tried had no domain with parameters for such a
+map. The file of the audit, `x^2` over `ZZ` with the points `t` and `-t` over
+`ZZ[t]`, was verified by the checker and refused by `dumps` and by
+`kellermap latex` under FMT-5. `docs/errata.md` records it, since `0.9.0`
+shipped it.
 
 **FMT-9 — The witness names its parts.** `witness.step` is the index of
 a `SymmetricLiftStep`. `witness.collision` is the index of a collision attached
@@ -3341,6 +3355,12 @@ upright, as `\mathrm{i}`, so a generator named `i` is not mistaken for it.
 SymPy's own rendering of a name is not used, because it is not injective. It
 shows `x1` and `x_1` both as `x_{1}`, and it gives no valid LaTeX for some
 names a file admits, such as `x__`.
+
+The names are those of the generators and of the parameters of every domain
+in the file, of the maps and of the collisions. *Amended in work package 6.4
+of milestone 0.10.* The view took its names from the maps only. Since FMT-8
+writes a collision with parameters that its map does not have, those
+parameters are shown by the same rule.
 
 **TEX-6 — Plain ASCII, and text is escaped.** The view is ASCII, so it
 compiles under any input encoding. Text that comes from the report is escaped,

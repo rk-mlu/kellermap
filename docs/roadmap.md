@@ -755,11 +755,28 @@ skip withholds only the claims it touches. Three new probes of
 of the tree against `tests/test_checker.py`, with the probe of CHK-7 that was
 already there, and all four were caught. The whole sweep is the maintainer's.
 
+WP 6.4 is done. FMT-8 and TEX-5 were amended first. For a map over a base,
+`dumps` now tries the polynomial rings and then the fields of fractions in the
+free symbols of a collision, sorted by name, in the order `lex`, after the
+bases and the quadratic fields. A free symbol with assumptions is refused
+under FMT-7, as a parameter of a map is. The view shows the parameters of a
+collision by the rule of TEX-5. `docs/errata.md` records the defect, which
+`0.9.0` shipped. The regressions are the ones the audit asked for: `t, -t`,
+`1/t, -1/t`, and a name with an underscore beside one without, each written,
+read back and verified, and the last shown. The file of the audit itself is
+written back. The test of the view compares the line of a point. A first
+version looked for `\mathit{t\_1}` anywhere in the view, found it in the
+name of the domain, and passed on the old code. Two probes of
+`scripts/mutation_probe.py` remove the new domains of FMT-8 and the names of
+TEX-5. Each was run alone in a copy of the tree against
+`tests/test_certificate.py` and `tests/test_latex.py`, and both were caught.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
-WP 6.6, and WP 6.1, WP 6.1.1, WP 6.1.2, WP 6.2 and WP 6.3 are done.
+WP 6.6, and WP 6.1, WP 6.1.1, WP 6.1.2, WP 6.2, WP 6.3 and WP 6.4 are
+done.
 
 What a reviewer should read first. The argument for `n + r + 1` under WP 5,
 which is this project's reading of de Bondt's Theorem 2.2 and the one piece of

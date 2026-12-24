@@ -152,6 +152,10 @@ class _View:
             if not isinstance(ring["domain"], str):
                 for identifier in ring["domain"].get("parameters", ()):
                     self.symbols[sp.Symbol(identifier)] = name(identifier)
+        for entry in document["collisions"]:
+            if not isinstance(entry["domain"], str):
+                for identifier in entry["domain"].get("parameters", ()):
+                    self.symbols[sp.Symbol(identifier)] = name(identifier)
 
     # ----------------------------------------------------------------------
     # Values

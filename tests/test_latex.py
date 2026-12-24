@@ -24,7 +24,13 @@ import sympy as sp
 
 import kellermap
 import kellermap_check
-from kellermap import Certificate, PolynomialMap, VerificationError, over_field
+from kellermap import (
+    Certificate,
+    Collision,
+    PolynomialMap,
+    VerificationError,
+    over_field,
+)
 from kellermap.latex import MARKER, name, text, to_latex
 
 from . import chains
@@ -347,6 +353,22 @@ def over_field_gaussian(i: sp.Symbol) -> str:
     polynomial_map = over_field(PolynomialMap((i, y), (i + sp.I * y**2, y)))
 
     return Certificate(polynomial_map).dumps()
+
+
+def test_the_parameters_of_a_collision_are_shown_by_their_shape() -> None:
+    """TEX-5 for a collision whose parameters its map does not have.
+
+    Since work package 6.4 of milestone 0.10 a map over a base can carry such
+    a collision in a file. ``t1`` and ``t_1`` are shown apart in the points.
+    Before, the name of the domain was shown by TEX-5 and the points by
+    SymPy, which wrote both as ``t_{1}``.
+    """
+    t1, t_1 = sp.symbols("t1 t_1")
+    square = PolynomialMap((x, y), (x**2, y))
+    collision = Collision.at(square, ((t1 + t_1, 0), (-t1 - t_1, 0)))
+    view = to_latex(Certificate(square, ((0, collision),)).dumps())
+
+    assert "\\item point $(t_{1} + \\mathit{t\\_1},\\allowbreak 0)$" in view
 
 
 def test_a_map_with_names_sympy_confuses_shows_both() -> None:
