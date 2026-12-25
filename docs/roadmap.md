@@ -865,17 +865,22 @@ WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
 WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
 
-What a reviewer should read first. The argument for `n + r + 1` under WP 5,
-which is this project's reading of de Bondt's Theorem 2.2 and the one piece of
-mathematics the milestone adds. Then the amendment of "Files and the licence
-rule" in `docs/contracts.md` with the notices in `docs/certificates/README.md`,
-since the tree now distributes values of other people. Then the two entries of
-`docs/errata.md`.
+What a reviewer of `0.10.0rc2` should read first. The section "The audits",
+with its table of findings, and the paragraphs of WP 6.1 to WP 6.6, which
+say for each finding what changed and which test failed before. Then the
+argument for `n + r + 1` under WP 5, as WP 6.1 corrected it, with the
+intertwining identity the audit proved; WP 6.1.2 says whose construction it
+is. Then the six amendments of the candidate in `docs/contracts.md`: CHK-7,
+FMT-8 and TEX-5, FMT-6, FMT-5, and the search of the archives under "Files and
+the licence rule". Then the four entries of `docs/errata.md` that the
+candidate adds, each for a defect that `0.9.0` shipped.
 
 The literature was checked again for WP 2 when this milestone was planned, on
-the day the candidate was cut.
+the day `0.10.0rc1` was cut. It was searched again on 25 December 2026, when
+`0.10.0rc2` was cut, and nothing found changes a table of
+`docs/references.md`.
 
-`0.10.0rc1` was tagged after WP 5.
+`0.10.0rc1` was tagged after WP 5, and `0.10.0rc2` after WP 6.6.
 
 ---
 

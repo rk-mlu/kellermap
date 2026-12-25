@@ -653,7 +653,7 @@ at two stages if two of its forms are published.
 These are *different* reductions of the same source, not alternative
 descriptions of one another.
 
-The literature was searched again for these tables on 23 December 2026.
+The literature was searched again for these tables on 25 December 2026.
 
 ### Degree three
 

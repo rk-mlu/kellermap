@@ -5,6 +5,49 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc2
+
+The second release candidate. It corrects what the audit of `0.10.0rc1`
+found, and one defect found while those corrections were tested. Four of the
+defects were shipped with `0.9.0`.
+
+### Corrected
+
+- The argument for the size of the cubic homogeneous map under WP 5 left out
+  that the map has to be a Keller map, and `scripts/measure_rank.py` did not
+  check the collision it started from. The roadmap now states the hypothesis
+  and the identity that relates the two compressions, and names the
+  construction as van Rijn's and de Bondt's. The script checks the source
+  collision and compares each image.
+- The report of the checker stated claims whose checks the caller had left out
+  with `--skip`. A claim now appears only when every check it rests on has
+  run, CHK-7.
+- `dumps` could not write a collision with parameters over a map over a base,
+  which both readers accept, and `kellermap latex` refused such a file. FMT-8
+  and TEX-5.
+- A number with more digits than Python converts by default stopped both
+  readers with an error that named no obligation. FMT-6 now limits the
+  number of digits to that default, and the readers and `dumps` refuse a
+  longer number.
+- The radicand of a quadratic field was factored however long it was, and a
+  long one could stop both readers. FMT-5 now limits its number of digits.
+- The search for certificate files reaches what the source archive and the
+  wheel ship, and compares bytes. The source archive ships `.gitattributes`,
+  which a shipped test reads.
+- A test of the source archive failed with uv 0.13, whose message no longer
+  names the directory. It now reads the cause from the archive.
+
+### Changed
+
+`docs/contracts.md` amends CHK-7, FMT-5, FMT-6, FMT-8, TEX-5 and the search
+under "Files and the licence rule". Each amendment says what it said before.
+
+### Evidence
+
+`docs/roadmap.md` under "The audits" has the table of findings, and the
+paragraphs of WP 6.1 to WP 6.6 say what changed and which test failed before.
+`docs/errata.md` has an entry for each defect that `0.9.0` shipped.
+
 ## 0.10.0rc1
 
 The milestone brings the project to the literature of today. It adds two maps
