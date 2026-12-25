@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 127 probes. That sentence is held against ``PROBES`` by
+The set holds 130 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -895,6 +895,27 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap_check/_reading.py",
         '        if max(len(numerator), len(denominator or "")) > DIGITS:',
         "        if False:",
+    ),
+    Probe(
+        "FMT-5",
+        "loads reads a radicand of any length",
+        "src/kellermap/certificate.py",
+        "        if abs(p) >= 10**RADICAND_DIGITS:",
+        "        if False:",
+    ),
+    Probe(
+        "FMT-5",
+        "dumps factors a radicand of any length",
+        "src/kellermap/certificate.py",
+        "            if abs(radicand.p * radicand.q) < 10**RADICAND_DIGITS:",
+        "            if True:",
+    ),
+    Probe(
+        "FMT-5",
+        "the checker reads a radicand of any length",
+        "src/kellermap_check/_reading.py",
+        "            if abs(d.p) >= 10**RADICAND_DIGITS:",
+        "            if False:",
     ),
     Probe(
         "FMT-6",

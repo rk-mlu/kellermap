@@ -993,6 +993,33 @@ raised, and five probes of `scripts/mutation_probe.py` remove each check.
 limit, set by whatever the reader runs on. Stating it makes it the same for
 every reader.
 
+## A radicand could stop both readers
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** under FMT-5, that
+the domain of a collision may be a quadratic field `QQ(sqrt(d))` for a
+square-free integer `d` other than `0`, `1` and `-1`, and nothing about the
+length of `d`.
+
+**True:** both readers check that `d` is square-free by factoring it. A
+product of two primes of 31 digits each kept either reader busy for more than
+a minute, so a file of a few hundred bytes could stop the checker before any
+check of mathematics ran.
+
+**Found** while work package 6.5 of milestone 0.10 was tested, not by an audit.
+The test of a radicand of 4301 digits ran the old code in a process with the
+limit of Python lifted, and it did not finish.
+
+**Now:** FMT-5 limits the radicand to 20 digits. Both readers refuse a longer
+one under FMT-5 before they factor it, and `dumps` does not try a quadratic
+field with a longer one. `tests/test_certificate.py` and
+`tests/test_checker.py` hold a prime of 21 digits, positive and negative, and a
+prime of 20 digits as the control, and three probes of
+`scripts/mutation_probe.py` remove each check.
+
+**Worth keeping:** a check that is cheap for the values a project uses can be
+expensive for the values a file can hold. The limit belongs where the value is
+read, before the expensive step.
+
 ## The report of the checker confirmed claims whose checks were left out
 
 **Said, by `kellermap_check` as released with `0.9.0`, and by `kellermap

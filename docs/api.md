@@ -360,10 +360,10 @@ QQ
 
 ```
 
-Everything there was written for this project except two source maps, which are
-somebody else's mathematics: `alpoege` and `gao_quartic`. `docs/references.md`
-records both sources, what each paper claims, and what agreement with it does
-and does not establish.
+Some of the maps there are somebody else's mathematics, among them `alpoege`,
+`gao_quartic` and `securityqq10`. The docstring of each says where it comes
+from and under which licence. `docs/references.md` records the sources, what
+each claims, and what agreement with it does and does not establish.
 
 `gao_quartic` is the second, from arXiv:2608.00222, licensed CC BY 4.0. Its
 collision is the only one here whose points are not rational:
@@ -380,6 +380,25 @@ collision is the only one here whose points are not rational:
 The name says geometric degree and not dimension. `bcw17` and `alpoege15` are
 reductions and their dimension is what tells them apart; the paper carries two
 maps in three variables, and the geometric degree is what distinguishes those.
+
+`securityqq10` is the cubic map in ten variables of the keller-zero
+repository, licensed MIT. Its source publishes two points with one image, and
+`securityqq10_collision` returns those two:
+
+```python
+>>> ten = examples.securityqq10()
+>>> ten.dimension, ten.degree(), ten.determinant()
+(10, 3, -2)
+>>> len(examples.securityqq10_collision().points)
+2
+
+```
+
+The certificate file `docs/certificates/securityqq10.json` holds three points
+at the end of its chain, not two. The chain carries all three of Alpoege's
+points from the source. Two of the three it reaches are the two above, with
+the coordinates in the order in which the chain introduces them. The third is
+computed by this project and is not printed in the source.
 
 ---
 

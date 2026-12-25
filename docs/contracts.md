@@ -57,14 +57,15 @@ whenever it is read, and the milestone paragraphs below carry the history.
 `docs/errata.md` records the stale one.
 
 **Milestone `0.10`, open.** The milestone adds no obligation, so this page
-carries no `[0.10]` marker. It amends seven places, and each amendment says so
+carries no `[0.10]` marker. It amends eight places, and each amendment says so
 where it stands: CHK-8 no longer counts its chains, "Files and the licence
 rule" allows a certificate file in the tree under a condition, since work
 package 6.2 the search for files and views reaches the built archives, since
 work package 6.3 CHK-7 binds each claim of a report to the checks it rests
 on, since work package 6.4 FMT-8 and TEX-5 cover a collision with
-parameters over a map over a base, and since work package 6.5 FMT-6 limits
-the number of digits.
+parameters over a map over a base, since work package 6.5 FMT-6 limits
+the number of digits, and since work package 6.6 FMT-5 limits the radicand of
+a quadratic field.
 
 **Milestone `0.9`, closed.** The milestone added thirty-three obligations,
 and their `[0.9]` markers are gone with the close. Three of them were
@@ -2801,6 +2802,19 @@ with the original to thirty digits, and under none of them does
 `sqrt(d)`, which SymPy writes as a radical, and neither problem arises. Maps
 over an algebraic field are possible in this library and occur in its tests,
 but in no chain. Widening the list is an amendment of this obligation.
+
+The radicand `d` has at most 20 digits, the sign not counted. A reader refuses
+a longer one, and `dumps` refuses to write a collision over such a field. To
+check that `d` is square-free, a reader factors it, and the time a
+factorization takes grows quickly with the number of digits. The only
+radicand the project uses is `-23`.
+
+*Amended in work package 6.6 of milestone 0.10.* The paragraph above was
+added. Before, the radicand was limited only by the length of a number, and
+both readers factored whatever stood there. A product of two primes of 31
+digits each kept either reader busy for more than a minute. This was found
+while work package 6.5 was tested, and not by the audit of `0.10.0rc1`.
+`docs/errata.md` records it, since `0.9.0` shipped it.
 
 **FMT-6 — Exact numbers, one spelling each.** Every coefficient is a
 JSON string, a `NUMBER`. An integer is written in decimal, with a minus sign

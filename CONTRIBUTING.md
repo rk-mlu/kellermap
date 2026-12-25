@@ -43,7 +43,7 @@ Everything below has to pass.
 
 ```
 make check          # ruff, mypy --strict, the fast suite
-make check-full     # the above, with the slow markers instead of the fast suite
+make check-full     # ruff, mypy --strict, the whole suite with the slow markers
 make coverage       # the suite again, with fail_under = 100
 make reconstruct    # the nine independent reconstructions
 make measure        # the figures the untargeted obligations rest on

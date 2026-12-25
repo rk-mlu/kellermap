@@ -415,6 +415,13 @@ def test_an_exclusion_list_lets_an_unforeseen_name_through(
     Without this test the suite says nothing about whether the positive list
     achieves anything: ``.gitignore``, which the build tool reads, now catches
     the reported name by itself.
+
+    The cause is read from the archive, which is packed here on its own, and
+    the full build is then required to fail. Until work package 6.6 of
+    milestone 0.10 the test looked for ``venv314`` in the message of the
+    failed build. uv 0.13.15 names the absolute symlink and the virtual
+    environment, but not the directory, and the test failed there although
+    the build failed as it should. Finding 7 of the audit of ``0.10.0rc1``.
     """
     copy = tmp_path / "project"
     shutil.copytree(ROOT, copy, ignore=LEAVE_OUT)
@@ -429,7 +436,17 @@ def test_an_exclusion_list_lets_an_unforeseen_name_through(
         encoding="utf-8",
     )
 
-    finished = build(uv, copy)
+    packed = subprocess.run(  # noqa: S603
+        [uv, "build", "--sdist", "--out-dir", str(tmp_path / "sdist")],
+        cwd=copy,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert packed.returncode == 0, packed.stderr
+    (path,) = (tmp_path / "sdist").glob("*.tar.gz")
+    with tarfile.open(path) as archive:
+        shipped = [name for name in archive.getnames() if "/venv314/" in name]
 
-    assert finished.returncode != 0
-    assert "venv314" in finished.stderr
+    assert shipped
+    assert build(uv, copy).returncode != 0

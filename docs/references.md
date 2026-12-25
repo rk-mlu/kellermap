@@ -971,7 +971,7 @@ needs it: what matters is that a smaller published dimension existed and this
 project's check did not find it.
 
 The same map is printed in full as `Phi` in Section 6 of arXiv:2608.05392v1,
-Castañeda, Honorato and Valenzuela-Henriquez, 5 August 2026, which cites the
+Castañeda, Honorato and Valenzuela-Henríquez, 5 August 2026, which cites the
 gist as the source of the calculation and adds a block-determinant proof and a
 polynomial section of the fibres. That paper is CC BY 4.0. The gist carries no
 licence, so where a value is needed it comes from the paper and not from the

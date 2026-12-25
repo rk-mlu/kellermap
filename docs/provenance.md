@@ -22,8 +22,10 @@ and carry their own terms.
 
 `kellermap.examples.alpoege` and `alpoege_collision` are the three-dimensional
 counterexample that Alpöge announced on X on 20 July 2026. Every chain in this
-repository starts from it, and seven reconstruction scripts and several tests
-hold their own copy. The announcement carries no licence. Section 3 of
+repository starts from it except the compression and lift of Thompson's map,
+which starts from that map and is described below. The reconstruction scripts
+that follow a chain from Alpöge's map, and several tests, hold their own
+copy. The announcement carries no licence. Section 3 of
 arXiv:2608.05392v1, licensed CC BY 4.0, prints the same map in the same
 coordinates and component order, in equation (1), and the same three points in
 Proposition 3.1. The values here agree with that presentation as polynomials.

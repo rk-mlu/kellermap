@@ -52,6 +52,7 @@ from .test_certificate import (
     FOLD_TEXT,
     FRAME_EDITS,
     GAUSSIAN_VALUES,
+    LONG_RADICAND,
     LONG_TEXTS,
     MAP_EDITS,
     SMALL,
@@ -59,6 +60,7 @@ from .test_certificate import (
     STEP_EDITS,
     TEXTS,
     TYPE_EDITS,
+    WIDEST_RADICAND,
     WITHIN_TEXTS,
     WITNESS_EDITS,
     Edit,
@@ -67,6 +69,8 @@ from .test_certificate import (
     first_term,
     gao,
     pipeline,
+    quadratic,
+    square_root_collision,
     squared,
 )
 
@@ -361,6 +365,19 @@ def test_a_value_of_4300_digits_is_verified(text: str) -> None:
     assert check(text).verdict == VERIFIED
 
 
+@pytest.mark.parametrize("sign", [1, -1], ids=["positive", "negative"])
+def test_a_radicand_of_more_than_twenty_digits_is_refused(sign: int) -> None:
+    """FMT-5 since work package 6.6 of milestone 0.10, as the library refuses it."""
+    refused(quadratic(str(sign * LONG_RADICAND)), "FMT-5", "collision 0")
+
+
+def test_a_radicand_of_twenty_digits_is_verified() -> None:
+    """The control: the checker's limit is not lower than FMT-5 says."""
+    text = square_root_collision(WIDEST_RADICAND).dumps()
+
+    assert check(text).verdict == VERIFIED
+
+
 def test_an_integer_domain_refuses_a_fraction() -> None:
     refused(
         edited(descent().dumps(), lambda d: first_term(d).__setitem__(1, "1/2")),
@@ -514,19 +531,22 @@ def test_the_reader_refuses_what_the_format_does_not_name(
 
 @pytest.mark.parametrize("name", chains.NAMES)
 def test_the_chain_of_a_reconstruction_script_is_verified(name: str) -> None:
-    """``VERIFIED``, and the end of the file is what the script computes."""
+    """``VERIFIED``, and the end of the file is what the script computes.
+
+    The generators are compared with the order the script builds. Until work
+    package 6.6 of milestone 0.10 they were compared with their own order,
+    which holds for every list of distinct names. A remark of the audit of
+    ``0.10.0rc1``.
+    """
     text = chains.certificate(name).dumps()
 
     assert check(text).verdict == VERIFIED
 
     document = read(text)
     end = document.maps[-1]
-    symbols = [sp.Symbol(name) for name in end.names]
     components = [component.as_expr() for component in end.components]
     expected = chains.script_target(name)
-    assert [str(symbol) for symbol in symbols] == [
-        str(symbol) for symbol in sorted(symbols, key=lambda s: end.names.index(str(s)))
-    ]
+    assert list(end.names) == chains.script_names(name)
     assert len(components) == len(expected)
     assert all(sp.expand(a - b) == 0 for a, b in zip(components, expected, strict=True))
 
@@ -538,6 +558,19 @@ def test_the_chain_of_a_reconstruction_script_is_verified(name: str) -> None:
     }
     assert collision.position == len(document.maps) - 1
     assert points == chains.script_points(name)
+
+
+def test_the_order_of_a_script_is_not_the_order_of_its_names() -> None:
+    """The control: the comparison above can fail.
+
+    For ``spacerat11`` the chain reaches ``x6`` before ``x5``. A file that
+    listed the generators in the order of their names would hold the same
+    names and fail the comparison, as the old one would not have.
+    """
+    names = chains.script_names("spacerat11")
+
+    assert sorted(names) == sorted(str(x) for x in chains.script("spacerat11").X)
+    assert names != [str(x) for x in chains.script("spacerat11").X]
 
 
 def test_the_chain_of_thompson_is_verified_and_is_the_scripts(

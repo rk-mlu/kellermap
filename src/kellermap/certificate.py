@@ -85,6 +85,13 @@ changes the limit of the process.
 _BOUND = 10**DIGITS
 """The least integer with more than ``DIGITS`` digits."""
 
+RADICAND_DIGITS = 20
+"""The most digits of the radicand of a quadratic field, FMT-5.
+
+A radicand is factored to find its square-free part, and the time that takes
+grows quickly with its length.
+"""
+
 _BASE_DOMAINS: dict[str, Any] = {
     "ZZ": sp.ZZ,
     "QQ": sp.QQ,
@@ -677,14 +684,17 @@ def _square_free_candidates(value: sp.Expr) -> set[int]:
 
     The square roots of rationals in ``value``, read as integers, and their
     negatives where ``i`` occurs. Excluded are ``0``, ``1`` and ``-1``, which
-    FMT-5 does not admit as a quadratic field.
+    FMT-5 does not admit as a quadratic field, and a radicand of more than
+    ``RADICAND_DIGITS`` digits, which is not factored. A collision that needs
+    one finds no domain and is refused under FMT-5.
     """
     expression = sp.sympify(value)
     radicands = set()
     for power in expression.atoms(sp.Pow):
         if power.exp == sp.Rational(1, 2) and power.base.is_Rational:
             radicand = sp.Rational(power.base)
-            radicands.add(int(radicand.p * radicand.q))
+            if abs(radicand.p * radicand.q) < 10**RADICAND_DIGITS:
+                radicands.add(int(radicand.p * radicand.q))
     if expression.has(sp.I):
         radicands |= {-r for r in radicands} | {-1}
 
@@ -962,6 +972,13 @@ def _read_descriptor(value: Json, location: str, quadratic: bool) -> Descriptor:
                 "collision only, not for a map.",
             )
         p, q = _read_number(found["quadratic"], location)
+        if abs(p) >= 10**RADICAND_DIGITS:
+            _refuse(
+                "FMT-5",
+                location,
+                f"The radicand {found['quadratic']} has more than "
+                f"{RADICAND_DIGITS} digits.",
+            )
         if q != 1 or p in (0, 1, -1) or _square_free_part(p) != p:
             _refuse(
                 "FMT-5",

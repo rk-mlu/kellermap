@@ -83,8 +83,9 @@ jobs:
       # figure can differ between interpreters as soon as a branch depends on
       # the version, and then the version on which it falls should be named.
       # Measured: 100 per cent on 3.10 and on 3.14. `make reconstruct` runs
-      # eight reconstructions; this comment said three until 0.7.0rc8, having
-      # been written when there were.
+      # every `scripts/reconstruct_*.py`, and the list is in AGENTS.md. This
+      # comment counted them, said three until 0.7.0rc8 and eight until 0.10,
+      # and so went stale twice.
       - name: Coverage gate (fail_under = 100)
         run: make coverage
         env:

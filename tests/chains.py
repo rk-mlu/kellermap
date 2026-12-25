@@ -198,6 +198,24 @@ def script_target(name: str) -> tuple[sp.Expr, ...]:
     return tuple(module.reduce_alpoege())
 
 
+def script_names(name: str) -> list[str]:
+    """Return the generators at the end of the script's chain, in its order.
+
+    The order is the script's own: the order ``apply_steps`` builds for
+    ``alpoege19``, the one ``variables()`` derives from the steps where a
+    script has it, and ``X`` for the scripts whose chain reaches its
+    coordinates in the order of their names.
+    """
+    module = script(name)
+    if name == "alpoege19":
+        _, order, _, _, _ = module.apply_steps()
+        return [str(variable) for variable in order]
+    if hasattr(module, "variables"):
+        return [str(variable) for variable in module.variables()]
+
+    return [str(variable) for variable in module.X]
+
+
 def script_points(name: str) -> set[tuple[sp.Expr, ...]]:
     """Return Alpoege's points as the script carries them to the end of its chain."""
     module = script(name)

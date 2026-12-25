@@ -34,8 +34,11 @@ milestone 0.10 section records how the chain was found.
 
 - Alpoege's map and his three points. The map was announced by L. Alpoege on
   X on 20 July 2026, without a licence. The values here are those of
-  Section 3 of arXiv:2608.05392v1, equation (1) and Proposition 3.1, licensed
-  CC BY 4.0, <https://creativecommons.org/licenses/by/4.0/>. Changes: the
+  Section 3 of arXiv:2608.05392v1, equation (1) and Proposition 3.1: Álvaro
+  Castañeda, Gerardo Honorato and Francisco Valenzuela-Henríquez, *The weak
+  Markus–Yamabe conjecture fails in dimension 14*, 5 August 2026,
+  <https://arxiv.org/abs/2608.05392v1>. The paper is licensed CC BY 4.0,
+  <https://creativecommons.org/licenses/by/4.0/>. Changes: the
   generators `x1`, `x2` and `x3` of that paper are named `x`, `y` and `z`, so
   that they match the map at the end of the chain. The formulas are not
   altered.
@@ -84,7 +87,8 @@ chain carries to the end.
 
 - Alpoege's map and his three points, as for `alpoege12.json`.
 - The map at the end and its three points. They are those of Section 6 of
-  arXiv:2608.05392v1, licensed CC BY 4.0,
+  arXiv:2608.05392v1, the paper named for `securityqq10.json`, licensed CC BY
+  4.0,
   <https://creativecommons.org/licenses/by/4.0/>. Changes: the generators are
   renamed to `x1` to `x11`, as `examples.spacerat11()` names them, and the
   components stand in the order in which the chain introduces the generators.

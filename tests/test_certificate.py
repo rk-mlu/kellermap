@@ -44,7 +44,7 @@ from kellermap import (
 )
 from kellermap.bcw import BCWStep, HomogenizationStep, UnipotentStep
 from kellermap.bcw.step import Carried, Fresh
-from kellermap.certificate import DIGITS
+from kellermap.certificate import DIGITS, RADICAND_DIGITS
 from kellermap.descent import DescentStep
 
 from . import chains
@@ -1613,3 +1613,61 @@ def test_dumps_refuses_a_value_with_more_digits_than_fmt6_allows(
         make().dumps()
 
     assert (refusal.value.obligation, refusal.value.location) == ("FMT-6", location)
+
+
+# --------------------------------------------------------------------------
+# The radicand: FMT-5 since work package 6.6 of milestone 0.10
+# --------------------------------------------------------------------------
+
+
+WIDEST_RADICAND = sp.nextprime(10 ** (RADICAND_DIGITS - 1))
+"""A prime of 20 digits, so square-free, and as long as FMT-5 allows."""
+
+LONG_RADICAND = sp.nextprime(10**RADICAND_DIGITS)
+"""A prime of 21 digits."""
+
+
+def test_the_radicand_is_limited_to_twenty_digits() -> None:
+    assert RADICAND_DIGITS == 20
+    assert kellermap_check._reading.RADICAND_DIGITS == RADICAND_DIGITS
+    assert len(str(WIDEST_RADICAND)) == RADICAND_DIGITS
+    assert len(str(LONG_RADICAND)) == RADICAND_DIGITS + 1
+
+
+@pytest.mark.parametrize("sign", [1, -1], ids=["positive", "negative"])
+def test_a_radicand_of_more_than_twenty_digits_is_refused(sign: int) -> None:
+    """Before, both readers factored it, and a long one did not come back.
+
+    A prime of 21 digits is factored at once, so this file was accepted
+    before. A product of two primes of 31 digits kept each reader busy for
+    more than a minute; such a file is refused now by the same check.
+    """
+    refused(quadratic(str(sign * LONG_RADICAND)), "FMT-5", "collision 0")
+
+
+def square_root_collision(radicand: int) -> Certificate:
+    root = sp.sqrt(radicand)
+
+    return squared((root, 0), (-root, 0))
+
+
+def test_a_radicand_of_twenty_digits_is_written_read_and_verified() -> None:
+    """The control: the limit is not lower than FMT-5 says."""
+    text = square_root_collision(WIDEST_RADICAND).dumps()
+    domain = json.loads(text)["collisions"][0]["domain"]
+    read = Certificate.loads(text)
+    read.verify()
+
+    assert domain == {"quadratic": str(WIDEST_RADICAND)}
+    assert read.dumps() == text
+
+
+def test_dumps_does_not_factor_a_radicand_of_more_than_twenty_digits() -> None:
+    """No domain is tried for it, and the collision is refused under FMT-5."""
+    with pytest.raises(VerificationError) as refusal:
+        square_root_collision(LONG_RADICAND).dumps()
+
+    assert (refusal.value.obligation, refusal.value.location) == (
+        "FMT-5",
+        "collision 0",
+    )

@@ -35,6 +35,10 @@ NUMBER = re.compile(r"(-?)(0|[1-9][0-9]*)(?:/([1-9][0-9]*))?")
 # of Python on the conversion of decimal text, and checked before it applies.
 DIGITS = 4300
 
+# The most digits of the radicand of a quadratic field, FMT-5. It is factored
+# to check that it is square-free, and a long one would not come back.
+RADICAND_DIGITS = 20
+
 # Which base lies in which, FMT-8. A base lies in itself as well.
 INSIDE = {
     "ZZ": {"ZZ", "QQ", "ZZ_I", "QQ_I"},
@@ -219,6 +223,10 @@ class _Reader:
                     "FMT-5", "a quadratic field is admitted for a collision only"
                 )
             d = self.number(value["quadratic"])
+            if abs(d.p) >= 10**RADICAND_DIGITS:
+                self.refuse(
+                    "FMT-5", f"a radicand has more than {RADICAND_DIGITS} digits"
+                )
             if (
                 d.q != 1
                 or d in (0, 1, -1)

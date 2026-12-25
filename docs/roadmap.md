@@ -65,11 +65,12 @@ is claimed. Whether his 18 and the two 18 of this table are linearly
 equivalent has not been checked.
 
 De Bondt's map was transcribed from the text of his PDF for this run only. It
-is not in the tree. The text extraction left one exponent ambiguous, in the
-component `x5 + x2^3`. Three other readings were tried, and each gives a map
-of degree seven. The reading taken gives a map of degree three, and its chain
-verifies. It was not compared with his ancillary files. WP 3.1 made that
-comparison, and the ancillary file has this reading.
+was not in the tree then. The text extraction left one exponent ambiguous, in
+the component `x5 + x2^3`. Three other readings were tried, and each gave a
+map of degree seven. The reading taken gave a map of degree three, and its
+chain verified. It was not compared with his ancillary files then. WP 3.1 made
+that comparison, the ancillary file has this reading, and the map is now in
+`tests/data.py`.
 
 The ten-variable map was taken from `submissions/SecurityQQ/gadget.json` at
 commit `654a8ec` of that repository. Its Lean proofs were not checked here.
@@ -807,12 +808,62 @@ readers. Both check that it is square-free by factoring it, and a product of
 two primes of 31 digits each kept either reader busy for more than a minute.
 This is not finding 5, and the fix is a decision about FMT-5.
 
+WP 6.6 is done. It corrects finding 7, the radicand found in WP 6.5, and the
+smaller points of the audit.
+
+Finding 7. The control of `tests/test_packaging.py` that builds with the old
+list of exclusions looked for `venv314` in the message of the failed build.
+uv 0.13.15 fails the build as it should and names the absolute symlink and
+the virtual environment, but not the directory. The test now packs the source
+archive alone, reads `venv314/` from it, and then requires the full build to
+fail. It passes with uv 0.11.32 and with uv 0.13.15, and the old test fails
+with 0.13.15.
+
+The radicand. The maintainer decided on a limit in FMT-5. FMT-5 was amended
+first: the radicand has at most 20 digits. Both readers refuse a longer one
+before they factor it, and `dumps` does not try a quadratic field with a
+longer one, so such a collision is refused under FMT-5. 20 digits are far
+above `-23`, the one radicand the project uses. A product of two primes of 10
+digits each is factored at once, with SymPy 1.12 and 1.14 alike. The tests take
+a prime of 21 digits, positive and negative, and a prime of 20 digits as the
+control, which is written, read back and verified. `docs/errata.md` records
+the defect, which `0.9.0` shipped. Three probes of
+`scripts/mutation_probe.py` remove the checks. Each was run alone in a copy of
+the tree against `tests/test_certificate.py` and `tests/test_checker.py`, and
+all three were caught.
+
+The smaller points:
+
+- The test of the chains in `tests/test_checker.py` compared the generators
+  at the end of a chain with their own order, which holds for every list of
+  distinct names. It now compares them with the order the script builds:
+  `variables()` for `spacerat11` and `securityqq10`, whose chains reach their
+  coordinates in another order than their names, `apply_steps` for
+  `alpoege19`, and `X` for the rest. A control shows that the order of
+  `spacerat11` is not the order of its names.
+- `docs/certificates/README.md` names the authors and the title of
+  arXiv:2608.05392v1 beside the files and links to the paper.
+  `docs/references.md` now spells the third author Valenzuela-Henríquez, as
+  the paper does.
+- `docs/api.md` has an example for `securityqq10` and its collision. It says
+  that the certificate file holds three points at the end where the source
+  prints two.
+- The paragraph on de Bondt's map under WP 2 is in the past tense, and says
+  that the map is now in `tests/data.py`. `docs/provenance.md` names the chain
+  of Thompson's map as the one that does not start from Alpöge's. The comment
+  in `.github/workflows/ci.yml` no longer counts the reconstructions, and
+  `CONTRIBUTING.md` says that `make check-full` runs the fast tests and the
+  slow ones.
+- The remark on `docs/roadmap.md` at line 416 of the candidate was already
+  settled in WP 6.1, which points the paragraph to `tests/test_rank.py`.
+- The template of `docs/deposit.md` is updated with the release, as the audit
+  asks.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
-WP 6.6, and WP 6.1, WP 6.1.1, WP 6.1.2, WP 6.2, WP 6.2.1, WP 6.3, WP 6.4
-and WP 6.5 are done.
+WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
 
 What a reviewer should read first. The argument for `n + r + 1` under WP 5,
 which is this project's reading of de Bondt's Theorem 2.2 and the one piece of
