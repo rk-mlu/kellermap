@@ -25,7 +25,7 @@ from dataclasses import dataclass
 import sympy as sp
 
 from .canonical import agree, canonical
-from .errors import InvariantError, VerificationError
+from .errors import InvariantError, VerificationError, shown
 from .polynomial_map import PolynomialMap
 
 # A point of affine space, coordinate by coordinate as a SymPy expression.
@@ -178,8 +178,9 @@ class Collision:
             if deviating:
                 raise VerificationError(
                     "COL-3",
-                    f"The map sends point {position} to {tuple(value)}, "
-                    f"not to {self._image}; coordinates {deviating} differ.",
+                    f"The map sends point {position} to {shown(tuple(value))}, "
+                    f"not to {shown(self._image)}; coordinates {deviating} "
+                    "differ.",
                 )
 
     def extended(
@@ -351,13 +352,13 @@ def _reject_repeated_points(points: tuple[Point, ...]) -> None:
     point, and a collision of a map with itself proves nothing. Over ``k(T)``
     the difference bites -- ``(T**2 - 1)/(T - 1)`` and ``T + 1`` are one point.
     """
-    for left in range(len(points)):
-        for right in range(left + 1, len(points)):
+    for first in range(len(points)):
+        for second in range(first + 1, len(points)):
             if all(
-                agree(a, b) for a, b in zip(points[left], points[right], strict=True)
+                agree(a, b) for a, b in zip(points[first], points[second], strict=True)
             ):
                 raise InvariantError(
                     "COL-4",
-                    f"Points {left} and {right} are equal; a collision needs "
+                    f"Points {first} and {second} are equal; a collision needs "
                     "distinct points.",
                 )

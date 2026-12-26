@@ -39,7 +39,7 @@ from sympy.polys.rings import PolyElement, PolyRing
 from .canonical import agree
 from .collision import Collision
 from .context import ReductionContext
-from .errors import InvariantError, VerificationError
+from .errors import InvariantError, VerificationError, shown
 from .polynomial_map import PolynomialMap, widening_advice
 from .reduction import Provenance
 from .variables import VariableFactory, reserved_names
@@ -227,7 +227,7 @@ def _degree(source: PolynomialMap) -> int:
     if len(degrees) != 1:
         raise VerificationError(
             "CHC-3",
-            f"The displacement of the source has the degrees {sorted(degrees)} "
+            f"The displacement of the source has the degrees {shown(sorted(degrees))} "
             "and is not homogeneous, so it has no symmetric polarization. The "
             "homogenization is what produces a source that is.",
         )
@@ -236,7 +236,7 @@ def _degree(source: PolynomialMap) -> int:
     if degree < 2:
         raise VerificationError(
             "CHC-3",
-            f"The displacement of the source is homogeneous of degree {degree}, "
+            f"The displacement of the source is homogeneous of degree {shown(degree)}, "
             "below two. A Keller map with a linear displacement is injective, "
             "so it has no collision to compress.",
         )
@@ -676,7 +676,7 @@ class CompressionStep:
         if not agree(determinant, sp.Integer(1)):
             raise VerificationError(
                 "CHC-4",
-                f"The source has Jacobian determinant {determinant}, not one, "
+                f"The source has Jacobian determinant {shown(determinant)}, not one, "
                 "so it is not a Keller map and the restriction need not be "
                 "one either.",
             )
@@ -738,7 +738,7 @@ class CompressionStep:
             raise VerificationError(
                 "CHC-6",
                 f"The displacement of the target has the degrees "
-                f"{sorted(degrees)} and not {sorted(wanted)} alone.",
+                f"{shown(sorted(degrees))} and not {shown(sorted(wanted))} alone.",
             )
 
         determinant = self._target.determinant()
@@ -748,7 +748,7 @@ class CompressionStep:
         if not agree(determinant, sp.Integer(1)):  # pragma: no cover - Lemma 2
             raise VerificationError(
                 "CHC-6",
-                f"The target has Jacobian determinant {determinant}, not one.",
+                f"The target has Jacobian determinant {shown(determinant)}, not one.",
             )
 
     def transport(self, collision: Collision) -> Collision:

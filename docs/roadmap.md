@@ -926,12 +926,43 @@ is not affected, since it decides with `agree`, which finds the two points
 equal. The text reads back to itself. `0.9.0` has this too. Whether
 `Collision` or FMT-12 gives way is a decision for the maintainer.
 
+The maintainer decided that `Collision` gives way, so that the code follows
+the contract. A package of its own does it after WP 7.2.
+
+WP 7.2 is done. STEP-1 was amended first: a message that would write a value
+with more digits than Python converts writes a note in its place, and the
+failure keeps its obligation and its place. The audit found the defect at
+COL-3. A search of the messages found it at LIN-6 as well, on the determinant
+of a normalizing step over `ZZ` whose coefficients are within FMT-6. Every
+message of `VerificationError` and `InvariantError` in the library now passes
+a computed value through one function, `kellermap.errors.shown`. Names,
+domains, positions and sizes are written as before. The refusals of `loads`
+write only values of the file, which FMT-6 limits, and the checker writes no
+computed value. It refused both files correctly before. `docs/errata.md`
+records the defect, which `0.9.0` shipped.
+
+The audit's patch was the draft. It guarded the message of COL-3 alone, and
+LIN-6 would have kept the defect. A test of `tests/test_errors.py` reads every
+module of the library and fails on a computed value that a message writes
+without `shown`. On the old code it failed for ten modules. Its control is a
+message that writes a determinant. The two files, `x^4300` at `10` and `-10`
+with the image `0`, and the normalizing step, fail on the old code with a
+`ValueError`. On the new code they fail under COL-3 and LIN-6 at their places,
+with the note. With the limit of the process lifted or raised they fail the
+same way and write the value. The control at the default limit is
+`x^4298`, whose image is written. Three probes of
+`scripts/mutation_probe.py` remove the guard and the two uses. Each was run
+alone in a copy of the tree against `tests/test_errors.py`,
+`tests/test_certificate.py` and `tests/test_checker.py`, and all three were
+caught.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
 WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
-The audit of `0.10.0rc2` led to WP 7.1 to WP 7.3, and WP 7.1 is done.
+The audit of `0.10.0rc2` led to WP 7.1 to WP 7.3, and WP 7.1 and WP 7.2 are
+done.
 
 What a reviewer of `0.10.0rc2` should read first. The section "The audits",
 with its table of findings, and the paragraphs of WP 6.1 to WP 6.6, which

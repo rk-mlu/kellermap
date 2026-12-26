@@ -16,7 +16,10 @@ breaks only the invariant it names.
 
 from __future__ import annotations
 
+import ast
+import sys
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 import sympy as sp
@@ -37,6 +40,7 @@ from kellermap import (
 )
 from kellermap.bcw import BCWStep, HomogenizationStep, UnipotentStep
 from kellermap.bcw.step import Carried, Fresh
+from kellermap.errors import TOO_LONG, shown
 
 x, y, u, v, a, b, c, d = sp.symbols("x y u v a b c d")
 
@@ -259,3 +263,146 @@ def test_located_at_sets_both_the_step_and_the_location() -> None:
     located = VerificationError("COL-3", "something failed").located_at(2)
 
     assert (located.step, located.location) == (2, "step 2")
+
+
+# --------------------------------------------------------------------------
+# STEP-1: a value too long to write, since work package 7.2 of milestone 0.10
+# --------------------------------------------------------------------------
+
+
+SAFE = frozenset(
+    {
+        "2 * source.dimension",
+        "F.dimension",
+        "FILTRATION_DEGREE",
+        "FILTRATION_LEVEL",
+        "argument.ring.domain",
+        "automorphism.ring.symbols",
+        "characteristic",
+        "description",
+        "deviating",
+        "domain",
+        "domain.characteristic()",
+        "error",
+        "failure",
+        "failure.message",
+        "failure.obligation",
+        "first",
+        "index",
+        "len(collected)",
+        "len(collision.points)",
+        "len(entries)",
+        "len(fresh)",
+        "len(names)",
+        "len(row)",
+        "len(rows)",
+        "len(self._basis)",
+        "len(self.maps)",
+        "len(value)",
+        "m",
+        "name",
+        "named",
+        "number",
+        "over",
+        "position",
+        "ring.domain",
+        "ring.gens[slot.index]",
+        "second",
+        "self._index",
+        "self._source.dimension",
+        "self._source.ring.symbols",
+        "self._target.dimension",
+        "self._target.ring.domain",
+        "self._variable",
+        "self.depth",
+        "self.dimension",
+        "self.m",
+        "side",
+        "slot.index",
+        "sorted(clashes)",
+        "sorted(dimensions)",
+        "sorted(names)",
+        "sorted(taken)",
+        "source.dimension",
+        "source.ring.domain",
+        "target.dimension",
+        "tuple((str(v) for v in source.variables))",
+        "variable",
+        "variable.name",
+        "variables",
+        "widening_advice(domain)",
+    }
+)
+"""What a message may write without ``shown``.
+
+Names, domains, positions and sizes, the identifier of an obligation, and the
+message of a failure, which is a text already. None of them is a value a
+polynomial computes. Everything else goes through ``shown``.
+"""
+
+PACKAGE = Path(__file__).resolve().parent.parent / "src" / "kellermap"
+
+
+def unshown(source: str) -> list[str]:
+    """Return what a message of ``source`` writes without ``shown``.
+
+    A message is a formatted string in a call of ``VerificationError`` or
+    ``InvariantError``. The refusals of ``loads`` are not among them: they
+    write values of the file, which FMT-6 limits.
+    """
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, ast.Call):
+            continue
+        if getattr(node.func, "id", None) not in (
+            "VerificationError",
+            "InvariantError",
+        ):
+            continue
+        for part in ast.walk(node):
+            if not isinstance(part, ast.FormattedValue):
+                continue
+            value = part.value
+            if (
+                isinstance(value, ast.Call)
+                and getattr(value.func, "id", None) == "shown"
+            ):
+                continue
+            if ast.unparse(value) not in SAFE:
+                found.append(ast.unparse(value))
+
+    return found
+
+
+@pytest.mark.parametrize(
+    "path",
+    sorted(PACKAGE.rglob("*.py")),
+    ids=lambda path: str(path.relative_to(PACKAGE)),
+)
+def test_every_computed_value_in_a_message_is_shown(path: Path) -> None:
+    """STEP-1. An audit of ``0.10.0rc2`` found one such message at COL-3."""
+    assert unshown(path.read_text(encoding="utf-8")) == []
+
+
+def test_a_message_that_writes_a_determinant_is_found() -> None:
+    """The control of the test above."""
+    source = (
+        'raise VerificationError("LIN-3", f"{shown(expected)} is not {determinant}")'
+    )
+
+    assert unshown(source) == ["determinant"]
+
+
+def test_shown_writes_what_python_can_write() -> None:
+    assert shown(sp.Integer(10) ** 4) == "10000"
+    assert shown("x", repr) == "'x'"
+
+
+def test_shown_writes_a_note_for_a_value_python_cannot_write() -> None:
+    """At the default limit of the process."""
+    if not getattr(sys, "get_int_max_str_digits", lambda: 0)():
+        pytest.skip("this process sets no limit on the conversion of integers")
+    too_long = 10 ** sys.get_int_max_str_digits()
+
+    assert shown(too_long) == TOO_LONG
+    assert shown(sp.Integer(too_long)) == TOO_LONG

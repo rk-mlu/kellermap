@@ -52,7 +52,7 @@ from sympy.polys.rings import PolyElement, PolyRing
 from ..canonical import agree
 from ..collision import Collision
 from ..context import ReductionContext
-from ..errors import InvariantError, VerificationError
+from ..errors import InvariantError, VerificationError, shown
 from ..polynomial_map import PolynomialMap
 from ..reduction import Provenance
 from ..variables import FixedVariableFactory, VariableFactory, reserved_names
@@ -289,7 +289,7 @@ class HomogenizationStep:
         if degree > 3:
             raise VerificationError(
                 "HOM-2",
-                f"The source has degree {degree}. The regrading has three "
+                f"The source has degree {shown(degree)}. The regrading has three "
                 "slots and a part of degree four has no power of T to be "
                 "lifted by.",
             )
@@ -298,7 +298,7 @@ class HomogenizationStep:
         if not agree(determinant, sp.Integer(1)):
             raise VerificationError(
                 "HOM-3",
-                f"det(I + T J(N)) is {determinant} and not one, so the "
+                f"det(I + T J(N)) is {shown(determinant)} and not one, so the "
                 "displacement of the source does not have nilpotent Jacobian. "
                 "The second step of Section 4 is what produces one; a Keller "
                 "source is not enough, because the target's Jacobian is a "
@@ -312,7 +312,7 @@ class HomogenizationStep:
             raise VerificationError(
                 "HOM-4",
                 f"The source has dimension {self._source.dimension}, so the "
-                f"target has {expected}, not {self._target.dimension}.",
+                f"target has {shown(expected)}, not {self._target.dimension}.",
             )
 
         if self._target.variables != self._source.variables + (self._variable,):
@@ -344,7 +344,7 @@ class HomogenizationStep:
                 raise VerificationError(
                     "HOM-5",
                     f"A component of the target's displacement has degrees "
-                    f"{sorted(degrees)} and not three alone.",
+                    f"{shown(sorted(degrees))} and not three alone.",
                 )
 
         if displacement[-1] != displacement[-1].ring.zero:  # pragma: no cover
@@ -371,7 +371,7 @@ class HomogenizationStep:
             raise VerificationError(
                 "HOM-11",
                 f"The target carries {self._variable} to the powers "
-                f"{sorted(powers)}. Theorem 2.1(b) allows at most the square, "
+                f"{shown(sorted(powers))}. Theorem 2.1(b) allows at most the square, "
                 "and the three slots of the regrading give no more.",
             )
 
@@ -397,7 +397,7 @@ class HomogenizationStep:
             raise VerificationError(
                 "HOM-12",
                 f"The source is multi-affine and component {index} of the "
-                f"target squares a variable, in the monomial {monomial}. "
+                f"target squares a variable, in the monomial {shown(monomial)}. "
                 "The regrading multiplies monomials of the source by powers "
                 "of T and creates no square of its own.",
             )
@@ -408,7 +408,7 @@ class HomogenizationStep:
         if level != FILTRATION_DEGREE:  # pragma: no cover - implied by HOM-5
             raise VerificationError(
                 "HOM-6",
-                f"The target lies in MA^{level} and a cubic homogeneous "
+                f"The target lies in MA^{shown(level)} and a cubic homogeneous "
                 f"displacement puts it in MA^{FILTRATION_DEGREE}.",
             )
 
@@ -452,7 +452,7 @@ class HomogenizationStep:
         if not agree(determinant, sp.Integer(1)):  # pragma: no cover - Lemma (4.1)
             raise VerificationError(
                 "HOM-7",
-                f"The target has Jacobian determinant {determinant}, not one.",
+                f"The target has Jacobian determinant {shown(determinant)}, not one.",
             )
 
     def transport(self, collision: Collision) -> Collision:

@@ -64,7 +64,7 @@ from sympy.polys.rings import PolyElement, PolyRing
 from ..canonical import agree, canonical
 from ..collision import Collision
 from ..elementary import ElementaryAutomorphism, ElementaryFactor
-from ..errors import InvariantError, VerificationError
+from ..errors import InvariantError, VerificationError, shown
 from ..polynomial_map import PolynomialMap
 from ..reduction import Provenance
 from ..variables import FixedVariableFactory, reserved_names
@@ -151,7 +151,7 @@ def _coerce_factor(
             "BCW-3",
             f"{name} must be a polynomial over the coefficient domain "
             f"{source.ring.domain} in the variables "
-            f"{tuple(str(v) for v in source.variables)}; got {factor}.",
+            f"{tuple(str(v) for v in source.variables)}; got {shown(factor)}.",
         ) from error
 
 
@@ -169,7 +169,7 @@ def _coerce_coefficient(source: PolynomialMap, coefficient: sp.Expr) -> sp.Expr:
     except (CoercionFailed, sp.SympifyError) as error:
         raise InvariantError(
             "BCW-11",
-            f"The coefficient {coefficient} does not lie in the coefficient "
+            f"The coefficient {shown(coefficient)} does not lie in the coefficient "
             f"domain {domain}; it scales a product and is not part of one.",
         ) from error
 
@@ -258,7 +258,8 @@ class BCWStep:
         if isinstance(filtration_level, bool) or filtration_level not in (0, 1):
             raise InvariantError(
                 "BCW-6",
-                f"The filtration level must be 0 or 1, not {filtration_level!r}.",
+                "The filtration level must be 0 or 1, not "
+                f"{shown(filtration_level, repr)}.",
             )
 
         slots = (left, right)
@@ -678,8 +679,8 @@ class BCWStep:
         if not self.H.is_in_EA(self._filtration_level):
             raise VerificationError(
                 "BCW-6",
-                f"H does not lie in EA^{self._filtration_level}; it reaches "
-                f"EA^{self.H.filtration_degree()}.",
+                f"H does not lie in EA^{shown(self._filtration_level)}; it reaches "
+                f"EA^{shown(self.H.filtration_degree())}.",
             )
 
         if not self.G.is_in_EA(1):  # pragma: no cover - the formula fixes G
@@ -706,8 +707,8 @@ class BCWStep:
         ):
             raise VerificationError(
                 "BCW-7",
-                f"The determinant changed from {self._source.determinant()} "
-                f"to {self._target.determinant()}.",
+                f"The determinant changed from {shown(self._source.determinant())} "
+                f"to {shown(self._target.determinant())}.",
             )
 
     def transport(self, collision: Collision) -> Collision:

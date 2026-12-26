@@ -514,6 +514,19 @@ returns `None` on success and raises `VerificationError` otherwise. A boolean
 would collapse six distinct obligations into one bit; an audit needs to know
 *which* one failed.
 
+A message that would write a value with more digits than Python converts to
+decimal text writes a note in its place. The failure keeps its obligation and
+its place. The same holds for the message of an `InvariantError`. The limit of
+the process is not changed.
+
+*Added in work package 7.2 of milestone 0.10.* Before, such a value made the
+message itself fail with a `ValueError` that names no obligation, and
+`verify()` raised that instead. An audit of `0.10.0rc2` found it at COL-3,
+for `x^4300` at `10` and `-10` with a wrong image: every number of the file
+is short, and the image is not. LIN-6 failed the same way, on the determinant
+of a normalizing step over `ZZ`. `docs/errata.md` records it, since `0.9.0`
+shipped it.
+
 **STEP-2 — Verification is pure.** `verify()` has no observable effect other
 than caching its own result. Calling it twice is equivalent to calling it once,
 and never calling it changes nothing about the object.

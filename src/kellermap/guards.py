@@ -31,7 +31,7 @@ from sympy.polys.polyerrors import CoercionFailed
 from sympy.polys.rings import PolyRing
 
 from .canonical import agree
-from .errors import VerificationError
+from .errors import VerificationError, shown
 from .polynomial_map import PolynomialMap, clone_domain
 from .variables import domain_symbol_names, reserved_names
 
@@ -323,5 +323,5 @@ def polynomials_over(
             raise VerificationError(
                 "DOM-2",
                 f"the pool value {named}has coefficients outside "
-                f"{ring.domain}; got {value}",
+                f"{ring.domain}; got {shown(value)}",
             ) from exc

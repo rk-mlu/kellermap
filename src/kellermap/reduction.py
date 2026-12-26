@@ -43,7 +43,7 @@ from sympy.polys.rings import PolyRing
 from .canonical import agree, canonical, is_zero
 from .collision import Collision
 from .elementary import ElementaryAutomorphism, ElementaryFactor
-from .errors import InvariantError, VerificationError
+from .errors import InvariantError, VerificationError, shown
 from .linear import LinearAutomorphism, is_unit
 from .polynomial_map import PolynomialMap, determinant_without_division
 
@@ -469,7 +469,7 @@ class LinearStep:
             raise VerificationError(
                 "LIN-7",
                 f"The source is multi-affine and component {index} of the "
-                f"target squares a variable, in the monomial {monomial}. A "
+                f"target squares a variable, in the monomial {shown(monomial)}. A "
                 "linear combination of square-free monomials has none.",
             )
 
@@ -520,8 +520,8 @@ class LinearStep:
         ):
             raise VerificationError(
                 "LIN-3",
-                f"The target has determinant {self._target.determinant()}, "
-                f"but the step accounts for {expected}.",
+                f"The target has determinant {shown(self._target.determinant())}, "
+                f"but the step accounts for {shown(expected)}.",
             )
 
     def _verify_normalization(self) -> None:
@@ -544,7 +544,7 @@ class LinearStep:
             raise VerificationError(
                 "LIN-6",
                 "The linear part of the source at the origin has determinant "
-                f"{domain.to_sympy(determinant)}, which is not a unit of "
+                f"{shown(domain.to_sympy(determinant))}, which is not a unit of "
                 f"{domain}, so Proposition (1.1) does not apply to it.",
             )
 
@@ -719,7 +719,7 @@ class TranslationStep:
             except (CoercionFailed, sp.SympifyError) as error:
                 raise InvariantError(
                     "TRA-2",
-                    f"Entry {position} of the shift, {entry}, does not lie in "
+                    f"Entry {position} of the shift, {shown(entry)}, does not lie in "
                     f"the coefficient domain {domain}; a translation is by a "
                     "constant, and an entry involving a generator would not "
                     "have the identity as its Jacobian.",
@@ -853,7 +853,7 @@ class TranslationStep:
             raise VerificationError(
                 "TRA-9",
                 f"The source is multi-affine and component {index} of the "
-                f"target squares a variable, in the monomial {monomial}. A "
+                f"target squares a variable, in the monomial {shown(monomial)}. A "
                 "translation changes the displacement by a constant only.",
             )
 
@@ -887,8 +887,8 @@ class TranslationStep:
         ):
             raise VerificationError(
                 "TRA-4",
-                f"The target has determinant {self._target.determinant()}, "
-                f"but the source has {self._source.determinant()}; a "
+                f"The target has determinant {shown(self._target.determinant())}, "
+                f"but the source has {shown(self._source.determinant())}; a "
                 "translation leaves it alone.",
             )
 
@@ -903,7 +903,7 @@ class TranslationStep:
             raise VerificationError(
                 "TRA-6",
                 "The step claims to be the translation of Proposition (1.1), "
-                f"but the shift is {self._shift} and F(0) is {expected}.",
+                f"but the shift is {shown(self._shift)} and F(0) is {shown(expected)}.",
             )
 
         # Not reachable: TRA-1 runs first and so does the first clause above,

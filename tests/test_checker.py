@@ -60,6 +60,7 @@ from .test_certificate import (
     SMALL_TEXT,
     STEP_EDITS,
     TEXTS,
+    TOO_LONG_TEXTS,
     TYPE_EDITS,
     WIDEST_RADICAND,
     WITHIN_TEXTS,
@@ -378,6 +379,14 @@ def test_a_radicand_of_twenty_digits_is_verified() -> None:
     text = square_root_collision(WIDEST_RADICAND).dumps()
 
     assert check(text).verdict == VERIFIED
+
+
+@pytest.mark.parametrize(("text", "obligation", "location"), TOO_LONG_TEXTS)
+def test_a_value_too_long_to_write_is_refused_as_the_library_refuses_it(
+    text: str, obligation: str, location: str
+) -> None:
+    """The checker writes no computed value and was right before 7.2 too."""
+    refused(text, obligation, location)
 
 
 def test_a_large_element_of_a_quadratic_field_is_verified() -> None:

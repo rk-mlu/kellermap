@@ -33,7 +33,7 @@ from sympy.polys.rings import PolyRing
 
 from .collision import Collision
 from .elementary import ElementaryAutomorphism
-from .errors import InvariantError, VerificationError
+from .errors import InvariantError, VerificationError, shown
 from .polynomial_map import PolynomialMap, clone_ring, reindex
 from .reduction import Provenance
 
@@ -324,7 +324,7 @@ class DescentStep:
             raise VerificationError(
                 "DSC-3",
                 f"Component {self._index} of the conjugate displaces "
-                f"{variable} by {tail}, which is not free of {variable}. The "
+                f"{variable} by {shown(tail)}, which is not free of {variable}. The "
                 "two changes do not make that coordinate triangular.",
             )
 
@@ -368,8 +368,8 @@ class DescentStep:
             # elementary automorphisms contribute one each.
             raise VerificationError(
                 "DSC-5",
-                f"The source has determinant {source} and the target "
-                f"{target}. A descent deletes a triangular coordinate, which "
+                f"The source has determinant {shown(source)} and the target "
+                f"{shown(target)}. A descent deletes a triangular coordinate, which "
                 "multiplies a Jacobian determinant by one.",
             )
 

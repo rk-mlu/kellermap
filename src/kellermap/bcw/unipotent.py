@@ -49,7 +49,7 @@ from ..canonical import agree
 from ..collision import Collision
 from ..context import ReductionContext
 from ..elementary import ElementaryAutomorphism, ElementaryFactor
-from ..errors import InvariantError, VerificationError
+from ..errors import InvariantError, VerificationError, shown
 from ..polynomial_map import PolynomialMap
 from ..reduction import Provenance
 from ..variables import FixedVariableFactory, VariableFactory, reserved_names
@@ -314,7 +314,7 @@ class UnipotentStep:
             raise VerificationError(
                 "UNI-2",
                 f"The source is not in MA^1: its displacement has order "
-                f"{order}. Section 4 starts from a map whose displacement has "
+                f"{shown(order)}. Section 4 starts from a map whose displacement has "
                 "order at least two; LinearStep.normalize produces one.",
             )
 
@@ -322,7 +322,7 @@ class UnipotentStep:
         if degree > 3:
             raise VerificationError(
                 "UNI-3",
-                f"The source has degree {degree}. The construction has no "
+                f"The source has degree {shown(degree)}. The construction has no "
                 "place for a homogeneous part above degree three.",
             )
 
@@ -330,7 +330,7 @@ class UnipotentStep:
         if not agree(determinant, sp.Integer(1)):
             raise VerificationError(
                 "UNI-4",
-                f"The source has Jacobian determinant {determinant}, not one. "
+                f"The source has Jacobian determinant {shown(determinant)}, not one. "
                 "In MA^1 a constant determinant is one, so this source is not "
                 "a Keller map.",
             )
@@ -342,7 +342,7 @@ class UnipotentStep:
             raise VerificationError(
                 "UNI-5",
                 f"The source has dimension {self._source.dimension}, so the "
-                f"target has {expected}, not {self._target.dimension}.",
+                f"target has {shown(expected)}, not {self._target.dimension}.",
             )
 
         if self._target.variables != self._source.variables + self._variables:
@@ -369,7 +369,7 @@ class UnipotentStep:
             raise VerificationError(
                 "UNI-13",
                 f"The source is multi-affine and component {index} of the "
-                f"target squares a variable, in the monomial {monomial}. The "
+                f"target squares a variable, in the monomial {shown(monomial)}. The "
                 "construction takes homogeneous parts of the source and adds "
                 "the fresh variables linearly.",
             )
@@ -431,7 +431,7 @@ class UnipotentStep:
         if level != FILTRATION_LEVEL:  # pragma: no cover - implied by UNI-1
             raise VerificationError(
                 "UNI-8",
-                f"The target lies in MA^{level} and the formula puts it in "
+                f"The target lies in MA^{shown(level)} and the formula puts it in "
                 f"MA^{FILTRATION_LEVEL}: its displacement has the linear part "
                 "(Y, 0).",
             )
@@ -457,7 +457,7 @@ class UnipotentStep:
         if not agree(determinant, sp.Integer(1)):  # pragma: no cover - Lemma (4.1)
             raise VerificationError(
                 "UNI-9",
-                f"det(I + T J(N)) is {determinant} and not one, so the "
+                f"det(I + T J(N)) is {shown(determinant)} and not one, so the "
                 "displacement of the target is not nilpotent.",
             )
 
@@ -475,8 +475,8 @@ class UnipotentStep:
         ):
             raise VerificationError(
                 "UNI-10",
-                f"The determinant changed from {self._source.determinant()} "
-                f"to {self._target.determinant()}.",
+                f"The determinant changed from {shown(self._source.determinant())} "
+                f"to {shown(self._target.determinant())}.",
             )
 
     def transport(self, collision: Collision) -> Collision:

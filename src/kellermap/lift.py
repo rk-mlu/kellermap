@@ -56,7 +56,7 @@ from sympy.polys.rings import PolyElement, PolyRing
 from .canonical import agree
 from .collision import Collision
 from .context import ReductionContext
-from .errors import InvariantError, VerificationError
+from .errors import InvariantError, VerificationError, shown
 from .polynomial_map import PolynomialMap, widening_advice
 from .reduction import Provenance
 from .variables import VariableFactory, reserved_names
@@ -121,7 +121,7 @@ def _degree(source: PolynomialMap) -> int:
     if len(degrees) != 1:
         raise VerificationError(
             "SYM-3",
-            f"The displacement of the source has the degrees {sorted(degrees)} "
+            f"The displacement of the source has the degrees {shown(sorted(degrees))} "
             "and is not homogeneous, so the lift of it has no degree either. "
             "The homogenization and the compression both produce a source "
             "that is homogeneous.",
@@ -131,7 +131,7 @@ def _degree(source: PolynomialMap) -> int:
     if degree < 2:
         raise VerificationError(
             "SYM-3",
-            f"The displacement of the source is homogeneous of degree {degree}, "
+            f"The displacement of the source is homogeneous of degree {shown(degree)}, "
             "below two.",
         )
 
@@ -360,7 +360,7 @@ class SymmetricLiftStep:
         if not agree(determinant, sp.Integer(1)):
             raise VerificationError(
                 "SYM-4",
-                f"The source has Jacobian determinant {determinant}, not one, "
+                f"The source has Jacobian determinant {shown(determinant)}, not one, "
                 "so it is not a Keller map and the lift of it need not be one.",
             )
 
@@ -378,7 +378,7 @@ class SymmetricLiftStep:
             raise VerificationError(
                 "SYM-5",
                 f"The lift doubles the dimension: the target has "
-                f"{self._target.dimension} and not {expected}.",
+                f"{self._target.dimension} and not {shown(expected)}.",
             )
 
         if self._target.variables != self._variables:
@@ -392,7 +392,7 @@ class SymmetricLiftStep:
             raise VerificationError(
                 "SYM-5",
                 f"The target is over {self._target.ring.domain} and the lift "
-                f"is over {wanted}, the source's domain with i adjoined.",
+                f"is over {shown(wanted)}, the source's domain with i adjoined.",
             )
 
     def _verify_identity(self) -> None:
@@ -414,7 +414,8 @@ class SymmetricLiftStep:
         if levels != {degree + 1}:  # pragma: no cover - implied by SYM-1
             raise VerificationError(
                 "SYM-6",
-                f"P has the degrees {sorted(levels)} and not {degree + 1} alone.",
+                f"P has the degrees {shown(sorted(levels))} and not "
+                f"{shown(degree + 1)} alone.",
             )
 
         displacement = {
@@ -427,7 +428,7 @@ class SymmetricLiftStep:
             raise VerificationError(
                 "SYM-6",
                 f"The displacement of the target has the degrees "
-                f"{sorted(displacement)} and not {degree} alone.",
+                f"{shown(sorted(displacement))} and not {shown(degree)} alone.",
             )
 
     # ----------------------------------------------------------------------
@@ -568,8 +569,8 @@ class SymmetricLiftStep:
 
                 raise VerificationError(
                     "SYM-8",
-                    f"The two points cannot be put in an order: {left} and "
-                    f"{right} are different expressions that compare equal and "
+                    f"The two points cannot be put in an order: {shown(left)} and "
+                    f"{shown(right)} are different expressions that compare equal and "
                     "carry the same ordering metadata -- module, qualified "
                     "name, declared assumptions and construction keywords. "
                     "Their classes may still differ in something this step "

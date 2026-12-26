@@ -1046,6 +1046,35 @@ probes of `scripts/mutation_probe.py` remove the corrections.
 **Worth keeping:** a file that gives an element in a basis already says what
 the element is. Asking a library to find it again adds a step that can fail.
 
+## A value too long to write made a failure lose its obligation
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** under STEP-1, that
+`verify()` raises `VerificationError` when an obligation fails. Under FMT-11,
+that a failure of `Certificate.verify()` names the obligation of the part and
+where it failed.
+
+**True:** several messages wrote a computed value, such as an image or a
+determinant. Python converts an integer to decimal text only up to a limit,
+and a computed value can pass it when every number of the file is within
+FMT-6. The message then raised a `ValueError`, and `verify()` raised that
+instead of the failure. The file of `x^4300` at `10` and `-10` with the image
+`0` failed this way instead of under COL-3, and a normalizing step over `ZZ`
+with coefficients of 4300 digits instead of under LIN-6. The checker refused
+both files correctly.
+
+**Found** by the audit of `0.10.0rc2`, at COL-3. LIN-6 was found by the search
+that followed.
+
+**Now:** STEP-1 says that such a message writes a note in place of the value.
+Every message of the library passes a computed value through
+`kellermap.errors.shown`, and a test of `tests/test_errors.py` reads the
+modules and holds them to it. `tests/test_certificate.py` and
+`tests/test_checker.py` hold the two files, and three probes of
+`scripts/mutation_probe.py` remove the guard and its uses.
+
+**Worth keeping:** a message is code too, and it can fail. A limit on what a
+file holds does not limit what is computed from it.
+
 ## The report of the checker confirmed claims whose checks were left out
 
 **Said, by `kellermap_check` as released with `0.9.0`, and by `kellermap

@@ -44,7 +44,7 @@ import sympy as sp
 from sympy.polys.rings import PolyElement
 
 from .collision import Collision
-from .errors import InvariantError, VerificationError
+from .errors import InvariantError, VerificationError, shown
 from .lift import SymmetricLiftStep, _degree
 
 
@@ -206,8 +206,8 @@ class VanishingWitness:
         if degree != 3:
             raise VerificationError(
                 "VAN-1",
-                f"The source of the lift has degree {degree}, so the form has "
-                f"degree {degree + 1}. Part 4 of Theorem 3 and Zhao's "
+                f"The source of the lift has degree {shown(degree)}, so the form has "
+                f"degree {shown(degree + 1)}. Part 4 of Theorem 3 and Zhao's "
                 "conjecture are about the quartic a cubic source gives.",
             )
 

@@ -47,6 +47,7 @@ from kellermap.bcw.step import Carried, Fresh
 from kellermap.canonical import agree
 from kellermap.certificate import DIGITS, RADICAND_DIGITS
 from kellermap.descent import DescentStep
+from kellermap.errors import TOO_LONG
 
 from . import chains
 
@@ -1804,3 +1805,76 @@ def test_a_wrong_image_over_a_quadratic_field_is_refused() -> None:
         "COL-3",
         "collision 0",
     )
+
+
+# --------------------------------------------------------------------------
+# A computed value too long to write: STEP-1 since work package 7.2
+# --------------------------------------------------------------------------
+
+
+def wrong_power(exponent: int) -> str:
+    """The file of ``x^exponent`` at ``10`` and ``-10``, with the image ``0``.
+
+    The image is wrong. Every number of the file is short, and the computed
+    image ``10**exponent`` has ``exponent + 1`` digits.
+    """
+    power = PolynomialMap((x,), (x**exponent,))
+
+    return Certificate(power, ((0, Collision(((10,), (-10,)), (0,))),)).dumps()
+
+
+def wide_normalization() -> str:
+    """A normalizing linear step over ``ZZ`` whose linear part is no unit.
+
+    The determinant of the linear part is ``10**8598 - 1``, of 8598 digits,
+    and each coefficient of the file has 4300.
+    """
+    wide = 10 ** (DIGITS - 1)
+    source = PolynomialMap((x, y), (wide * x + y, x + wide * y))
+    step = LinearStep(source, source, LinearAutomorphism.identity(), normalizing=True)
+
+    return Certificate(Reduction((step,))).dumps()
+
+
+TOO_LONG_TEXTS = [
+    pytest.param(wrong_power(DIGITS), "COL-3", "collision 0", id="an image"),
+    pytest.param(wide_normalization(), "LIN-6", "step 0", id="a determinant"),
+]
+"""Before work package 7.2, ``verify`` raised a ``ValueError`` on each."""
+
+
+def verification_failure(text: str) -> VerificationError:
+    with pytest.raises(VerificationError) as failure:
+        Certificate.loads(text).verify()
+
+    return failure.value
+
+
+@pytest.mark.parametrize(("text", "obligation", "location"), TOO_LONG_TEXTS)
+def test_a_value_too_long_to_write_keeps_the_obligation(
+    text: str, obligation: str, location: str
+) -> None:
+    """STEP-1: the message writes a note, and the failure is the same."""
+    failure = verification_failure(text)
+
+    assert (failure.obligation, failure.location) == (obligation, location)
+    assert TOO_LONG in failure.message
+
+
+@pytest.mark.parametrize(("text", "obligation", "location"), TOO_LONG_TEXTS)
+def test_a_value_is_written_where_the_process_can(
+    process_limit: int, text: str, obligation: str, location: str
+) -> None:
+    """The note stands only where Python cannot write the value."""
+    failure = verification_failure(text)
+
+    assert (failure.obligation, failure.location) == (obligation, location)
+    assert TOO_LONG not in failure.message
+
+
+def test_a_short_wrong_image_is_written() -> None:
+    """The control at the default limit: ``10**4298`` has 4299 digits."""
+    failure = verification_failure(wrong_power(DIGITS - 2))
+
+    assert (failure.obligation, failure.location) == ("COL-3", "collision 0")
+    assert f"to ({10 ** (DIGITS - 2)},)" in failure.message

@@ -18,6 +18,8 @@ of their own and raise a plain ``ValueError``.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 
 class VerificationError(Exception):
     """An obligation from ``docs/contracts.md`` was not met.
@@ -97,3 +99,24 @@ class InvariantError(ValueError):
         self.message = message
 
         super().__init__(f"[{obligation}] {message}")
+
+
+TOO_LONG = "(a value with more digits than Python writes)"
+"""What a message writes in place of a value it cannot write, STEP-1."""
+
+
+def shown(value: object, write: Callable[[object], str] = str) -> str:
+    """Return ``write(value)``, or ``TOO_LONG`` where Python cannot write it.
+
+    Python limits the conversion of an integer to decimal text and raises
+    ``ValueError`` beyond the limit. A message of this package
+    that writes a computed value, such as a determinant or an image, passes
+    it through here. A failure then keeps its obligation and its place, which
+    STEP-1 asks. Before work package 7.2 of milestone 0.10 the message itself
+    raised, and the failure named no obligation. An audit of ``0.10.0rc2``
+    found it at COL-3.
+    """
+    try:
+        return write(value)
+    except ValueError:
+        return TOO_LONG

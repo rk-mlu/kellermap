@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 134 probes. That sentence is held against ``PROBES`` by
+The set holds 137 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -947,6 +947,27 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap_check/_reading.py",
         "            return target.from_sympy(a) + target.from_sympy(b) * target.unit",
         "            return target.from_sympy(a + b * sp.sqrt(domain.value))",
+    ),
+    Probe(
+        "STEP-1",
+        "shown lets a value too long to write raise",
+        "src/kellermap/errors.py",
+        "    except ValueError:\n        return TOO_LONG",
+        "    except TypeError:\n        return TOO_LONG",
+    ),
+    Probe(
+        "STEP-1",
+        "the message of COL-3 writes the image without shown",
+        "src/kellermap/collision.py",
+        "{shown(tuple(value))}",
+        "{tuple(value)}",
+    ),
+    Probe(
+        "STEP-1",
+        "the message of LIN-6 writes the determinant without shown",
+        "src/kellermap/reduction.py",
+        "{shown(domain.to_sympy(determinant))}",
+        "{domain.to_sympy(determinant)}",
     ),
     Probe(
         "FMT-6",
