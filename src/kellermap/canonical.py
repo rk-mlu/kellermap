@@ -47,8 +47,13 @@ unequal.
   return an irreducible polynomial: for ``-(-1)**(1/3)`` it returned
   ``z**3 - 1``. The test does not depend on that. Over ``k(T)`` the
   coefficients are treated one by one.
-* A square root in a denominator is cleared by ``radsimp``. The denominator is
-  then rational, and ``cancel`` gives the one of least degree.
+* A square root in a denominator is cleared. Numerator and denominator are
+  multiplied by the conjugates of the denominator, one for each generator
+  of the field of its square roots, and ``cancel`` then gives the rational
+  denominator of least degree. Until work package 8.2 ``radsimp`` did this.
+  It stops at four terms in the denominator, and an audit of ``0.10.0rc3``
+  found ``sqrt(2)`` written as a quotient with five square roots below,
+  which kept its spelling.
 
 Both steps run only where the expression holds such a radical, a function or
 a square root in its denominator. Everything else takes the path of 0.5,
@@ -58,8 +63,14 @@ What the normal form claims is therefore:
 
 * rational functions, decided by ``cancel`` as before;
 * square roots, including nested ones, denested by ``sqrtdenest``;
-* a number of degree one or two in any spelling whose minimal polynomial
-  SymPy computes, and rational functions with such numbers as coefficients.
+* a number of degree one or two written with rationals, ``I`` and square
+  roots of integers, as ``a + b*sqrt(d)``. After the denominator is
+  cleared, the number is a sum of distinct square roots with rational
+  coefficients, and those are linearly independent, so the sum is
+  ``a + b*sqrt(d)``. No minimal polynomial is computed for it;
+* a number of degree one or two in any other spelling whose minimal
+  polynomial SymPy computes, and rational functions with such numbers as
+  coefficients.
 
 What it does not claim, and this is the honest boundary rather than a defect:
 
@@ -67,7 +78,14 @@ What it does not claim, and this is the honest boundary rather than a defect:
   normal forms. ``agree`` may still find them equal, since their difference
   is zero, and Ramanujan's identity of cube roots is such a case. A file
   cannot hold such a number;
-* a number whose minimal polynomial SymPy cannot compute.
+* a number whose minimal polynomial SymPy cannot compute;
+* a square root whose radicand has the square of a large prime as a factor.
+  SymPy takes small square factors out of a radicand, and a large one only
+  where the rest is a perfect power. So ``sqrt(p*q) * sqrt(p)`` stays
+  ``sqrt(p**2 * q)`` for a prime ``p`` of 21 digits and a prime ``q`` of 10,
+  and it is not written as ``p*sqrt(q)``. ``dumps`` refuses such a
+  coordinate under FMT-5, which limits the digits of a radicand, so no file
+  holds one.
 
 Gao's map, which is why this was measured, has a collision over ``Q(sqrt(-23))``
 -- a quadratic extension, inside what is claimed. A later example over a cubic
@@ -91,6 +109,8 @@ average.
 
 from __future__ import annotations
 
+import math
+from collections.abc import Iterable
 from typing import Any, cast
 
 import sympy as sp
@@ -116,7 +136,7 @@ def canonical(value: sp.Expr | Any) -> sp.Expr:
     if not _plain(expression):
         expression = _rational(sp.expand(_reduced(expression)))
     if _plain(expression) and _rooted(sp.fraction(expression)[1]):
-        expression = _rational(sp.expand(sp.radsimp(expression)))
+        expression = _rational(sp.expand(_cleared(expression)))
 
     return expression
 
@@ -144,10 +164,110 @@ def _plain(expression: sp.Expr) -> bool:
 
 def _rooted(expression: sp.Expr) -> bool:
     """Return whether the expression holds a square root."""
-    return any(
-        node.is_Pow and node.exp == sp.S.Half
+    return bool(_roots(expression))
+
+
+def _cleared(expression: sp.Expr) -> sp.Expr:
+    """Return the expression with a denominator free of square roots.
+
+    The square roots of the expression generate a field ``K`` over the
+    rationals, or over ``QQ(I)`` where ``I`` occurs. Every automorphism of
+    ``K`` over that field changes the sign of some of these roots. Numerator
+    and denominator are multiplied by the image of the denominator under one
+    such automorphism, then under the next. The product of an element with
+    its image is fixed by that automorphism, and after the last one the
+    denominator is fixed by all of them, so it holds no square root.
+
+    The automorphisms come from a base of pairwise coprime integers of which
+    every radicand is a product. Factoring the radicands into primes would do
+    as well, but it can take very long, and SymPy does not split a large
+    radicand, so ``sqrt(p*q) * sqrt(p)`` stays ``sqrt(p**2 * q)``. The
+    automorphism of a base element ``b`` changes the sign of ``sqrt(n)``
+    where ``b`` divides ``n`` an odd number of times. A base element that is
+    a square changes no sign and is left out.
+    """
+    numerator, denominator = sp.fraction(expression)
+    for flip in _automorphisms(denominator):
+        image = denominator.xreplace(flip(denominator))
+        numerator = sp.expand(numerator * image)
+        denominator = sp.expand(denominator * image)
+
+    return cast(sp.Expr, numerator / denominator)
+
+
+def _automorphisms(expression: sp.Expr) -> list[Any]:
+    """Return the sign changes that ``_cleared`` applies, one per generator.
+
+    Each is a function from an expression to the substitution it makes in
+    that expression. SymPy writes the square root of a negative integer as
+    ``I`` times a root of a positive one, so every radicand here is positive.
+    ``I`` is left in the denominator, and ``cancel`` takes it out, as it did
+    before.
+
+    The radicands are sorted, so that the base and the order of the sign
+    changes do not depend on the order of a set.
+    """
+    radicands = sorted(int(root.base) for root in _roots(expression))
+    return [_sign_change(b) for b in _coprime_base(radicands) if not _square(b)]
+
+
+def _square(b: int) -> bool:
+    return bool(sp.sqrt(b).is_Integer)
+
+
+def _roots(expression: sp.Expr) -> set[sp.Expr]:
+    return {
+        node
         for node in sp.preorder_traversal(expression)
-    )
+        if node.is_Pow and node.exp == sp.S.Half
+    }
+
+
+def _sign_change(b: int) -> Any:
+    """Return the sign change of ``sqrt(b)`` for a base element ``b``."""
+
+    def flip(expression: sp.Expr) -> dict[sp.Expr, sp.Expr]:
+        return {
+            root: -root
+            for root in _roots(expression)
+            if _multiplicity(b, int(root.base)) % 2
+        }
+
+    return flip
+
+
+def _multiplicity(b: int, n: int) -> int:
+    """Return how often ``b`` divides ``n``."""
+    count = 0
+    while n % b == 0:
+        n //= b
+        count += 1
+    return count
+
+
+def _coprime_base(numbers: Iterable[int]) -> list[int]:
+    """Return pairwise coprime integers above 1 of which each number is a
+    product, with repetition.
+
+    Two elements ``b`` and ``m`` with ``g = gcd(b, m) > 1`` are replaced by
+    ``g``, ``b / g`` and ``m / g``, each of which is a product of the next
+    base. The product of all pending numbers falls by ``g`` each time, so
+    the loop ends.
+    """
+    base: list[int] = []
+    pending = [n for n in numbers if n > 1]
+    while pending:
+        m = pending.pop()
+        for position, b in enumerate(base):
+            g = math.gcd(b, m)
+            if g > 1:
+                del base[position]
+                pending.extend(n for n in (g, b // g, m // g) if n > 1)
+                break
+        else:
+            base.append(m)
+
+    return base
 
 
 def _reduced(expression: sp.Expr) -> sp.Expr:

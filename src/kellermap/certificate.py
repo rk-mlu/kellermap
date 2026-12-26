@@ -730,12 +730,11 @@ def _coordinate(domain: Any, descriptor: Descriptor, value: sp.Expr) -> Any:
     up to 100, the last that was tried. An audit of ``0.10.0rc2`` found it.
 
     A coordinate that the split does not reduce is left to ``from_sympy``,
-    as before. Since work package 7.3 ``kellermap.canonical`` writes every
-    number of a quadratic field as ``a + b sqrt(d)`` where SymPy computes its
-    minimal polynomial, so such a coordinate is in general not in the field.
-    One that is, and whose minimal polynomial SymPy cannot compute, would be
-    written and read back in another form. That is the boundary the module
-    ``kellermap.canonical`` names.
+    as before. ``kellermap.canonical`` writes a number of a quadratic field
+    as ``a + b sqrt(d)``, so such a coordinate is in general not in the
+    field. One that is, and that the normal form does not reduce, would be
+    written and read back in another form. The module ``kellermap.canonical``
+    names those numbers as its boundary.
     """
     if isinstance(descriptor, dict) and "quadratic" in descriptor:
         parts = _quadratic_parts(int(descriptor["quadratic"]), value)
@@ -749,13 +748,19 @@ def _coordinate(domain: Any, descriptor: Descriptor, value: sp.Expr) -> Any:
 def _quadratic_parts(d: int, value: sp.Expr) -> tuple[sp.Expr, sp.Expr] | None:
     """Return the rationals ``a`` and ``b`` with ``value = a + b sqrt(d)``.
 
-    ``radsimp`` clears a root from a denominator. The conjugate changes the
-    sign of the real root ``sqrt(|d|)``, and ``a`` and ``b`` are half the sum
-    and half the difference. ``None`` where either of them is not a rational
-    number after that. Then ``value`` lies outside ``QQ(sqrt(d))``, or it is
-    in a form these steps do not reduce.
+    The conjugate changes the sign of the real root ``sqrt(|d|)``, and ``a``
+    and ``b`` are half the sum and half the difference. ``None`` where either
+    of them is not a rational number. Then ``value`` lies outside
+    ``QQ(sqrt(d))``, or it is in a form these steps do not reduce.
+
+    ``value`` is a coordinate of a ``Collision`` and in the normal form of
+    ``kellermap.canonical``, which clears every square root from a
+    denominator. Until work package 8.2 of milestone 0.10 this function
+    cleared the denominator a second time with ``radsimp``. That changed
+    nothing since work package 7.3, and an audit of ``0.10.0rc3`` found that
+    its probe was missed.
     """
-    expression = sp.expand(sp.radsimp(sp.sympify(value)))
+    expression = sp.expand(sp.sympify(value))
     real = sp.sqrt(abs(d))
     conjugate = expression.subs(real, -real)
     a = sp.expand((expression + conjugate) / 2)

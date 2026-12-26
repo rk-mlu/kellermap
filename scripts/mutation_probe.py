@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 144 probes. That sentence is held against ``PROBES`` by
+The set holds 145 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -954,13 +954,6 @@ PROBES: tuple[Probe, ...] = (
     ),
     Probe(
         "FMT-5",
-        "dumps splits a coordinate without clearing its denominator",
-        "src/kellermap/certificate.py",
-        "    expression = sp.expand(sp.radsimp(sp.sympify(value)))",
-        "    expression = sp.expand(sp.sympify(value))",
-    ),
-    Probe(
-        "FMT-5",
         "loads reads an element of a quadratic field through from_sympy",
         "src/kellermap/certificate.py",
         "large ones. See _coordinate.\n"
@@ -1046,6 +1039,20 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap/canonical.py",
         "    if _plain(expression) and _rooted(sp.fraction(expression)[1]):",
         "    if False:",
+    ),
+    Probe(
+        "FMT-12",
+        "the clearing of a denominator changes signs by a square",
+        "src/kellermap/canonical.py",
+        "_coprime_base(radicands) if not _square(b)]",
+        "_coprime_base(radicands)]",
+    ),
+    Probe(
+        "FMT-12",
+        "the clearing of a denominator takes radicands that share a factor",
+        "src/kellermap/canonical.py",
+        "            g = math.gcd(b, m)",
+        "            g = 1",
     ),
     Probe(
         "FMT-12",

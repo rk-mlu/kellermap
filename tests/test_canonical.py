@@ -14,7 +14,7 @@ import pytest
 import sympy as sp
 
 from kellermap import Collision, PolynomialMap, VerificationError
-from kellermap.canonical import agree, canonical, is_zero
+from kellermap.canonical import _automorphisms, _coprime_base, agree, canonical, is_zero
 
 T = sp.Symbol("T")
 x, y = sp.symbols("x y")
@@ -237,6 +237,22 @@ def test_a_number_of_higher_degree_has_no_one_normal_form() -> None:
 
 ROOT = sp.sqrt(2)
 
+
+def spread(value: sp.Expr, radicands: tuple[int, ...]) -> sp.Expr:
+    """Return ``value`` written as a quotient with a sum of square roots below.
+
+    The numerator is expanded, so ``value`` is not visible in the spelling.
+    An audit of ``0.10.0rc3`` found ``sqrt(2)`` over the five radicands
+    ``2, 3, 5, 6, 10`` kept as written, since ``radsimp`` stops at four terms.
+    """
+    below = sp.Add(*(sp.sqrt(d) for d in radicands))
+    return sp.expand(value * below) / below
+
+
+FIVE = (2, 3, 5, 6, 10)
+SEVEN = (2, 3, 5, 6, 7, 10, 11)
+NINE = (-2, -1, 2, 3, 5, 6, 7, 10, 11)
+
 QUADRATIC_SPELLINGS = [
     (1 / (1 + ROOT), ROOT - 1),
     (3 / (2 - ROOT), 3 + 3 * ROOT / 2),
@@ -249,6 +265,12 @@ QUADRATIC_SPELLINGS = [
     (1 / (T + ROOT), (T - ROOT) / (T**2 - 2)),
     ((T**2 - 2) / (T + ROOT), T - ROOT),
     ((ROOT * T + 2) / (T + ROOT), ROOT),
+    (spread(ROOT, FIVE), ROOT),
+    (spread(3 + 5 * ROOT, SEVEN), 3 + 5 * ROOT),
+    (spread(sp.sqrt(-2), NINE), sp.sqrt(-2)),
+    (spread(sp.Rational(1, 3) + sp.sqrt(-23), NINE), sp.Rational(1, 3) + sp.sqrt(-23)),
+    (spread(T + ROOT, FIVE), T + ROOT),
+    (spread(ROOT, (6, 10, 15)), ROOT),
 ]
 """Pairs of one value: a spelling, and the form ``a + b sqrt(d)``.
 
@@ -275,6 +297,30 @@ def test_the_normal_form_keeps_the_value(spelling: sp.Expr, form: sp.Expr) -> No
 
     assert abs(complex((canonical(spelling) - spelling).subs(value))) < 1e-30
     assert abs(complex((form - spelling).subs(value))) < 1e-30
+
+
+def test_the_base_of_the_radicands_is_coprime() -> None:
+    """``6``, ``10`` and ``15`` share factors, and the sign changes come from
+    ``2``, ``3`` and ``5``. A sign change of ``sqrt(6)`` alone is no
+    automorphism, since ``sqrt(6) * sqrt(10) = 2 * sqrt(15)``."""
+    assert sorted(_coprime_base([6, 10, 15])) == [2, 3, 5]
+    assert sorted(_coprime_base([12, 18])) == [2, 3]
+    assert _coprime_base([]) == []
+
+
+def test_a_square_in_a_radicand_changes_no_sign() -> None:
+    """SymPy keeps ``sqrt(p*q) * sqrt(p)`` as ``sqrt(p**2 * q)`` for large
+    primes, and its value is ``p*sqrt(q)``. The base of the two radicands is
+    ``p**2`` and ``q``. Changing the sign of ``sqrt(p**2 * q)`` by ``p**2``
+    alone is no automorphism, and it would make the image of ``below`` zero.
+    So the only sign change is the one by ``q``, which changes both roots."""
+    p, q = sp.nextprime(10**20), sp.nextprime(10**30)
+    below = sp.sqrt(p * q) * sp.sqrt(p) + p * sp.sqrt(q)
+    (flip,) = _automorphisms(below)
+
+    assert sorted(_coprime_base([q, p * p * q])) == [q, p * p]
+    assert below.xreplace(flip(below)) == -below
+    assert canonical(1 / below) == sp.sqrt(q) / (2 * p * q)
 
 
 @pytest.mark.parametrize(

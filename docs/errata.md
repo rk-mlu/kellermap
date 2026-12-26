@@ -1089,7 +1089,8 @@ cube root as they were written. The readers give a coordinate as
 `sqrt(2) - 1`, and at the cube root of `7 + 5 sqrt(2)` at `1 + sqrt(2)`. The
 two compared unequal, though the text read back to itself. The same held over
 `QQ(sqrt(-23))`, the field of Gao's map, for a point such as
-`1/(1 + sqrt(-23))`. The cube root of `7 + 5 sqrt(2)` minus `sqrt(2)` is `1`.
+`1/(1 + sqrt(-23))`, and for `sqrt(2)` written as a quotient with five square
+roots in the denominator. The cube root of `7 + 5 sqrt(2)` minus `sqrt(2)` is `1`.
 `dumps` wrote it over `QQ(sqrt(2))` and not over `ZZ`, and its text did not
 read back to itself. A cube root of `-1` was refused under FMT-5, though it
 lies in `QQ(sqrt(-3))`. No verdict was wrong: COL-3 and COL-4 decide with
@@ -1097,14 +1098,23 @@ lies in `QQ(sqrt(-3))`. No verdict was wrong: COL-3 and COL-4 decide with
 
 **Found** in work package 7.1 of milestone 0.10, while the finding of the
 audit of `0.10.0rc2` on large coordinates was corrected. The cube roots were
-found by the work package that corrected it.
+found by the work package that corrected it. The quotient with five roots was
+found by the audit of `0.10.0rc3`, after work package 7.3 had said the defect
+was corrected.
 
 **Now:** FMT-12 is unchanged, and the code follows it. The normal form writes
-a number of degree one or two as `a + b sqrt(d)` where SymPy computes its
-minimal polynomial, and it clears a square root from a denominator.
-`docs/contracts.md` says so under `Collision`. `tests/test_canonical.py` and
-`tests/test_certificate.py` hold the cases above, and three probes of
+a number of degree one or two as `a + b sqrt(d)`, and it clears every square
+root from a denominator, without a limit on the number of terms.
+`docs/contracts.md` says so under `Collision`, and the module
+`kellermap.canonical` states the boundary. `tests/test_canonical.py` and
+`tests/test_certificate.py` hold the cases above, and five probes of
 `scripts/mutation_probe.py` remove the steps.
+
+Work package 7.3 wrote this paragraph first, and it said that the form is
+reached wherever SymPy computes the minimal polynomial. That was wrong, since
+a number written with square roots did not go through its minimal polynomial,
+and `radsimp` cleared the denominator only up to four terms. Work package 8.2
+corrected the code and this paragraph. Neither was in a release.
 
 **Worth keeping:** a round trip that compares texts does not test the
 equality of the objects. Both halves of FMT-12 need a test of their own.

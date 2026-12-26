@@ -1896,6 +1896,12 @@ def test_a_short_wrong_image_is_written() -> None:
 SQRT_2 = sp.sqrt(2)
 
 
+def spread(value: sp.Expr, radicands: tuple[int, ...]) -> sp.Expr:
+    """Return ``value`` as a quotient with a sum of square roots below."""
+    below = sp.Add(*(sp.sqrt(d) for d in radicands))
+    return sp.expand(value * below) / below
+
+
 @pytest.mark.parametrize(
     ("point", "domain"),
     [
@@ -1906,6 +1912,7 @@ SQRT_2 = sp.sqrt(2)
         ((1 + sp.sqrt(-23)) / (2 - sp.sqrt(-23)), {"quadratic": "-23"}),
         (sp.cbrt(7 + 5 * SQRT_2) - SQRT_2, "ZZ"),
         (-(sp.Integer(-1) ** sp.Rational(1, 3)), {"quadratic": "-3"}),
+        (spread(SQRT_2, (2, 3, 5, 6, 10)), {"quadratic": "2"}),
         (
             T * sp.cbrt(7 + 5 * SQRT_2) - T * SQRT_2,
             {"order": "lex", "parameters": ["T"], "polynomial": "ZZ"},
@@ -1919,6 +1926,7 @@ SQRT_2 = sp.sqrt(2)
         "quotient over -23",
         "cube root that is one",
         "cube root of -1",
+        "five roots below",
         "cube root times T",
     ],
 )
@@ -1931,7 +1939,11 @@ def test_a_spelling_of_a_point_reads_back_to_the_same_collision(
     Before, the first five read back unequal. The cube root that is one was
     written over ``QQ(sqrt(2))``, and its text did not read back to itself.
     The cube root of -1 and the cube root times ``T`` were refused under
-    FMT-5, though FMT-8 names a domain for each.
+    FMT-5, though FMT-8 names a domain for each. The quotient with five roots
+    below read back unequal until work package 8.2, and an audit of
+    ``0.10.0rc3`` found it. Longer quotients are in ``tests/test_canonical.py``
+    only: with a root left in the denominator, writing one takes minutes,
+    and a probe that leaves it would hold up the sweep.
     """
     made = squared((point, 0), (-point, 0))
 

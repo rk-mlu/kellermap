@@ -419,14 +419,26 @@ apart from `Rational(1, 4)`, as everywhere else in SymPy, and COL-8 keeps the
 `Float` out of a collision.
 
 The normal form writes a number of degree one or two as `a + b sqrt(d)` with
-rational `a` and `b`, wherever SymPy computes its minimal polynomial, and it
-clears a square root from a denominator. The readers of FMT-5 give every
-coordinate in that form, so a collision read back from its file compares equal
-to the collision written, as FMT-12 asks. A number of higher degree keeps its
+rational `a` and `b`, and it clears every square root from a denominator. A
+number written with rationals, `i` and square roots of integers is always
+written so. A number in any other spelling is written so wherever SymPy
+computes its minimal polynomial. The readers of FMT-5 give every coordinate in
+that form, so a collision read back from its file compares equal to the
+collision written, as FMT-12 asks. A number of higher degree keeps its
 spelling, and a file cannot hold one. *Added in work package 7.3 of milestone
 0.10.* Before, the normal form kept `1/(1 + sqrt(2))` and the cube root of
 `7 + 5 sqrt(2)` as they were written, and both read back as another collision.
 The code was changed and FMT-12 was not. `docs/errata.md` records the defect.
+
+*Amended in work package 8.2 of milestone 0.10.* Work package 7.3 wrote that
+the form is reached "wherever SymPy computes its minimal polynomial". That was
+wrong. A number written with square roots did not go through its minimal
+polynomial, and the denominator was cleared by `radsimp` of SymPy, which stops
+at four terms. An audit of `0.10.0rc3` found `sqrt(2)` written as a quotient
+with five square roots in the denominator, whose minimal polynomial SymPy
+computes, and the collision read back unequal. The denominator is now cleared
+without a limit on its terms. The module `kellermap.canonical` states the
+boundary that remains.
 
 Everything else in the package is compared inside a `PolyRing`, where the
 domain canonicalizes on the way in and the question does not arise. `Collision`

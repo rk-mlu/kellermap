@@ -1082,13 +1082,61 @@ written as a `Float`, so the search of the components found each map. Only a
 map whose components are all zero shows no `Float`. A test of the zero map
 over `RR` was added, and then all four were caught.
 
+WP 8.2 is done. `kellermap.canonical` clears a square root from a
+denominator itself and no longer calls `radsimp`, which stops at four terms.
+Numerator and denominator are multiplied by the images of the denominator
+under the automorphisms that change the signs of its square roots, one for
+each generator. The generators come from a base of pairwise coprime radicands
+found with `gcd`, since SymPy leaves a large radicand unfactored. `I` is left
+to `cancel`, as before. A number written with rationals, `i` and square roots
+of integers now reaches `a + b sqrt(d)` without its minimal polynomial. The
+audit's patch searched for `a` and `b` instead and kept `radsimp` for the
+first four terms. The minimal polynomial was measured as a fallback first: it
+took seconds on the case of the audit and did not finish in four minutes with
+`sqrt(-2)` in the numerator.
+
+WP 7.3 wrote under `Collision` in `docs/contracts.md`, and in
+`docs/errata.md`, that the form is reached wherever SymPy computes the minimal
+polynomial. That was wrong for a number written with square roots, which is
+finding B. Both places are corrected, and the paragraph under `Collision` says
+so as an amendment. The docstrings of `kellermap.canonical` and of
+`_coordinate` in `kellermap.certificate` said the same and are corrected too.
+
+Finding C goes with it. `_quadratic_parts` in `kellermap.certificate` called
+`radsimp` a second time. Its input is in the normal form, so the call changed
+nothing, and its probe was missed. The call and the probe are removed.
+
+The tests add six spellings to `tests/test_canonical.py`, with three, five,
+seven and nine square roots below, `i` among them, and a parameter. The case
+of the audit is written and read back in `tests/test_certificate.py`. On the
+old code five of the spellings and the round trip failed, and their value
+checks, which are the controls, passed. The sixth, `sqrt(2)` over `sqrt(6)`,
+`sqrt(10)` and `sqrt(15)`, passed on the old code as well. It is there for the
+coprime base, since its radicands share factors. Longer quotients are not written in a test:
+with a root left in the denominator, writing the one with seven roots and `i`
+took more than four minutes, and a probe that leaves it would hold up the
+sweep. Two probes of `scripts/mutation_probe.py` remove the coprime base and
+the exclusion of a square from it. A test of the result of `canonical` did not
+catch them, since a wrong sign change only multiplies by a further factor, and
+only a factor of value zero would change the result. No such case was found.
+Tests of the two helpers catch them. The five probes on `kellermap.canonical`
+were run alone in a copy of the tree against `tests/test_canonical.py`,
+`tests/test_certificate.py` and `tests/test_collision.py`, and all five were
+caught.
+
+One boundary is named rather than closed. SymPy takes a large square factor
+out of a radicand only where the rest is a perfect power, so `sqrt(p**2 * q)`
+can stay as it is, and it is not written `p sqrt(q)`. `dumps` refuses such a
+coordinate under FMT-5, so no file holds one.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
 WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
 The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
-The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and WP 8.1 is done.
+The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and WP 8.1 and WP 8.2
+are done.
 
 What a reviewer of `0.10.0rc3` should read first. The section "The audit of
 the second candidate", with its table of findings, and the paragraphs of WP 7.1
