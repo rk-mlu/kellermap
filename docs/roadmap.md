@@ -1023,12 +1023,72 @@ changes a figure, and none was a defect of a released statement, so
    named DOM-1 as the reason for characteristic zero. It names CHC-8, which
    says since milestone 0.6 that DOM-1 does not fix it.
 
+### The audit of the third candidate
+
+`0.10.0rc3` was tagged after WP 7.4. Its audit found the defects of the
+second candidate corrected. It recomputed the nine rows of the rank table,
+both hulls and the three certificate files, and found no defect in them. It
+found two defects in the Python interface and two smaller points, and it
+recommended a fourth candidate.
+
+| finding | defect | since |
+| ---: | --- | --- |
+| A | `Collision.at`, `Collision.verify` and `Certificate.verify` accepted a collision of an injective map whose points or coefficients were `Float`s | `0.9.0` |
+| B | a number of a quadratic field written as a quotient with five square roots in the denominator kept its spelling, and the collision read back unequal | `0.9.0` |
+| C | a probe of `scripts/mutation_probe.py` on the second clearing of a denominator in `dumps` was missed | `0.10.0rc3` |
+| D | the Artin–Schreier example, the description of the normal form in `docs/architecture.md`, and the count of amendments in `docs/contracts.md` | -- |
+
+Findings A and B are in the released `0.9.0`, so `docs/errata.md` records
+them. The checker refused every file written from the collisions of finding A.
+Finding B gave no wrong verdict. The audit came with a patch for A to C, which
+the packages below take as a draft.
+
+### The packages of the fourth candidate
+
+**WP 8.1** corrects finding A, under a new obligation COL-8. **WP 8.2**
+corrects finding B and finding C, which depends on it. **WP 8.3** takes the
+smaller points of finding D.
+
+The maintainer decided two questions. COL-8 is a new obligation and not an
+amendment of COL-7, since COL-7 is about the characteristic. And the second
+clearing of a denominator is removed in WP 8.2 and not tested by itself,
+since after the correction of B no coordinate reaches it with a square root in
+its denominator.
+
+WP 8.1 is done. COL-8 was written first. The constructor of `Collision`
+refuses a coordinate that holds a `Float`, as an invariant like COL-4. And
+`verify()` refuses a map over an inexact domain or with a `Float` in a
+component, after COL-7 and before COL-1. The components are searched because
+SymPy puts `x + 1.5 sqrt(2)` in `EX`, which counts as exact. The audit's
+patch extended COL-7 and did not search the components. The checker needs no
+new check, since a file cannot hold a `Float`. `docs/errata.md` records the
+defect, which `0.9.0` shipped.
+
+The tests take the three cases of the audit, `x + 10^20` at `0.25` and `0.5`,
+`x + 1` at `1e-30` and `2e-30`, and two `Float`s that round `0.1` over `QQ`.
+All three were accepted on the old code and are refused under COL-8 now. Their
+controls are the same points written exactly, which are refused under COL-3
+and COL-4. A map over `RR` and a map in `EX` with a `Float` are refused under
+COL-8, and the exact maps are their controls. On the old code the eleven new
+cases of `tests/test_collision.py` and the case of `Certificate.verify` failed,
+and the five controls passed. The first draft took the ring of the map twice
+and raised a count of `scripts/benchmark_counts.json`, as the audit had seen
+with its own draft. `verify()` now takes the ring once, and the counts are
+unchanged. Four probes of `scripts/mutation_probe.py` remove the checks. Each
+was run alone in a copy of the tree against `tests/test_collision.py`,
+`tests/test_errors.py` and `tests/test_certificate.py`. The probe that drops
+the check of the domain was missed at first: over `RR` every coefficient is
+written as a `Float`, so the search of the components found each map. Only a
+map whose components are all zero shows no `Float`. A test of the zero map
+over `RR` was added, and then all four were caught.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
 WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
 The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
+The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and WP 8.1 is done.
 
 What a reviewer of `0.10.0rc3` should read first. The section "The audit of
 the second candidate", with its table of findings, and the paragraphs of WP 7.1

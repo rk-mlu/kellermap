@@ -1228,6 +1228,22 @@ def test_a_collision_that_fails_names_its_place() -> None:
     )
 
 
+def test_a_map_with_a_float_is_refused_in_memory() -> None:
+    """COL-8 at the collision. The checker refused the file of this map, and
+    until ``0.10.0rc3`` ``Certificate.verify`` accepted it: both points of
+    ``x + 10^20`` round to the image ``10^20``."""
+    rounded = PolynomialMap((x,), (x + sp.Float(10**20),))
+    claimed = Collision(((0,), (1,)), (10**20,))
+
+    with pytest.raises(VerificationError) as failure:
+        Certificate(rounded, ((0, claimed),)).verify()
+
+    assert (failure.value.obligation, failure.value.location) == (
+        "COL-8",
+        "collision 0",
+    )
+
+
 def test_a_step_that_fails_names_its_step() -> None:
     def changed(document: Any) -> None:
         document["maps"][2]["components"][1].append([[0, 0, 0], "7"])

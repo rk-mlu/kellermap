@@ -719,6 +719,30 @@ enforces:
 
 ```
 
+A collision is a claim of exact equality, so its coordinates are exact, COL-8.
+The map `x + 10^20` is injective, and evaluated in floating point it sends
+`0.25` and `0.5` to the same number. The constructor refuses a `Float`:
+
+```python
+>>> shift = PolynomialMap((x,), (x + 10**20,))
+>>> Collision.at(shift, ((0.25,), (0.5,)))
+Traceback (most recent call last):
+    ...
+kellermap.errors.InvariantError: [COL-8] Coordinate 0.250000000000000 holds a floating-point number. A collision is a claim of exact equality; write the coordinate exactly, for instance as a Rational.
+
+```
+
+Written exactly, the two points are refused for what they are:
+
+```python
+>>> try:
+...     Collision.at(shift, ((sp.Rational(1, 4),), (sp.Rational(1, 2),)))
+... except VerificationError as failure:
+...     failure.obligation
+'COL-3'
+
+```
+
 A collision holds no map, because a reduction carries it from one map to the
 next. Two operations move it. Appending coordinates is what a stabilizing step
 needs:

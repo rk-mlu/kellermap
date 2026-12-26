@@ -12,7 +12,7 @@ type is exercised once on the object it exists for.
 import pytest
 import sympy as sp
 
-from kellermap import Collision, PolynomialMap, VerificationError
+from kellermap import Collision, InvariantError, PolynomialMap, VerificationError
 
 x, y = sp.symbols("x y")
 
@@ -186,6 +186,147 @@ def test_located_at_attaches_a_step_index() -> None:
     assert located.step == 4
     assert "in step 4" in str(located)
     assert original.step is None
+
+
+# --------------------------------------------------------------------------
+# COL-8
+# --------------------------------------------------------------------------
+
+# The map x + 10^20 over ZZ is injective, with the inverse x - 10^20. An audit
+# of 0.10.0rc3 found that Collision.at accepted it at 0.25 and 0.5, because
+# both images round to 10^20.
+SHIFT = PolynomialMap((x,), (x + 10**20,))
+
+ROUNDED_PAIRS = [
+    pytest.param(SHIFT, (0.25,), (0.5,), id="large shift"),
+    pytest.param(
+        PolynomialMap((x,), (x + 1,)),
+        (sp.Float("1e-30"),),
+        (sp.Float("2e-30"),),
+        id="small points",
+    ),
+    pytest.param(
+        PolynomialMap((x,), (x + sp.Rational(1, 2),)),
+        (sp.Float("0.1", 15),),
+        (sp.Float("0.1", 40),),
+        id="one point twice over QQ",
+    ),
+]
+
+
+@pytest.mark.parametrize(("F", "first", "second"), ROUNDED_PAIRS)
+def test_COL8_at_refuses_a_floating_point_coordinate(  # noqa: N802
+    F: PolynomialMap, first: tuple[object, ...], second: tuple[object, ...]
+) -> None:
+    """Each pair was accepted until ``0.10.0rc3``, and none is a collision."""
+    with pytest.raises(InvariantError) as refusal:
+        Collision.at(F, (first, second))
+
+    assert refusal.value.obligation == "COL-8"
+
+
+@pytest.mark.parametrize(("F", "first", "second"), ROUNDED_PAIRS)
+def test_COL8_the_exact_points_are_no_collision(  # noqa: N802
+    F: PolynomialMap, first: tuple[object, ...], second: tuple[object, ...]
+) -> None:
+    """The control: written exactly, every pair is refused for what it is.
+
+    Two distinct points are refused under COL-3, since the map separates them.
+    The third pair is one point, and the constructor refuses it under COL-4.
+    """
+    exact = [tuple(sp.nsimplify(c, rational=True) for c in p) for p in (first, second)]
+
+    with pytest.raises((InvariantError, VerificationError)) as refusal:
+        Collision.at(F, exact)
+
+    assert refusal.value.obligation in ("COL-3", "COL-4")
+
+
+@pytest.mark.parametrize(
+    ("points", "image"),
+    [
+        pytest.param(((sp.Float(1), 0), (-1, 0)), (1, 0), id="in a point"),
+        pytest.param(POINTS, (sp.Float(1), 0), id="in the image"),
+        pytest.param(((sp.sqrt(sp.Float(2)), 0), (-1, 0)), IMAGE, id="in a root"),
+        pytest.param(((1 + sp.Float(0.5) * sp.I, 0), (-1, 0)), IMAGE, id="complex"),
+    ],
+)
+def test_COL8_the_constructor_refuses_a_float_anywhere(  # noqa: N802
+    points: tuple[tuple[object, ...], ...], image: tuple[object, ...]
+) -> None:
+    with pytest.raises(InvariantError, match=r"\[COL-8\]"):
+        Collision(points, image)
+
+
+@pytest.mark.parametrize(
+    ("F", "collision"),
+    [
+        pytest.param(
+            PolynomialMap((x,), (x + sp.Float(10**20),)),
+            Collision(((0,), (1,)), (10**20,)),
+            id="over RR",
+        ),
+        pytest.param(
+            PolynomialMap((x, y), (x**2 + sp.Float(1.5) * sp.sqrt(2), y)),
+            Collision(POINTS, (1 + sp.Rational(3, 2) * sp.sqrt(2), 0)),
+            id="a float in EX",
+        ),
+    ],
+)
+def test_COL8_verify_refuses_a_map_with_a_float(  # noqa: N802
+    F: PolynomialMap, collision: Collision
+) -> None:
+    """The first was accepted until ``0.10.0rc3``, though it is no collision.
+
+    The second is a collision of the exact map. SymPy puts that map in
+    ``EX``, which counts as exact, so the domain alone would not find the
+    ``Float``.
+    """
+    with pytest.raises(VerificationError) as failure:
+        collision.verify(F)
+
+    assert failure.value.obligation == "COL-8"
+
+
+def test_COL8_reads_the_domain_where_no_component_shows_a_float() -> None:  # noqa: N802
+    """Over ``RR`` every coefficient is written as a ``Float``, except in a
+    component that is zero. So the zero map over ``RR`` is the case in which
+    only the domain shows that the map is evaluated by rounding."""
+    real, u, v = sp.ring("u v", sp.RR)
+    zero = PolynomialMap.from_ring(real, (real.zero, real.zero))
+
+    assert not any(component.has(sp.Float) for component in zero.components)
+    with pytest.raises(VerificationError, match=r"\[COL-8\]"):
+        Collision(((0, 0), (1, 0)), (0, 0)).verify(zero)
+
+
+def test_COL8_the_same_maps_written_exactly() -> None:  # noqa: N802
+    """The control: the exact maps are judged on their images."""
+    with pytest.raises(VerificationError, match=r"\[COL-3\]"):
+        Collision(((0,), (1,)), (10**20,)).verify(SHIFT)
+
+    exact = PolynomialMap((x, y), (x**2 + sp.Rational(3, 2) * sp.sqrt(2), y))
+    assert (
+        Collision(POINTS, (1 + sp.Rational(3, 2) * sp.sqrt(2), 0)).verify(exact) is None
+    )
+
+
+def test_COL8_comes_after_COL7() -> None:  # noqa: N802
+    """A map outside characteristic zero is answered as such first."""
+    binary, u = sp.ring("u", sp.GF(2))
+    F = PolynomialMap.from_ring(binary, (u + u**2,))
+
+    with pytest.raises(VerificationError, match=r"\[COL-7\]"):
+        Collision(((0,), (1,)), (0,)).verify(F)
+
+
+def test_COL8_comes_before_COL1(collision: Collision) -> None:  # noqa: N802
+    """A map with a float is refused before its dimension is compared."""
+    z = sp.Symbol("z")
+    rounded = PolynomialMap((x, y, z), (sp.Float(1) * x**2, y, z))
+
+    with pytest.raises(VerificationError, match=r"\[COL-8\]"):
+        collision.verify(rounded)
 
 
 # --------------------------------------------------------------------------

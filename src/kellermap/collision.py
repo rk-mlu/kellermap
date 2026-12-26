@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Any
 
 import sympy as sp
 
@@ -131,6 +132,8 @@ class Collision:
         Obligations, in the numbering of ``docs/contracts.md``:
 
         - ``COL-7`` the coefficient domain of ``F`` has characteristic zero,
+        - ``COL-8`` the domain of ``F`` is exact and no component of ``F``
+          holds a ``Float``,
         - ``COL-1`` the dimensions agree,
         - ``COL-2`` no coordinate involves a variable of ``F``,
         - ``COL-3`` ``F`` sends every point to the recorded image.
@@ -143,7 +146,10 @@ class Collision:
         answered as such rather than by a dimension or an image that happens
         to differ as well.
         """
-        _characteristic_zero(F)
+        # One clone of the ring for both checks: F.ring copies it each time.
+        domain = F.ring.domain
+        _characteristic_zero(domain)
+        _exact(F, domain)
 
         if self.dimension != F.dimension:
             raise VerificationError(
@@ -243,8 +249,8 @@ class Collision:
         two consistent: equal objects must hash equal, and
         ``(T**2 - 1)/(T - 1)`` and ``T + 1`` do not.
 
-        Normal form is not conversion. ``Rational(1, 4)`` and ``Float(0.25)``
-        remain different objects here, as they are everywhere else in SymPy.
+        A ``Float`` does not reach this comparison. COL-8 refuses it at
+        construction.
         """
         if not isinstance(other, Collision):
             return NotImplemented
@@ -261,8 +267,8 @@ class Collision:
         return f"Collision(points={self._points}, image={self._image})"
 
 
-def _characteristic_zero(F: PolynomialMap) -> None:  # noqa: N803
-    """Check COL-7: the map's coefficient domain has characteristic zero.
+def _characteristic_zero(domain: Any) -> None:
+    """Check COL-7: the coefficient domain of the map has characteristic zero.
 
     The reason is this type's own semantics and not the state of any
     conjecture. COL-5 keeps the map out of a ``Collision``, so the points are
@@ -300,7 +306,6 @@ def _characteristic_zero(F: PolynomialMap) -> None:  # noqa: N803
     a reduction chain over a domain of positive characteristic carries no
     collision, at any step type.
     """
-    domain = F.ring.domain
     characteristic = domain.characteristic()
 
     if characteristic != 0:
@@ -314,6 +319,26 @@ def _characteristic_zero(F: PolynomialMap) -> None:  # noqa: N803
         )
 
 
+def _exact(F: PolynomialMap, domain: Any) -> None:  # noqa: N803
+    """Check the half of COL-8 that concerns the map.
+
+    COL-3 compares the value of ``F`` at a point with the image. Over an
+    inexact domain that value is rounded, and a rounded value proves nothing
+    about the exact one. The components are searched as well, because SymPy
+    puts ``x + 1.5*sqrt(2)`` in ``EX``, which counts as exact.
+    """
+    if not domain.is_Exact or any(
+        component.has(sp.Float) for component in F.components
+    ):
+        raise VerificationError(
+            "COL-8",
+            f"The map has the coefficient domain {domain} and the components "
+            f"{shown(F.components)}. A collision is a claim of exact equality, "
+            "and a map with a floating-point coefficient is evaluated by "
+            "rounding, so it cannot decide one.",
+        )
+
+
 def _coerce_point(point: Iterable[sp.Expr]) -> Point:
     """Sympify a point and put every coordinate into normal form.
 
@@ -321,6 +346,10 @@ def _coerce_point(point: Iterable[sp.Expr]) -> Point:
     the class one representation to store, which is what lets ``__eq__`` and
     ``__hash__`` agree; comparing canonically while storing whatever arrived
     would leave equal collisions hashing differently.
+
+    A coordinate that holds a ``Float`` is refused under COL-8 before it is
+    normalized. The image of a point is computed from it, and a rounded image
+    does not show that two points collide.
     """
     if isinstance(point, sp.Basic) or isinstance(point, str):
         raise TypeError(
@@ -338,6 +367,14 @@ def _coerce_point(point: Iterable[sp.Expr]) -> Point:
 
         if not isinstance(value, sp.Expr):
             raise TypeError(f"Coordinate {coordinate!r} is not a SymPy expression.")
+
+        if value.has(sp.Float):
+            raise InvariantError(
+                "COL-8",
+                f"Coordinate {shown(value)} holds a floating-point number. A "
+                "collision is a claim of exact equality; write the coordinate "
+                "exactly, for instance as a Rational.",
+            )
 
         coordinates.append(canonical(value))
 

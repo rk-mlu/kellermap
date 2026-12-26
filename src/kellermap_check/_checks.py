@@ -679,8 +679,8 @@ STEPS: dict[str, Callable[[Context, Step, Map, Map], None]] = {
 def collision(context: Context, entry: Collision, polynomial_map: Map) -> None:
     """COL-1, COL-4, COL-3, in that order.
 
-    COL-2 is FMT-7 and COL-7 follows from FMT-5, so both were refused while the
-    file was read.
+    COL-2 is FMT-7, COL-7 follows from FMT-5 and COL-8 from FMT-6, so all
+    three were refused while the file was read.
     """
     n = len(polynomial_map.names)
     lengths = all(len(point) == n for point in entry.points) and len(entry.image) == n

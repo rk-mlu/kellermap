@@ -56,8 +56,9 @@ number maintained in one place and checked in none does. What it says now holds
 whenever it is read, and the milestone paragraphs below carry the history.
 `docs/errata.md` records the stale one.
 
-**Milestone `0.10`, open.** The milestone adds no obligation, so this page
-carries no `[0.10]` marker. It amends eight places, and each amendment says so
+**Milestone `0.10`, open.** The milestone adds one obligation, COL-8, in
+work package 8.1. It carries the `[0.10]` marker and is implemented. Until
+`0.10.0rc3` the milestone added none. It amends eight places, and each amendment says so
 where it stands: CHK-8 no longer counts its chains, "Files and the licence
 rule" allows a certificate file in the tree under a condition, since work
 package 6.2 the search for files and views reaches the built archives, since
@@ -378,12 +379,44 @@ leaving COL-4 to that normal form would have let two spellings of one point
 over `GF(2)` — `0` and `2` — pass as a collision of distinct points. COL-7
 removes the case rather than giving the type a second equality.
 
+**COL-8 — Exact values. [0.10]** No coordinate of a point and no coordinate of
+the image contains a `Float`. This is a constructor invariant, like COL-4, and
+the constructor raises `InvariantError`. In `verify()` the domain of `F` is
+exact, `F.ring.domain.is_Exact`, and no component of `F` contains a `Float`.
+That is checked after COL-7 and before COL-1.
+
+The reason is COL-3. COL-3 asks that `F` sends every point to the image, and
+a rounded evaluation does not decide that. The map `x + 10^20` sends `0.25` and
+`0.5` to two numbers that differ by `1/4`. Evaluated in floating point, both
+images are `10^20`, and the two points passed as a collision of a map that is
+injective. The same holds for `x + 1` at `1e-30` and `2e-30`, without a large
+coefficient. Over `QQ`, two `Float`s of different precision that both round
+`0.1` were two points under COL-4 and one point in the file. A tolerance in the
+comparison would not help, because no tolerance turns a rounded evaluation into
+a proof.
+
+A domain that is exact can still hold a `Float`. SymPy puts `x + 1.5 sqrt(2)`
+in the domain `EX`, and `EX.is_Exact` is true. Therefore `verify()` checks the
+components as well as the domain.
+
+The obligation can fail on supplied data. It restricts the input that the
+Python interface accepted before. A file cannot hold a `Float`, because FMT-6
+writes every number exactly. So the checker and the readers of FMT-5 never met
+the defect, and they need no new check. `PolynomialMap` still evaluates at a
+`Float`; only a `Collision` refuses one.
+
+*Added in work package 8.1 of milestone 0.10.* Until `0.10.0rc3`,
+`Collision.at`, `Collision.verify` and `Certificate.verify` accepted the
+collision of `x + 10^20` above, and only the checker refused the file written
+from it. An audit of `0.10.0rc3` found it. `docs/errata.md` records the defect.
+
 Coordinates are put into normal form as they enter, so `__eq__` decides
 soundly by `==` and agrees with `__hash__`. That order matters: canonicalizing
 at construction is what makes the two consistent, whereas comparing
 canonically while storing whatever arrived would leave equal collisions hashing
-differently. Normal form is not conversion — `Rational(1, 4)` and `Float(0.25)`
-remain different, as everywhere else in SymPy.
+differently. Normal form is not conversion. `canonical` keeps `Float(0.25)`
+apart from `Rational(1, 4)`, as everywhere else in SymPy, and COL-8 keeps the
+`Float` out of a collision.
 
 The normal form writes a number of degree one or two as `a + b sqrt(d)` with
 rational `a` and `b`, wherever SymPy computes its minimal polynomial, and it
@@ -3182,10 +3215,10 @@ fail on supplied data, and the constructor invariants a file can break.
 | `DescentStep` | DSC-1, DSC-2, DSC-3, DSC-4 |
 | the witness | VAN-1, VAN-2, the range of the depth in VAN-3 |
 
-Four obligations hold by the format and are checked as part of it. COL-2 is
-FMT-7, and COL-7 follows from FMT-5. BCW-3 and TRA-2 follow from FMT-6 and the
-rule that every polynomial and every coefficient of a step lies in the ring of
-its source: a polynomial with one exponent per generator of the source cannot
+Five obligations hold by the format and are checked as part of it. COL-2 is
+FMT-7, COL-7 follows from FMT-5, and COL-8 follows from FMT-6. BCW-3 and
+TRA-2 follow from FMT-6 and the rule that every polynomial and every
+coefficient of a step lies in the ring of its source: a polynomial with one exponent per generator of the source cannot
 mention a fresh variable, and an element of the domain mentions no generator.
 SYM-2 is SYM-1 read as a statement about a potential and needs no second
 computation. The clauses of LIN-6 that are checked are the `MA^0` clause, the

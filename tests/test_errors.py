@@ -125,6 +125,7 @@ CASES: list[tuple[str, str, Callable[[], object]]] = [
     ("lengths", "COL-1", lambda: Collision(((0, 0), (1,)), (0, 0))),
     ("no coordinate", "COL-1", lambda: Collision(((), ()), ())),
     ("equal points", "COL-4", lambda: Collision(((1, 0), (1, 0)), (0, 0))),
+    ("a float", "COL-8", lambda: Collision(((sp.Float(1), 0), (1, 0)), (0, 0))),
     # LinearStep and TranslationStep.
     (
         "linear dimension",

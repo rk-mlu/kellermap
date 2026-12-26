@@ -1109,6 +1109,33 @@ minimal polynomial, and it clears a square root from a denominator.
 **Worth keeping:** a round trip that compares texts does not test the
 equality of the objects. Both halves of FMT-12 need a test of their own.
 
+## A rounded evaluation was accepted as a collision
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** under COL-3, that
+`verify()` checks by evaluation that `F` sends every point to the image. Under
+FMT-11, that `Certificate.verify()` checks every collision of a certificate.
+
+**True:** a point or a map could hold a `Float`, and then the evaluation was
+rounded. `Collision.at` built a collision of the injective map `x + 10^20` at
+`0.25` and `0.5`, with the image `10^20`, and `Collision.verify` and
+`Certificate.verify` accepted it. The same held for `x + 1` at `1e-30` and
+`2e-30`, and for a map with a `Float` coefficient at exact points. Over `QQ`,
+two `Float`s that both round `0.1` were accepted as two points. The checker
+refused every file written from these collisions, under COL-3 or COL-4, since
+a file holds exact numbers only. So the false verdict was in the Python
+interface and not in a file.
+
+**Found** by the audit of `0.10.0rc3`. `0.9.0` has it as well.
+
+**Now:** COL-8 says that a collision holds no `Float` and that `verify()`
+refuses a map over an inexact domain or with a `Float` in a component.
+`tests/test_collision.py`, `tests/test_errors.py` and
+`tests/test_certificate.py` hold the cases, and four probes of
+`scripts/mutation_probe.py` remove the checks.
+
+**Worth keeping:** a check of exact equality must not run on rounded values.
+Say which numbers an obligation accepts, not only how it compares them.
+
 ## The report of the checker confirmed claims whose checks were left out
 
 **Said, by `kellermap_check` as released with `0.9.0`, and by `kellermap

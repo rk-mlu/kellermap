@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 140 probes. That sentence is held against ``PROBES`` by
+The set holds 144 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -604,6 +604,34 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap/collision.py",
         "    if characteristic != 0:",
         "    if False:",
+    ),
+    Probe(
+        "COL-8",
+        "a coordinate may hold a floating-point number",
+        "src/kellermap/collision.py",
+        "        if value.has(sp.Float):",
+        "        if False:",
+    ),
+    Probe(
+        "COL-8",
+        "verify does not look at the map for floating-point numbers",
+        "src/kellermap/collision.py",
+        "        _exact(F, domain)\n",
+        "",
+    ),
+    Probe(
+        "COL-8",
+        "verify accepts a map over an inexact domain",
+        "src/kellermap/collision.py",
+        "    if not domain.is_Exact or any(",
+        "    if False or any(",
+    ),
+    Probe(
+        "COL-8",
+        "verify reads only the domain and not the components",
+        "src/kellermap/collision.py",
+        "        component.has(sp.Float) for component in F.components",
+        "        False for component in F.components",
     ),
     Probe(
         "BCW-12",
