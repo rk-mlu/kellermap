@@ -291,8 +291,8 @@ def _polarize(
         d! T(w_1, ..., w_d) = sum over non-empty S of
                               (-1)^(d - |S|) h( sum of w_j for j in S )
 
-    Division by ``d!`` needs characteristic zero, which DOM-1 fixes for this
-    library.
+    Division by ``d!`` needs characteristic zero. CHC-8 makes that a
+    precondition, and ``collision_hull`` checks it.
     """
     degree = len(vectors)
     dimension = len(vectors[0])

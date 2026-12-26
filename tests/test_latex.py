@@ -341,11 +341,13 @@ def test_names_that_sympy_confuses_are_shown_apart() -> None:
 
 
 def test_a_generator_named_i_is_not_the_imaginary_unit() -> None:
+    """The formula itself is checked. The name of the domain shows the unit
+    upright too, so a test that looked for it anywhere passed on that name
+    alone. The audit of ``0.10.0rc2`` pointed this out."""
     i = sp.Symbol("i")
     view = to_latex(over_field_gaussian(i))
 
-    assert "\\mathrm{i}" in view
-    assert re.search(r"\$F_\{0\} = i\b", view)
+    assert r"$F_{0} = i + \mathrm{i} y^{2}$" in view
 
 
 def over_field_gaussian(i: sp.Symbol) -> str:

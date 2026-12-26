@@ -3200,8 +3200,9 @@ whose diagonal entry of the Jacobian is one. While the dependencies among them
 have a cycle, it drops from each cyclic component the coordinate with the most
 edges inside it. What is left is `I` plus a nilpotent matrix, and the
 determinant of the complement is taken over the polynomial ring. Work package 4
-measured whether the checker can afford the four on the chains of this
-project. It can, on all eight, and `docs/milestones.md` gives the measurement. A
+measured whether the checker can afford the four on the eight chains of
+milestone 0.9. It can, on all of them, and `docs/milestones.md` gives the
+measurement. A
 determinant of the whole Jacobian, without the complement, could not be taken
 on Thompson's map in the time the measurement allowed.
 
@@ -3210,8 +3211,8 @@ wording said that a determinant the checker cannot afford would be amended away
 and named as not checked. The audit pointed out that a checker which still
 reported such a file as accepted would report a confirmation it did not make.
 CHK-6 now has a verdict for a check that was not made, and CHK-8 requires the
-full verdict on the eight chains. A determinant the checker cannot afford on
-one of them is therefore a failure of work package 4. It goes to the
+full verdict on every chain, eight in milestone 0.9. A determinant the checker
+cannot afford on one of them is therefore a failure of work package 4. It goes to the
 maintainer, and it is not resolved by an amendment that lets the gate pass.
 
 **CHK-5 — What it leaves to the library.** The self-checks: BCW-5,

@@ -406,8 +406,9 @@ to 5 do not use that `F` is Keller. Step 6 does.
    matrix has at least as many non-zero rows as its rank.
 3. *Exactly `r` can be reached.* Let `P` be the invertible matrix that brings
    `C` to its reduced row echelon form, so that the last `n - r` rows of `P C`
-   are zero. Then `F' = P F(P^-1 X)` lies in `MA^1`, is a Keller map with determinant 1, carries a cubic term in `r`
-   components, and maps the points `P p` of a collision of `F` to one image.
+   are zero. Then `F' = P F(P^-1 X)` lies in `MA^1`, carries a cubic term in
+   `r` components, and maps the points `P p` of a collision of `F` to one
+   image.
    Write `F' = X + Q' + K'` with homogeneous parts as for `F`. Steps 4 to 6
    use these parts and write `Q_i` and `K_i` for the components of `Q'` and
    `K'`.
@@ -425,8 +426,9 @@ to 5 do not use that `F` is Keller. Step 6 does.
    `i_k` and `K_r` collects the `r` cubic components. The Schur complement of
    the identity block gives
    `det(I + s J(Q') + s^2 E J(K_r)) = det(I + s J(Q') + s^2 J(K'))`. `J(Q')`
-   is linear and `J(K')` quadratic in `x`, so this is `det J(F')(s X)`. It is
-   1 because `F'` is a Keller map with determinant 1.
+   is linear and `J(K')` quadratic in `x`, so this is `det J(F')(s X)`.
+   Since `J(F')(X) = P J(F)(P^-1 X) P^-1`, `F'` is a Keller map with the
+   determinant of `F`, which is 1. So `det J(G)` is 1.
 
 So every Keller map of degree three in `MA^1` with a collision gives a cubic
 homogeneous map `X + H` with a collision in `n + r + 1` variables. By 1 and 2,
@@ -600,12 +602,18 @@ text was wrong.
 ### The two compressions are linearly conjugate
 
 The audit also proved the observation WP 5 left open. Let `F` be a Keller map
-of degree three in `MA^1` over a field of characteristic zero, with a
-collision of at least two points. Let `L` be the map in `2n + 1` variables
+of degree three in `MA^1` over a field `k` of characteristic zero, with a
+collision of at least two points in `k^n`. Let `L` be the map in `2n + 1` variables
 that `UnipotentStep` and `HomogenizationStep` give from `F`, and `G` the map
 of WP 5 in `n + r + 1` variables, each with its transported points. Then
 `CompressionStep` gives linearly conjugate maps from `L` and from `G`. In
 particular both end in the same dimension, and it is at most `n + r + 1`.
+
+The points have to lie in `k^n`. `Collision` admits points over an extension
+of `k`, but `collision_hull` computes over the coefficient domain of the map
+and refuses a point outside it. For a collision over an extension, both maps
+are first taken over one field that holds the points, and the statement holds
+there.
 
 In the coordinates of the note the second map is van Rijn's rank-compressed
 homogenization. This project has not found the comparison of the two hulls in
@@ -992,13 +1000,35 @@ polynomial SymPy cannot compute keeps its spelling. `dumps` would still write
 it through `from_sympy`, and it would be read back in another form. No such
 number was found.
 
+WP 7.4 is done. It takes the four smaller points of finding C. None of them
+changes a figure, and none was a defect of a released statement, so
+`docs/errata.md` has no entry.
+
+1. The statement that the two compressions are linearly conjugate now asks
+   for a collision in `k^n`, and says what to do for one over an extension.
+2. The introduction of WP 5 says that steps 1 to 5 do not use that `F` is
+   Keller. Until WP 7.4 step 3 said that `F'` is a Keller map with
+   determinant 1, which uses it. That sentence moved to step 6, the one step
+   that needs it, with the reason it holds.
+3. The test of `tests/test_latex.py` for a generator named `i` looked for the
+   upright unit anywhere in the view. The name of the domain has it as well,
+   so the test passed on that name alone. It now checks the formula
+   `F_{0} = i + \mathrm{i} y^{2}`, as the audit proposed. On a view that
+   writes the unit in the formula as `i`, the old test passes and the new one
+   fails.
+4. `docs/contracts.md` said under CHK-4 that the checker can afford its
+   determinants "on all eight" chains, and that CHK-8 asks for the verdict on
+   "the eight chains". Both now name the eight chains of milestone 0.9, since
+   0.10 added a ninth. The comment of `compression.py` on the polarization
+   named DOM-1 as the reason for characteristic zero. It names CHC-8, which
+   says since milestone 0.6 that DOM-1 does not fix it.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
 WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
-The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and WP 7.1 to WP 7.3 are
-done.
+The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
 
 What a reviewer of `0.10.0rc2` should read first. The section "The audits",
 with its table of findings, and the paragraphs of WP 6.1 to WP 6.6, which
