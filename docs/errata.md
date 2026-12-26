@@ -1075,6 +1075,40 @@ modules and holds them to it. `tests/test_certificate.py` and
 **Worth keeping:** a message is code too, and it can fail. A limit on what a
 file holds does not limit what is computed from it.
 
+## A collision read back from its file could compare unequal
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** under FMT-12, that
+`loads(dumps(c))` has the collisions of `c`, equal by value, and that
+`dumps(loads(t))` is `t` for every text `t` that `dumps` wrote. Under FMT-8,
+that a file writes the first domain of its list that holds the coordinates.
+
+**True:** `Collision` compares its points in the normal form of
+`kellermap.canonical`. That form kept a square root in a denominator and a
+cube root as they were written. The readers give a coordinate as
+`a + b sqrt(d)`. A collision at `1/(1 + sqrt(2))` was read back at
+`sqrt(2) - 1`, and at the cube root of `7 + 5 sqrt(2)` at `1 + sqrt(2)`. The
+two compared unequal, though the text read back to itself. The same held over
+`QQ(sqrt(-23))`, the field of Gao's map, for a point such as
+`1/(1 + sqrt(-23))`. The cube root of `7 + 5 sqrt(2)` minus `sqrt(2)` is `1`.
+`dumps` wrote it over `QQ(sqrt(2))` and not over `ZZ`, and its text did not
+read back to itself. A cube root of `-1` was refused under FMT-5, though it
+lies in `QQ(sqrt(-3))`. No verdict was wrong: COL-3 and COL-4 decide with
+`agree`, which found the points equal.
+
+**Found** in work package 7.1 of milestone 0.10, while the finding of the
+audit of `0.10.0rc2` on large coordinates was corrected. The cube roots were
+found by the work package that corrected it.
+
+**Now:** FMT-12 is unchanged, and the code follows it. The normal form writes
+a number of degree one or two as `a + b sqrt(d)` where SymPy computes its
+minimal polynomial, and it clears a square root from a denominator.
+`docs/contracts.md` says so under `Collision`. `tests/test_canonical.py` and
+`tests/test_certificate.py` hold the cases above, and three probes of
+`scripts/mutation_probe.py` remove the steps.
+
+**Worth keeping:** a round trip that compares texts does not test the
+equality of the objects. Both halves of FMT-12 need a test of their own.
+
 ## The report of the checker confirmed claims whose checks were left out
 
 **Said, by `kellermap_check` as released with `0.9.0`, and by `kellermap

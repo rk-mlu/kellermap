@@ -207,17 +207,18 @@ def test_distinct_numbers_stay_distinct() -> None:
     assert not agree(sp.sqrt(23) * sp.I, -sp.sqrt(23) * sp.I)
 
 
-def test_a_cube_root_is_outside_what_is_claimed() -> None:
+def test_a_number_of_higher_degree_has_no_one_normal_form() -> None:
     """The boundary, recorded so that a green run is not read as more.
 
-    ``sqrtdenest`` denests square roots and nothing else. Two spellings of one
-    number of higher degree may still be reported as two, and this test says
-    which case is which rather than leaving a reader to find out.
+    Ramanujan's identity: the two sides are one number of degree three. Their
+    difference is zero, and the minimal polynomial of the difference proves
+    it, so ``agree`` finds them equal since work package 7.3 of milestone
+    0.10. Before, it found them unequal. The normal form writes a number in
+    degree one or two only, so the two sides keep two normal forms, and two
+    collisions at them compare unequal. A file cannot hold such a number.
     """
     assert agree(sp.cbrt(2) ** 3, sp.Integer(2))
 
-    # Ramanujan's identity. The two are one number to 124 decimal places, and
-    # the normal form reports them as two.
     nested = sp.cbrt(sp.cbrt(2) - 1)
     denested = (
         sp.cbrt(sp.Rational(1, 9))
@@ -226,4 +227,62 @@ def test_a_cube_root_is_outside_what_is_claimed() -> None:
     )
 
     assert abs(complex(nested - denested)) < 1e-30
-    assert not agree(nested, denested)
+    assert agree(nested, denested)
+    assert canonical(nested) != canonical(denested)
+
+
+# --------------------------------------------------------------------------
+# A number of a quadratic field, work package 7.3 of milestone 0.10
+# --------------------------------------------------------------------------
+
+ROOT = sp.sqrt(2)
+
+QUADRATIC_SPELLINGS = [
+    (1 / (1 + ROOT), ROOT - 1),
+    (3 / (2 - ROOT), 3 + 3 * ROOT / 2),
+    ((1 + ROOT) ** -2, 3 - 2 * ROOT),
+    (1 / (1 + sp.sqrt(-23)), sp.Rational(1, 24) - sp.sqrt(-23) / 24),
+    (sp.cbrt(7 + 5 * ROOT), 1 + ROOT),
+    (sp.cbrt(7 + 5 * ROOT) - ROOT, sp.Integer(1)),
+    (-(sp.Integer(-1) ** sp.Rational(1, 3)), -sp.Rational(1, 2) - sp.sqrt(-3) / 2),
+    (T * sp.cbrt(7 + 5 * ROOT) - T * ROOT, T),
+    (1 / (T + ROOT), (T - ROOT) / (T**2 - 2)),
+    ((T**2 - 2) / (T + ROOT), T - ROOT),
+    ((ROOT * T + 2) / (T + ROOT), ROOT),
+]
+"""Pairs of one value: a spelling, and the form ``a + b sqrt(d)``.
+
+The form is the one the readers give, written by hand. ``-(-1)**(1/3)`` is the
+case where SymPy returns the minimal polynomial ``z**3 - 1``, which is not
+irreducible.
+"""
+
+
+@pytest.mark.parametrize(("spelling", "form"), QUADRATIC_SPELLINGS)
+def test_a_number_of_a_quadratic_field_has_one_normal_form(
+    spelling: sp.Expr, form: sp.Expr
+) -> None:
+    """FMT-12 asks this, and ``Collision`` compares in this form."""
+    assert canonical(spelling) == canonical(form)
+    assert canonical(canonical(spelling)) == canonical(spelling)
+
+
+@pytest.mark.parametrize(("spelling", "form"), QUADRATIC_SPELLINGS)
+def test_the_normal_form_keeps_the_value(spelling: sp.Expr, form: sp.Expr) -> None:
+    """The negative control: a normal form that took the other root of a
+    quadratic, or another number, would differ from the spelling here."""
+    value = {T: sp.Rational(3, 7)}
+
+    assert abs(complex((canonical(spelling) - spelling).subs(value))) < 1e-30
+    assert abs(complex((form - spelling).subs(value))) < 1e-30
+
+
+@pytest.mark.parametrize(
+    "value",
+    [sp.cbrt(2), sp.sqrt(2 + ROOT), sp.pi, sp.sqrt(T), 1 / (1 + sp.sqrt(T))],
+    ids=["cube root of 2", "degree four", "pi", "root of T", "root of T below"],
+)
+def test_what_is_not_in_a_quadratic_field_keeps_its_spelling(value: sp.Expr) -> None:
+    """A number of higher degree, a transcendental number and a root of a
+    symbol stay as they are. A file cannot hold any of them."""
+    assert canonical(value) == sp.cancel(sp.together(value))

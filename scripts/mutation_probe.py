@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 137 probes. That sentence is held against ``PROBES`` by
+The set holds 140 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -1011,6 +1011,27 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap/certificate.py",
         "    points = sorted((point(entry) for entry in collision.points), key=_text)",
         "    points = [point(entry) for entry in collision.points]",
+    ),
+    Probe(
+        "FMT-12",
+        "the normal form leaves a square root in a denominator",
+        "src/kellermap/canonical.py",
+        "    if _plain(expression) and _rooted(sp.fraction(expression)[1]):",
+        "    if False:",
+    ),
+    Probe(
+        "FMT-12",
+        "the normal form leaves a number of a quadratic field as it is written",
+        "src/kellermap/canonical.py",
+        "    if not _plain(expression):\n        expression = _rational(",
+        "    if False:\n        expression = _rational(",
+    ),
+    Probe(
+        "FMT-12",
+        "the normal form takes a root of the minimal polynomial without proof",
+        "src/kellermap/canonical.py",
+        "            if _vanishes(value - root):",
+        "            if True:",
     ),
     Probe(
         "DSC-1",

@@ -1723,34 +1723,31 @@ def test_a_large_element_of_a_quadratic_field_is_written_and_read(
 def test_a_root_in_a_denominator_is_written_over_the_quadratic_field() -> None:
     """``10**100 / (1 + sqrt(2))`` is ``10**100 (sqrt(2) - 1)``.
 
-    ``dumps`` clears the root from the denominator before it splits the
-    coordinate. ``from_sympy`` does not find this one. ``kellermap.canonical``
-    keeps the root in the denominator, so the point read back is another
-    expression for the same number. ``agree`` decides that, and the text
-    reads back to itself. The collisions do not compare equal, as FMT-12
-    asks. The roadmap records this under work package 7.1 of milestone 0.10,
-    and it is older than that.
+    ``from_sympy`` does not find this one. ``kellermap.canonical`` clears the
+    root from the denominator since work package 7.3 of milestone 0.10, and
+    the collision read back compares equal, as FMT-12 asks. Before, it did not.
     """
     point = LARGE / (1 + sp.sqrt(2))
-    text = squared((point, 0), (-point, 0)).dumps()
-    read = Certificate.loads(text)
+    made = squared((point, 0), (-point, 0))
+    text = made.dumps()
+    read = round_trip(made)
     read.verify()
 
     assert json.loads(text)["collisions"][0]["domain"] == {"quadratic": "2"}
     assert any(agree(entry[0], point) for entry in read.collisions[0][1].points)
-    assert read.dumps() == text
 
 
-def test_a_form_the_split_does_not_reduce_is_left_to_sympy() -> None:
+def test_a_cube_root_in_a_quadratic_field_reads_back_equal() -> None:
     """The cube root of ``7 + 5 sqrt(2)`` is ``1 + sqrt(2)``.
 
-    ``kellermap.canonical`` keeps the cube root, and the split into
-    ``a + b sqrt(d)`` does not reduce it. ``from_sympy`` finds the element,
-    and ``dumps`` wrote this collision before work package 7.1 too.
+    Until work package 7.3 of milestone 0.10 ``kellermap.canonical`` kept the
+    cube root, ``from_sympy`` found the element, and the collision read back
+    compared unequal. The normal form is ``1 + sqrt(2)`` now.
     """
     point = sp.cbrt(7 + 5 * sp.sqrt(2))
-    text = squared((point, 0), (-point, 0)).dumps()
-    read = Certificate.loads(text)
+    made = squared((point, 0), (-point, 0))
+    text = made.dumps()
+    read = round_trip(made)
     read.verify()
 
     assert json.loads(text)["collisions"][0]["domain"] == {"quadratic": "2"}
@@ -1878,3 +1875,49 @@ def test_a_short_wrong_image_is_written() -> None:
 
     assert (failure.obligation, failure.location) == ("COL-3", "collision 0")
     assert f"to ({10 ** (DIGITS - 2)},)" in failure.message
+
+
+SQRT_2 = sp.sqrt(2)
+
+
+@pytest.mark.parametrize(
+    ("point", "domain"),
+    [
+        (1 / (1 + SQRT_2), {"quadratic": "2"}),
+        (3 / (2 - SQRT_2), {"quadratic": "2"}),
+        ((1 + SQRT_2) ** -2, {"quadratic": "2"}),
+        (1 / (1 + sp.sqrt(-23)), {"quadratic": "-23"}),
+        ((1 + sp.sqrt(-23)) / (2 - sp.sqrt(-23)), {"quadratic": "-23"}),
+        (sp.cbrt(7 + 5 * SQRT_2) - SQRT_2, "ZZ"),
+        (-(sp.Integer(-1) ** sp.Rational(1, 3)), {"quadratic": "-3"}),
+        (
+            T * sp.cbrt(7 + 5 * SQRT_2) - T * SQRT_2,
+            {"order": "lex", "parameters": ["T"], "polynomial": "ZZ"},
+        ),
+    ],
+    ids=[
+        "root below",
+        "three over a root",
+        "negative power",
+        "root of -23 below",
+        "quotient over -23",
+        "cube root that is one",
+        "cube root of -1",
+        "cube root times T",
+    ],
+)
+def test_a_spelling_of_a_point_reads_back_to_the_same_collision(
+    point: sp.Expr, domain: object
+) -> None:
+    """FMT-12: the collision read back is the collision written, FMT-8: the
+    domain is the first that holds it. Work package 7.3 of milestone 0.10.
+
+    Before, the first five read back unequal. The cube root that is one was
+    written over ``QQ(sqrt(2))``, and its text did not read back to itself.
+    The cube root of -1 and the cube root times ``T`` were refused under
+    FMT-5, though FMT-8 names a domain for each.
+    """
+    made = squared((point, 0), (-point, 0))
+
+    assert json.loads(made.dumps())["collisions"][0]["domain"] == domain
+    assert round_trip(made).verify() is None

@@ -730,8 +730,12 @@ def _coordinate(domain: Any, descriptor: Descriptor, value: sp.Expr) -> Any:
     up to 100, the last that was tried. An audit of ``0.10.0rc2`` found it.
 
     A coordinate that the split does not reduce is left to ``from_sympy``,
-    as before. ``kellermap.canonical`` keeps the cube root of
-    ``7 + 5 sqrt(2)``, which is ``1 + sqrt(2)``, and ``from_sympy`` finds it.
+    as before. Since work package 7.3 ``kellermap.canonical`` writes every
+    number of a quadratic field as ``a + b sqrt(d)`` where SymPy computes its
+    minimal polynomial, so such a coordinate is in general not in the field.
+    One that is, and whose minimal polynomial SymPy cannot compute, would be
+    written and read back in another form. That is the boundary the module
+    ``kellermap.canonical`` names.
     """
     if isinstance(descriptor, dict) and "quadratic" in descriptor:
         parts = _quadratic_parts(int(descriptor["quadratic"]), value)

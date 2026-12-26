@@ -887,7 +887,8 @@ coordinate into the two parts.
 writes a computed value is checked, and all of them get one guard, not only
 the message of COL-3.
 
-**WP 7.3** takes the smaller points of finding C.
+**WP 7.3** takes the smaller points of finding C. They became WP 7.4, as
+said below.
 
 Why this order. Finding A refuses a valid file, which is the more serious
 defect. Finding B refuses a wrong file with the wrong error. The smaller
@@ -956,12 +957,47 @@ alone in a copy of the tree against `tests/test_errors.py`,
 `tests/test_certificate.py` and `tests/test_checker.py`, and all three were
 caught.
 
+The package that makes `Collision` follow FMT-12 is WP 7.3. The smaller points
+of finding C move from WP 7.3 to WP 7.4.
+
+WP 7.3 is done. FMT-12 is not amended. `kellermap.canonical` gives
+`Collision` its normal form, and it now writes a number of degree one or two
+as `a + b sqrt(d)` and clears a square root from a denominator.
+`docs/contracts.md` says so under `Collision`. A number in a radical of higher
+index or in a function is replaced by a root of a factor of degree one or two
+of its minimal polynomial. That root is taken only when the minimal polynomial
+of the difference is `z`, since SymPy 1.14 returned `z^3 - 1` for
+`-(-1)^(1/3)`, which is not irreducible. Both steps run only on an expression
+that holds such a number or a square root in a denominator. `docs/errata.md`
+records the defect, which `0.9.0` shipped.
+
+The work package found more than the case of WP 7.1. The cube root of
+`7 + 5 sqrt(2)` read back unequal as well. The same cube root minus `sqrt(2)`,
+which is `1`, was written over `QQ(sqrt(2))` and not over `ZZ`, and its text
+did not read back to itself. A cube root of `-1` and the cube root times `T`
+were refused under FMT-5, though FMT-8 names a domain for each. The tests of
+`tests/test_certificate.py` write and read back eight spellings and check the
+domain. `tests/test_canonical.py` checks eleven pairs of a spelling and its
+form, and that the normal form keeps the value. All of them failed on the old
+normal form, and the value checks, which are the controls, passed there.
+
+`agree` decides more than before. The difference of the two sides of
+Ramanujan's identity of cube roots has the minimal polynomial `z`, so the two
+are found equal. They keep two normal forms, since the number has degree
+three. `tests/test_canonical.py` recorded the old answer as the boundary, and
+the test now records the new one.
+
+Found and not corrected here. A number of a quadratic field whose minimal
+polynomial SymPy cannot compute keeps its spelling. `dumps` would still write
+it through `from_sympy`, and it would be read back in another form. No such
+number was found.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
 WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
-The audit of `0.10.0rc2` led to WP 7.1 to WP 7.3, and WP 7.1 and WP 7.2 are
+The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and WP 7.1 to WP 7.3 are
 done.
 
 What a reviewer of `0.10.0rc2` should read first. The section "The audits",

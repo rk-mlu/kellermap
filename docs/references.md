@@ -159,9 +159,10 @@ Two properties matter for how this map could be used, and neither is a defect:
   so two spellings of one algebraic number were reported as two points, which
   is COL-4 read backwards, and a correct image written as a nested radical was
   rejected, which is the false negative COL-3 warns about one class of number
-  earlier. `kellermap.canonical` denests square roots since 0.5 and says what
-  it does not claim. The points above are inside that class; a cube root would
-  not be.
+  earlier. `kellermap.canonical` denests square roots since 0.5, writes every
+  number of a quadratic field as `a + b sqrt(d)` since 0.10, and says what it
+  does not claim. The points above are inside that class; a number of degree
+  three would not be.
 
 Gallagher's family, reference [12] of the same paper, contains an instance of
 geometric degree four as well; the author states that the map above was

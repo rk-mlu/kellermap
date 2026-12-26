@@ -385,6 +385,16 @@ canonically while storing whatever arrived would leave equal collisions hashing
 differently. Normal form is not conversion — `Rational(1, 4)` and `Float(0.25)`
 remain different, as everywhere else in SymPy.
 
+The normal form writes a number of degree one or two as `a + b sqrt(d)` with
+rational `a` and `b`, wherever SymPy computes its minimal polynomial, and it
+clears a square root from a denominator. The readers of FMT-5 give every
+coordinate in that form, so a collision read back from its file compares equal
+to the collision written, as FMT-12 asks. A number of higher degree keeps its
+spelling, and a file cannot hold one. *Added in work package 7.3 of milestone
+0.10.* Before, the normal form kept `1/(1 + sqrt(2))` and the cube root of
+`7 + 5 sqrt(2)` as they were written, and both read back as another collision.
+The code was changed and FMT-12 was not. `docs/errata.md` records the defect.
+
 Everything else in the package is compared inside a `PolyRing`, where the
 domain canonicalizes on the way in and the question does not arise. `Collision`
 is the exception because its coordinates belong to the coefficient field rather
