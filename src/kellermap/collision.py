@@ -286,12 +286,14 @@ def _characteristic_zero(domain: Any) -> None:
     boundary is not mistaken for a larger claim. Non-injective Keller maps are
     cheap there and have been known since long before the characteristic-zero
     question was settled: over a field of characteristic ``p`` the
-    Artin-Schreier map ``X + X**p`` has Jacobian one and identifies the ``p``
-    elements of the prime field. The map ``X + X**2`` over ``GF(2)`` that an
-    audit of ``0.7.0rc6`` used to expose the evaluation defect is exactly that
-    instance. The maps this library is built around are the
-    characteristic-zero counterexamples; ``README.md`` says what became of the
-    conjecture there and when.
+    Artin-Schreier map ``X - X**p`` has Jacobian one and sends the ``p``
+    elements of the prime field to zero. The map ``X + X**2`` over ``GF(2)``
+    that an audit of ``0.7.0rc6`` used to expose the evaluation defect is
+    exactly that instance, since ``-1 = 1`` there. This said ``X + X**p``
+    until work package 8.3 of milestone 0.10. On the prime field that map is
+    ``X -> 2X``, which is injective for odd ``p``. The maps this library is
+    built around are the characteristic-zero counterexamples; ``README.md``
+    says what became of the conjecture there and when.
 
     Declined here and not in the constructor, because COL-5 keeps the map out
     of the object: the points remain a legitimate ``Collision``, and it is

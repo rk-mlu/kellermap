@@ -58,15 +58,23 @@ whenever it is read, and the milestone paragraphs below carry the history.
 
 **Milestone `0.10`, open.** The milestone adds one obligation, COL-8, in
 work package 8.1. It carries the `[0.10]` marker and is implemented. Until
-`0.10.0rc3` the milestone added none. It amends eight places, and each amendment says so
-where it stands: CHK-8 no longer counts its chains, "Files and the licence
-rule" allows a certificate file in the tree under a condition, since work
-package 6.2 the search for files and views reaches the built archives, since
-work package 6.3 CHK-7 binds each claim of a report to the checks it rests
-on, since work package 6.4 FMT-8 and TEX-5 cover a collision with
-parameters over a map over a base, since work package 6.5 FMT-6 limits
-the number of digits, and since work package 6.6 FMT-5 limits the radicand of
-a quadratic field.
+`0.10.0rc3` the milestone added none. It amends ten places, and each
+amendment says so where it stands: CHK-8 no longer counts its chains, "Files
+and the licence rule" allows a certificate file in the tree under a condition,
+since work package 6.2 the search for files and views reaches the built
+archives, since work package 6.3 CHK-7 binds each claim of a report to the
+checks it rests on, since work package 6.4 FMT-8 and TEX-5 cover a collision
+with parameters over a map over a base, since work package 6.5 FMT-6 limits
+the number of digits, since work package 6.6 FMT-5 limits the radicand of a
+quadratic field, since work package 7.2 STEP-1 writes a note in place of a
+value too long to write, and since work package 7.3 a paragraph under
+`Collision` says what its normal form is, amended in work package 8.2. Work
+package 8.3 corrects an example among the reasons for COL-7, which changes no
+obligation.
+
+Until work package 8.3 this paragraph counted eight places and ended with
+work package 6.6. An audit of `0.10.0rc3` found the two of milestone 0.10
+that were missing.
 
 **Milestone `0.9`, closed.** The milestone added thirty-three obligations,
 and their `[0.9]` markers are gone with the close. Three of them were
@@ -341,7 +349,11 @@ What a collision in positive characteristic would be worth is worth naming, so
 that the boundary is not read as a larger claim. Non-injective Keller maps are
 cheap there and have been known since long before the characteristic-zero
 question was settled: over a field of characteristic `p` the Artin–Schreier map
-`X + X^p` has Jacobian one and identifies the `p` elements of the prime field.
+`X - X^p` has Jacobian one and sends the `p` elements of the prime field to
+zero. *Corrected in work package 8.3 of milestone 0.10.* The sentence named
+`X + X^p` until then. On the prime field that map is `X -> 2X`, which is
+injective for odd `p`, and an audit of `0.10.0rc3` found it. Over `GF(2)` the
+two maps agree.
 The maps this library is built around are the characteristic-zero
 counterexamples; `README.md` states what became of the conjecture there and
 when.

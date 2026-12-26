@@ -1146,6 +1146,27 @@ refuses a map over an inexact domain or with a `Float` in a component.
 **Worth keeping:** a check of exact equality must not run on rounded values.
 Say which numbers an obligation accepts, not only how it compares them.
 
+## The Artin–Schreier example named the wrong map
+
+**Said, by `docs/contracts.md` as released with `0.7.0`, `0.8.0` and `0.9.0`:**
+among the reasons for COL-7, that over a field of characteristic `p` the
+Artin–Schreier map `X + X^p` has Jacobian one and identifies the `p` elements
+of the prime field. The docstring of `_characteristic_zero` in `collision.py`
+said the same.
+
+**True:** on the prime field `x^p = x`, so `X + X^p` is `X -> 2X` there, which
+is injective for odd `p`. For `p = 3` the images of `0`, `1`, `2` are `0`, `2`,
+`1`. The map that sends the prime field to zero is `X - X^p`. Over `GF(2)` the
+two are one map, so the example `X + X^2` over `GF(2)` in `docs/api.md` was
+right. COL-7 itself was not affected.
+
+**Found** by the audit of `0.10.0rc3`.
+
+**Now:** both places name `X - X^p` and say that they named `X + X^p` before.
+
+**Worth keeping:** check a general example at a second case. The case `p = 2`
+hides the sign.
+
 ## The report of the checker confirmed claims whose checks were left out
 
 **Said, by `kellermap_check` as released with `0.9.0`, and by `kellermap

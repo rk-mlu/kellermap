@@ -924,7 +924,11 @@ off by one is refused under COL-3 by both. On the old code the four cases over
 passed 32 times on the old code and 40 times on the new. Four probes of
 `scripts/mutation_probe.py` remove the corrections. Each was run alone in a
 copy of the tree against `tests/test_certificate.py`, `tests/test_checker.py`
-and `tests/test_cli.py`, and all four were caught.
+and `tests/test_cli.py`, and all four were caught. That was measured on the
+tree of WP 7.1. Since WP 7.3 the normal form clears the denominator before
+`dumps` sees it, so the probe that removes the second clearing was missed, as
+the audit of `0.10.0rc3` found. WP 8.2 removed the second clearing and its
+probe.
 
 Found and not corrected here. FMT-12 says that the collisions of
 `loads(dumps(c))` are those of `c`, equal by value. `Collision` compares its
@@ -1036,10 +1040,11 @@ recommended a fourth candidate.
 | A | `Collision.at`, `Collision.verify` and `Certificate.verify` accepted a collision of an injective map whose points or coefficients were `Float`s | `0.9.0` |
 | B | a number of a quadratic field written as a quotient with five square roots in the denominator kept its spelling, and the collision read back unequal | `0.9.0` |
 | C | a probe of `scripts/mutation_probe.py` on the second clearing of a denominator in `dumps` was missed | `0.10.0rc3` |
-| D | the Artin–Schreier example, the description of the normal form in `docs/architecture.md`, and the count of amendments in `docs/contracts.md` | -- |
+| D | the Artin–Schreier example under COL-7, the description of the normal form in `docs/architecture.md`, and the count of amendments in `docs/contracts.md` | `0.7.0` for the example |
 
-Findings A and B are in the released `0.9.0`, so `docs/errata.md` records
-them. The checker refused every file written from the collisions of finding A.
+Findings A and B are in the released `0.9.0`, and the example of finding D
+since `0.7.0`, so `docs/errata.md` records them. The checker refused every
+file written from the collisions of finding A.
 Finding B gave no wrong verdict. The audit came with a patch for A to C, which
 the packages below take as a draft.
 
@@ -1129,14 +1134,31 @@ out of a radicand only where the rest is a perfect power, so `sqrt(p**2 * q)`
 can stay as it is, and it is not written `p sqrt(q)`. `dumps` refuses such a
 coordinate under FMT-5, so no file holds one.
 
+WP 8.3 is done. It takes the three points of finding D. None of them changes
+a figure.
+
+1. The reasons for COL-7 in `docs/contracts.md` and in `collision.py` named
+   the Artin–Schreier map `X + X^p` as one that sends the prime field to one
+   point. On the prime field it is `X -> 2X`, which is injective for odd `p`.
+   The map is `X - X^p`. Over `GF(2)` the two agree, so the example of
+   `docs/api.md` and of the audit of `0.7.0rc6` stays. `0.7.0` released the
+   sentence, and `docs/errata.md` records it.
+2. `docs/architecture.md` described the normal form of `kellermap.canonical`
+   as `cancel(together(...))` for rational functions. It now says what
+   WP 7.3 and WP 8.2 added, and points to the module for the boundary.
+3. The paragraph on milestone 0.10 in `docs/contracts.md` counted eight
+   amendments and ended at WP 6.6. It now counts ten, with STEP-1 from WP 7.2
+   and the paragraph on the normal form under `Collision` from WP 7.3. The
+   audit asked as well that the roadmap say when a result of a probe was
+   measured. The paragraph of WP 7.1 now says it.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
 WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
 The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
-The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and WP 8.1 and WP 8.2
-are done.
+The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and all of them are done.
 
 What a reviewer of `0.10.0rc3` should read first. The section "The audit of
 the second candidate", with its table of findings, and the paragraphs of WP 7.1

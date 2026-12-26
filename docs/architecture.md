@@ -934,10 +934,22 @@ map — which is precisely what `Collision` avoids by holding no map at all. The
 therefore arrive as `Expr` and are compared as `Expr`, and `expand` is the
 wrong tool there because it does not clear a denominator.
 
-`kellermap.canonical` holds the one answer: `cancel(together(...))`, a decision
-procedure for rational functions, which is exactly the class the coefficient
-domains of this project fall into. Coordinates are put into that form as they
-enter, so equality and hashing stay consistent with each other. The remaining
+`kellermap.canonical` holds the one answer. For rational functions it is
+`cancel(together(...))`, a decision procedure for that class, and most of the
+coefficient domains of this project fall into it. For numbers it does more,
+because a collision may lie over a quadratic field, as the one of Gao's map
+does over `QQ(sqrt(-23))`. Nested square roots are denested, a square root is
+cleared from a denominator, and a number of degree one or two is written as
+`a + b sqrt(d)`. That is the form the readers of a certificate file give, so a
+collision read back from its file is equal to the one written, as FMT-12 asks.
+The module says what the form claims and where it stops. Coordinates are put
+into that form as they enter, so equality and hashing stay consistent with
+each other.
+
+The paragraph above described the rational functions only until work package
+8.3 of milestone 0.10. Work packages 7.3 and 8.2 had extended the normal form
+to numbers of quadratic fields, and an audit of `0.10.0rc3` found the page
+behind. The remaining
 `Expr`-level comparisons in the package — the determinant checks in
 `compression.py`, `lift.py` and `guards.settled` — use the same function,
 defensively rather than out of need: their values come out of a ring and are
