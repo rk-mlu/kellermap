@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 130 probes. That sentence is held against ``PROBES`` by
+The set holds 134 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -916,6 +916,37 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap_check/_reading.py",
         "            if abs(d.p) >= 10**RADICAND_DIGITS:",
         "            if False:",
+    ),
+    Probe(
+        "FMT-5",
+        "dumps finds a coordinate in a quadratic field through from_sympy",
+        "src/kellermap/certificate.py",
+        "        if parts is not None:",
+        "        if False:",
+    ),
+    Probe(
+        "FMT-5",
+        "dumps splits a coordinate without clearing its denominator",
+        "src/kellermap/certificate.py",
+        "    expression = sp.expand(sp.radsimp(sp.sympify(value)))",
+        "    expression = sp.expand(sp.sympify(value))",
+    ),
+    Probe(
+        "FMT-5",
+        "loads reads an element of a quadratic field through from_sympy",
+        "src/kellermap/certificate.py",
+        "large ones. See _coordinate.\n"
+        "        return domain.from_sympy(a) + domain.from_sympy(b) * domain.unit",
+        "large ones. See _coordinate.\n"
+        "        return domain.from_sympy("
+        'a + b * sp.sqrt(int(descriptor["quadratic"])))',
+    ),
+    Probe(
+        "FMT-5",
+        "the checker reads an element of a quadratic field through from_sympy",
+        "src/kellermap_check/_reading.py",
+        "            return target.from_sympy(a) + target.from_sympy(b) * target.unit",
+        "            return target.from_sympy(a + b * sp.sqrt(domain.value))",
     ),
     Probe(
         "FMT-6",

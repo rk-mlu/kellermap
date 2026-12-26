@@ -1020,6 +1020,32 @@ prime of 20 digits as the control, and three probes of
 expensive for the values a file can hold. The limit belongs where the value is
 read, before the expensive step.
 
+## A collision over a real quadratic field could not be read
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** under FMT-5, that
+the domain of a collision may be a quadratic field, and that an element
+`[a, b]` is `a + b sqrt(d)`. Under FMT-12, that `dumps` writes the domain
+FMT-8 chooses, and that reading inverts writing.
+
+**True:** both readers built `a + b sqrt(d)` as an expression and let SymPy
+find it in the field. SymPy does that numerically, and with SymPy 1.14 it
+failed on `10**100 sqrt(2)`. Both readers raised `CoercionFailed`, which names
+no obligation, and `kellermap verify` and `kellermap latex` ended with a
+traceback. `dumps` made the same conversion, took the failure for a
+coordinate outside the field, and refused the collision under FMT-5. Every
+number of the file was within FMT-6, and its radicand within FMT-5.
+
+**Found** by the audit of `0.10.0rc2`, with `x^2` at `+-10**100 sqrt(2)`.
+
+**Now:** both readers build the element from `a` and `b` in the basis of
+FMT-5. `dumps` splits a coordinate into the two parts, and only a coordinate
+that does not split is left to SymPy. `tests/test_certificate.py`,
+`tests/test_checker.py` and `tests/test_cli.py` hold the cases, and four
+probes of `scripts/mutation_probe.py` remove the corrections.
+
+**Worth keeping:** a file that gives an element in a basis already says what
+the element is. Asking a library to find it again adds a step that can fail.
+
 ## The report of the checker confirmed claims whose checks were left out
 
 **Said, by `kellermap_check` as released with `0.9.0`, and by `kellermap

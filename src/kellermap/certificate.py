@@ -593,7 +593,7 @@ def _encode_collision(
 
     def point(coordinates: Iterable[sp.Expr]) -> Json:
         return [
-            _encode_element(domain, descriptor, domain.from_sympy(value))
+            _encode_element(domain, descriptor, _coordinate(domain, descriptor, value))
             for value in coordinates
         ]
 
@@ -620,7 +620,7 @@ def _collision_domain(
         if not _contains(descriptor, inner):
             continue
         domain = _build_domain(descriptor)
-        if all(_converts(domain, value) for value in coordinates):
+        if all(_converts(domain, descriptor, value) for value in coordinates):
             return descriptor, domain
 
     _refuse(
@@ -711,13 +711,55 @@ def _square_free_part(value: int) -> int:
     return sign * part
 
 
-def _converts(domain: Any, value: sp.Expr) -> bool:
+def _converts(domain: Any, descriptor: Descriptor, value: sp.Expr) -> bool:
     try:
-        domain.from_sympy(sp.sympify(value))
+        _coordinate(domain, descriptor, value)
     except (CoercionFailed, ValueError, TypeError):
         return False
 
     return True
+
+
+def _coordinate(domain: Any, descriptor: Descriptor, value: sp.Expr) -> Any:
+    """Return a coordinate of a collision as an element of ``domain``.
+
+    Over a quadratic field, the coordinate is split into ``a + b sqrt(d)``
+    with rational ``a`` and ``b``, the basis of FMT-5, where that split is
+    exact. ``from_sympy`` identifies the element numerically. With SymPy 1.14
+    it fails on ``10**k * sqrt(2)`` for ``k = 76`` and for each larger ``k``
+    up to 100, the last that was tried. An audit of ``0.10.0rc2`` found it.
+
+    A coordinate that the split does not reduce is left to ``from_sympy``,
+    as before. ``kellermap.canonical`` keeps the cube root of
+    ``7 + 5 sqrt(2)``, which is ``1 + sqrt(2)``, and ``from_sympy`` finds it.
+    """
+    if isinstance(descriptor, dict) and "quadratic" in descriptor:
+        parts = _quadratic_parts(int(descriptor["quadratic"]), value)
+        if parts is not None:
+            a, b = parts
+            return domain.from_sympy(a) + domain.from_sympy(b) * domain.unit
+
+    return domain.from_sympy(sp.sympify(value))
+
+
+def _quadratic_parts(d: int, value: sp.Expr) -> tuple[sp.Expr, sp.Expr] | None:
+    """Return the rationals ``a`` and ``b`` with ``value = a + b sqrt(d)``.
+
+    ``radsimp`` clears a root from a denominator. The conjugate changes the
+    sign of the real root ``sqrt(|d|)``, and ``a`` and ``b`` are half the sum
+    and half the difference. ``None`` where either of them is not a rational
+    number after that. Then ``value`` lies outside ``QQ(sqrt(d))``, or it is
+    in a form these steps do not reduce.
+    """
+    expression = sp.expand(sp.radsimp(sp.sympify(value)))
+    real = sp.sqrt(abs(d))
+    conjugate = expression.subs(real, -real)
+    a = sp.expand((expression + conjugate) / 2)
+    b = sp.expand((expression - conjugate) / (2 * sp.sqrt(d)))
+    if not (a.is_Rational and b.is_Rational):
+        return None
+
+    return a, b
 
 
 # --------------------------------------------------------------------------
@@ -1055,12 +1097,11 @@ def _read_element(
         a, b = (_read_rational(entry, location) for entry in pair)
         if descriptor == "ZZ_I" and not (a.is_integer and b.is_integer):
             _refuse("FMT-6", location, f"{value} is not a Gaussian integer.")
-        root = (
-            sp.I
-            if isinstance(descriptor, str)
-            else sp.sqrt(int(descriptor["quadratic"]))
-        )
-        return domain.from_sympy(a + b * root)
+        if isinstance(descriptor, str):
+            return domain.from_sympy(a + b * sp.I)
+        # In the basis of FMT-5, and not through from_sympy, which identifies
+        # the element numerically and fails on large ones. See _coordinate.
+        return domain.from_sympy(a) + domain.from_sympy(b) * domain.unit
 
     kind = "polynomial" if "polynomial" in descriptor else "fraction"
     base_name = descriptor[kind]

@@ -859,11 +859,79 @@ The smaller points:
 - The template of `docs/deposit.md` is updated with the release, as the audit
   asks.
 
+### The audit of the second candidate
+
+`0.10.0rc2` was tagged after WP 6.6. Its audit found each of the seven
+corrections done. It recomputed the nine rows of the rank table, both hulls
+and the three certificate files, and found no defect in them. It found two
+defects in the general path of the certificate files and some smaller
+points, and it recommended a third candidate.
+
+| finding | defect | since |
+| ---: | --- | --- |
+| A | a collision over a real quadratic field with a large coordinate made both readers fail, and `dumps` refused it | `0.9.0` |
+| B | a wrong image whose computed value has more digits than Python converts by default made `verify` fail with an error that names no obligation | `0.9.0` |
+| C | the field of the hull, the use of the Keller property in WP 5, a test of the view, and two old sentences | -- |
+
+Findings A and B are in the released `0.9.0`, so `docs/errata.md` records
+them. Neither of them gave a false verdict in the audit. The audit came with a
+patch for A and B, which the packages below take as a draft.
+
+### The packages of the third candidate
+
+**WP 7.1** corrects finding A. Both readers build an element of a quadratic
+field from its two rationals, in the basis of FMT-5. `dumps` splits a
+coordinate into the two parts.
+
+**WP 7.2** corrects finding B. Every message on the path of `verify` that
+writes a computed value is checked, and all of them get one guard, not only
+the message of COL-3.
+
+**WP 7.3** takes the smaller points of finding C.
+
+Why this order. Finding A refuses a valid file, which is the more serious
+defect. Finding B refuses a wrong file with the wrong error. The smaller
+points come last.
+
+WP 7.1 is done. FMT-5 is not amended, since it says already that `[a, b]` is
+`a + b sqrt(d)`. Before, both readers built that expression and let
+`from_sympy` of SymPy find it in the field, and SymPy does that numerically.
+With SymPy 1.14 it fails on `10**k sqrt(2)` from `k = 76` on, up to 100, the
+last that was tried, and on `10**100 sqrt(2) / 7`. Over `QQ(sqrt(-23))` it
+did not fail in the tests. Now both readers build the element from `a` and
+`b`. `dumps` clears a root from a denominator and takes half the sum and half
+the difference with the conjugate. A coordinate that does not split this way
+is left to `from_sympy`, as before. The cube root of `7 + 5 sqrt(2)`, which
+`kellermap.canonical` keeps, is one of them. `docs/errata.md` records the
+defect, which `0.9.0` shipped.
+
+The tests take the family of the audit, `x^2 - 2 a x` at `a + b sqrt(d)` and
+`a - b sqrt(d)`. With `d` from 2 and -23, `a` from 0 and 1/3, and `b` from
+`10**100` and `10**100 / 7`, each certificate is written, read back and
+verified. A file written by hand at `+-10**100 sqrt(2)` is verified by both
+readers and passes the three programs. The same file with an image that is
+off by one is refused under COL-3 by both. On the old code the four cases over
+`sqrt(2)` and the file failed. The forty cases of the audit, run as a script,
+passed 32 times on the old code and 40 times on the new. Four probes of
+`scripts/mutation_probe.py` remove the corrections. Each was run alone in a
+copy of the tree against `tests/test_certificate.py`, `tests/test_checker.py`
+and `tests/test_cli.py`, and all four were caught.
+
+Found and not corrected here. FMT-12 says that the collisions of
+`loads(dumps(c))` are those of `c`, equal by value. `Collision` compares its
+points in the form `kellermap.canonical` gives, and that form keeps a root in
+a denominator. A collision at `1/(1 + sqrt(2))` is read back at
+`sqrt(2) - 1`, the same number, and the two collisions compare unequal. COL-4
+is not affected, since it decides with `agree`, which finds the two points
+equal. The text reads back to itself. `0.9.0` has this too. Whether
+`Collision` or FMT-12 gives way is a decision for the maintainer.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
 All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
 WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
+The audit of `0.10.0rc2` led to WP 7.1 to WP 7.3, and WP 7.1 is done.
 
 What a reviewer of `0.10.0rc2` should read first. The section "The audits",
 with its table of findings, and the paragraphs of WP 6.1 to WP 6.6, which

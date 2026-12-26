@@ -52,6 +52,7 @@ from .test_certificate import (
     FOLD_TEXT,
     FRAME_EDITS,
     GAUSSIAN_VALUES,
+    LARGE_QUADRATIC_TEXT,
     LONG_RADICAND,
     LONG_TEXTS,
     MAP_EDITS,
@@ -63,6 +64,7 @@ from .test_certificate import (
     WIDEST_RADICAND,
     WITHIN_TEXTS,
     WITNESS_EDITS,
+    WRONG_LARGE_QUADRATIC_TEXT,
     Edit,
     descent,
     edited,
@@ -376,6 +378,19 @@ def test_a_radicand_of_twenty_digits_is_verified() -> None:
     text = square_root_collision(WIDEST_RADICAND).dumps()
 
     assert check(text).verdict == VERIFIED
+
+
+def test_a_large_element_of_a_quadratic_field_is_verified() -> None:
+    """Work package 7.1 of milestone 0.10, finding A of an audit of rc2.
+
+    Before, the checker failed on the file with ``CoercionFailed``.
+    """
+    assert check(LARGE_QUADRATIC_TEXT).verdict == VERIFIED
+
+
+def test_a_wrong_image_over_a_quadratic_field_is_refused() -> None:
+    """The control, as the library refuses it."""
+    refused(WRONG_LARGE_QUADRATIC_TEXT, "COL-3", "collision 0")
 
 
 def test_an_integer_domain_refuses_a_fraction() -> None:

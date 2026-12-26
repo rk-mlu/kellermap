@@ -44,6 +44,7 @@ from kellermap import (
 )
 from kellermap.bcw import BCWStep, HomogenizationStep, UnipotentStep
 from kellermap.bcw.step import Carried, Fresh
+from kellermap.canonical import agree
 from kellermap.certificate import DIGITS, RADICAND_DIGITS
 from kellermap.descent import DescentStep
 
@@ -1669,5 +1670,137 @@ def test_dumps_does_not_factor_a_radicand_of_more_than_twenty_digits() -> None:
 
     assert (refusal.value.obligation, refusal.value.location) == (
         "FMT-5",
+        "collision 0",
+    )
+
+
+# --------------------------------------------------------------------------
+# A large element of a quadratic field: work package 7.1 of milestone 0.10
+# --------------------------------------------------------------------------
+
+
+LARGE = 10**100
+"""A factor far above ``10**76``.
+
+From there on, ``from_sympy`` of SymPy 1.14 does not find ``10**k sqrt(2)`` in
+``QQ(sqrt(2))``. Every number of a file with it is within FMT-6, and the
+radicand is within FMT-5.
+"""
+
+
+def conjugate_pair(d: int, a: sp.Rational, b: sp.Expr) -> Certificate:
+    """``x^2 - 2 a x`` at ``a + b sqrt(d)`` and at ``a - b sqrt(d)``.
+
+    The two points share the image ``b^2 d - a^2``. An audit of
+    ``0.10.0rc2`` sampled this family.
+    """
+    shifted = PolynomialMap((x,), (x**2 - 2 * a * x,))
+    root = sp.sqrt(d)
+    points = ((a + b * root,), (a - b * root,))
+
+    return Certificate(shifted, ((0, Collision.at(shifted, points)),))
+
+
+@pytest.mark.parametrize("d", [2, -23], ids=["sqrt 2", "sqrt -23"])
+@pytest.mark.parametrize("a", [sp.Integer(0), sp.Rational(1, 3)], ids=["0", "1/3"])
+@pytest.mark.parametrize("b", [LARGE, sp.Rational(LARGE, 7)], ids=["10^100", "/7"])
+def test_a_large_element_of_a_quadratic_field_is_written_and_read(
+    d: int, a: sp.Rational, b: sp.Expr
+) -> None:
+    """FMT-5 gives the basis of the field, and neither direction needs more.
+
+    Before work package 7.1 of milestone 0.10, ``dumps`` refused the four
+    cases over ``sqrt 2`` under FMT-5. The four over ``sqrt -23`` passed.
+    """
+    made = conjugate_pair(d, a, b)
+    document = json.loads(made.dumps())
+
+    assert document["collisions"][0]["domain"] == {"quadratic": str(d)}
+    assert round_trip(made).verify() is None
+
+
+def test_a_root_in_a_denominator_is_written_over_the_quadratic_field() -> None:
+    """``10**100 / (1 + sqrt(2))`` is ``10**100 (sqrt(2) - 1)``.
+
+    ``dumps`` clears the root from the denominator before it splits the
+    coordinate. ``from_sympy`` does not find this one. ``kellermap.canonical``
+    keeps the root in the denominator, so the point read back is another
+    expression for the same number. ``agree`` decides that, and the text
+    reads back to itself. The collisions do not compare equal, as FMT-12
+    asks. The roadmap records this under work package 7.1 of milestone 0.10,
+    and it is older than that.
+    """
+    point = LARGE / (1 + sp.sqrt(2))
+    text = squared((point, 0), (-point, 0)).dumps()
+    read = Certificate.loads(text)
+    read.verify()
+
+    assert json.loads(text)["collisions"][0]["domain"] == {"quadratic": "2"}
+    assert any(agree(entry[0], point) for entry in read.collisions[0][1].points)
+    assert read.dumps() == text
+
+
+def test_a_form_the_split_does_not_reduce_is_left_to_sympy() -> None:
+    """The cube root of ``7 + 5 sqrt(2)`` is ``1 + sqrt(2)``.
+
+    ``kellermap.canonical`` keeps the cube root, and the split into
+    ``a + b sqrt(d)`` does not reduce it. ``from_sympy`` finds the element,
+    and ``dumps`` wrote this collision before work package 7.1 too.
+    """
+    point = sp.cbrt(7 + 5 * sp.sqrt(2))
+    text = squared((point, 0), (-point, 0)).dumps()
+    read = Certificate.loads(text)
+    read.verify()
+
+    assert json.loads(text)["collisions"][0]["domain"] == {"quadratic": "2"}
+    assert set(read.collisions[0][1].points) == {
+        (1 + sp.sqrt(2), sp.Integer(0)),
+        (-1 - sp.sqrt(2), sp.Integer(0)),
+    }
+
+
+def large_quadratic(image: int) -> str:
+    """The file of ``(x^2, y)`` at ``(+-10**100 sqrt(2), 0)``, written by hand.
+
+    By hand, so that a reader is tested without the writer. ``image`` is the
+    first coordinate of the image, and ``2 * 10**200`` is the right one.
+    """
+
+    def collision(document: Any) -> None:
+        entry = document["collisions"][0]
+        entry["points"] = [
+            [["0", f"-{LARGE}"], ["0", "0"]],
+            [["0", f"{LARGE}"], ["0", "0"]],
+        ]
+        entry["image"] = [[str(image), "0"], ["0", "0"]]
+
+    return edited(squared((sp.sqrt(2), 0), (-sp.sqrt(2), 0)).dumps(), collision)
+
+
+LARGE_QUADRATIC_TEXT = large_quadratic(2 * LARGE**2)
+"""Before work package 7.1, both readers failed on it with ``CoercionFailed``."""
+
+WRONG_LARGE_QUADRATIC_TEXT = large_quadratic(2 * LARGE**2 + 1)
+"""The control: the same file with an image that is off by one."""
+
+
+def test_a_large_element_of_a_quadratic_field_is_read() -> None:
+    read = Certificate.loads(LARGE_QUADRATIC_TEXT)
+    read.verify()
+
+    assert set(read.collisions[0][1].points) == {
+        (LARGE * sp.sqrt(2), sp.Integer(0)),
+        (-LARGE * sp.sqrt(2), sp.Integer(0)),
+    }
+    assert read.dumps() == LARGE_QUADRATIC_TEXT
+
+
+def test_a_wrong_image_over_a_quadratic_field_is_refused() -> None:
+    """The control: the reader that now accepts the file does not accept all."""
+    with pytest.raises(VerificationError) as failure:
+        Certificate.loads(WRONG_LARGE_QUADRATIC_TEXT).verify()
+
+    assert (failure.value.obligation, failure.value.location) == (
+        "COL-3",
         "collision 0",
     )

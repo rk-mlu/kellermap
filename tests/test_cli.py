@@ -19,7 +19,13 @@ import kellermap_check.__main__
 from kellermap.cli import main
 from kellermap.latex import to_latex
 
-from .test_certificate import NINES, SMALL_TEXT, WIDEST_TEXT, edited
+from .test_certificate import (
+    LARGE_QUADRATIC_TEXT,
+    NINES,
+    SMALL_TEXT,
+    WIDEST_TEXT,
+    edited,
+)
 
 Write = Callable[[str, str], Path]
 
@@ -144,6 +150,23 @@ def test_a_number_too_long_for_a_file_is_refused_by_both_commands(
 
     assert main([command, path]) == 1
     assert capsys.readouterr().out.splitlines()[1].startswith("  [FMT-6] in map 0:")
+
+
+def test_a_large_element_of_a_quadratic_field_passes_all_three_programs(
+    file: Write, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Work package 7.1 of milestone 0.10, finding A of an audit of rc2.
+
+    Before, each of the three ended with a traceback and exit status 1.
+    """
+    path = str(file(LARGE_QUADRATIC_TEXT))
+
+    assert kellermap_check.__main__.main([path]) == 0
+    assert main(["verify", path]) == 0
+    capsys.readouterr()
+
+    assert main(["latex", path]) == 0
+    assert capsys.readouterr().out == to_latex(LARGE_QUADRATIC_TEXT)
 
 
 def test_latex_of_a_file_that_cannot_be_read_exits_with_two(

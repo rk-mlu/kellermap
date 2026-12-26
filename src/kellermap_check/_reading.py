@@ -275,8 +275,11 @@ class _Reader:
             a, b = self.number(pair[0]), self.number(pair[1])
             if domain.base == "ZZ_I" and (a.q != 1 or b.q != 1):
                 self.refuse("FMT-6", f"{value} is not a Gaussian integer")
-            root = sp.sqrt(domain.value) if domain.kind == "quadratic" else sp.I
-            return target.from_sympy(a + b * root)
+            if domain.kind == "base":
+                return target.from_sympy(a + b * sp.I)
+            # In the basis of FMT-5. from_sympy would identify a + b sqrt(d)
+            # numerically, and with SymPy 1.14 that fails on 10**76 sqrt(2).
+            return target.from_sympy(a) + target.from_sympy(b) * target.unit
         base = Domain("base", domain.base, (), "", 0, BASES[domain.base])
         if domain.kind == "polynomial":
             return self.polynomial(target.ring, base, value)
