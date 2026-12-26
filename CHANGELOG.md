@@ -5,6 +5,45 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc3
+
+The third release candidate. It corrects what the audit of `0.10.0rc2` found,
+and a defect found while those corrections were made. All three defects were
+shipped with `0.9.0`.
+
+### Corrected
+
+- A valid certificate over a real quadratic field with a large coordinate
+  failed in both readers, and `dumps` refused it. Both readers now build an
+  element from its two rationals in the basis of FMT-5, and `dumps` splits a
+  coordinate into them.
+- A wrong image or a wrong determinant whose value has more digits than
+  Python writes made `verify()` raise an error without an obligation. A
+  message now writes a note in place of such a value, and the failure keeps
+  its obligation and its place, STEP-1.
+- A collision read back from its file could compare unequal to the one
+  written, though FMT-12 says it is equal. The normal form of
+  `kellermap.canonical` now writes a number of a quadratic field as
+  `a + b sqrt(d)` and clears a square root from a denominator. A collision at a
+  cube root that is an integer was written over a quadratic field, and two
+  collisions for which FMT-8 names a domain were refused. All of them are
+  written as FMT-8 says now.
+- Four smaller points of the audit: the field of the collision hull, where
+  WP 5 uses that the map is Keller, a test of the LaTeX view, and two old
+  wordings.
+
+### Changed
+
+`docs/contracts.md` amends STEP-1 and says under `Collision` what the normal
+form decides. FMT-12 is unchanged; the code was changed to follow it.
+
+### Evidence
+
+`docs/roadmap.md` under "The audit of the second candidate" has the table of
+findings, and the paragraphs of WP 7.1 to WP 7.4 say what changed and which
+test failed before. `docs/errata.md` has an entry for each defect that `0.9.0`
+shipped.
+
 ## 0.10.0rc2
 
 The second release candidate. It corrects what the audit of `0.10.0rc1`

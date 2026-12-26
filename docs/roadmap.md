@@ -1030,22 +1030,25 @@ All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
 WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
 The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
 
-What a reviewer of `0.10.0rc2` should read first. The section "The audits",
-with its table of findings, and the paragraphs of WP 6.1 to WP 6.6, which
-say for each finding what changed and which test failed before. Then the
-argument for `n + r + 1` under WP 5, as WP 6.1 corrected it, with the
-intertwining identity the audit proved; WP 6.1.2 says whose construction it
-is. Then the six amendments of the candidate in `docs/contracts.md`: CHK-7,
-FMT-8 and TEX-5, FMT-6, FMT-5, and the search of the archives under "Files and
-the licence rule". Then the four entries of `docs/errata.md` that the
-candidate adds, each for a defect that `0.9.0` shipped.
+What a reviewer of `0.10.0rc3` should read first. The section "The audit of
+the second candidate", with its table of findings, and the paragraphs of WP 7.1
+to WP 7.4, which say for each finding what changed and which test failed
+before. WP 7.3 goes beyond the finding it started from and changes the normal
+form in which `Collision` compares, and `kellermap.canonical` states what that
+form now claims and what it does not. Then the amendment of STEP-1 in
+`docs/contracts.md` and the paragraph on the normal form under `Collision`.
+Then the three entries of `docs/errata.md` that the candidate adds, each for a
+defect that `0.9.0` shipped. What a reviewer of `0.10.0rc2` was asked to read
+first is still the way into the rest of the milestone: the section "The
+audits" and WP 6.1 to WP 6.6, then the argument for `n + r + 1` under WP 5.
 
 The literature was checked again for WP 2 when this milestone was planned, on
 the day `0.10.0rc1` was cut. It was searched again on 25 December 2026, when
-`0.10.0rc2` was cut, and nothing found changes a table of
-`docs/references.md`.
+`0.10.0rc2` was cut, and on 26 December 2026, when `0.10.0rc3` was cut.
+Nothing found changes a table of `docs/references.md`.
 
-`0.10.0rc1` was tagged after WP 5, and `0.10.0rc2` after WP 6.6.
+`0.10.0rc1` was tagged after WP 5, `0.10.0rc2` after WP 6.6, and `0.10.0rc3`
+after WP 7.4.
 
 ---
 
