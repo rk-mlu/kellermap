@@ -5,6 +5,42 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc4
+
+The fourth release candidate. It corrects what the audit of `0.10.0rc3`
+found. Three of the defects were shipped with `0.9.0` or earlier.
+
+### Corrected
+
+- `Collision.at`, `Collision.verify` and `Certificate.verify` accepted a
+  collision of an injective map when its points or the coefficients of the
+  map were floating-point numbers, since the evaluation was rounded. The
+  checker refused the files. A collision now refuses a `Float`, and
+  `verify()` refuses a map over an inexact domain or with a `Float`, COL-8.
+- A number of a quadratic field written as a quotient with five or more
+  square roots in the denominator kept its spelling, and a collision at it
+  read back unequal. The normal form now clears every square root from a
+  denominator, without a limit on the number of terms. `dumps` no longer
+  clears the denominator a second time.
+- Three smaller points of the audit: the Artin–Schreier example among the
+  reasons for COL-7 named the wrong map, `docs/architecture.md` described the
+  normal form as it was before, and `docs/contracts.md` counted its
+  amendments of milestone 0.10 short.
+
+### Changed
+
+`docs/contracts.md` adds COL-8, the first obligation of milestone 0.10. It
+amends the paragraph on the normal form under `Collision`, whose claim of
+`0.10.0rc3` was too wide. A collision with a `Float` coordinate, which the
+Python interface accepted before, is refused now.
+
+### Evidence
+
+`docs/roadmap.md` under "The audit of the third candidate" has the table of
+findings, and the paragraphs of WP 8.1 to WP 8.3 say what changed and which
+test failed before. `docs/errata.md` has an entry for each defect that a
+release shipped.
+
 ## 0.10.0rc3
 
 The third release candidate. It corrects what the audit of `0.10.0rc2` found,

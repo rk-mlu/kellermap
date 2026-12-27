@@ -43,7 +43,7 @@ machine-checkable certificate.
 
 ## Project Status
 
-Current version: **0.10.0rc3**
+Current version: **0.10.0rc4**
 
 DOI: [10.5281/zenodo.23839738](https://doi.org/10.5281/zenodo.23839738). That
 is the DOI of the newest release, reserved on Zenodo before that release. A
@@ -136,7 +136,7 @@ The figures stand in `docs/roadmap.md` under "Version 0.10" and in
 The second release candidate corrects what an external audit of the first
 found. `CHANGELOG.md` lists the corrections, and `docs/errata.md` records the
 ones that concern `0.9.0`. The third does the same for the audit of the
-second.
+second, and the fourth for the audit of the third.
 
 ### Next
 

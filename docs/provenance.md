@@ -122,15 +122,17 @@ of the Zenodo record both point here rather than repeating it, because a
 statement kept in three places diverges, and this repository has an errata page
 that says so four times over.
 
-**Tools.** Generative models were used in two separate roles. Each role had
-one model per milestone, and both models changed with milestone 0.8.
+**Tools.** Generative models were used in two separate roles. Both models
+changed with milestone 0.8. Each role had one model per milestone up to 0.9.
+In milestone 0.10 the writing model changed once, during the cut of
+`0.10.0rc4`.
 
 | milestones | writing the code, the tests and the documentation | auditing the release candidates |
 | --- | --- | --- |
 | up to 0.7 | Claude Opus 5 | ChatGPT 5.6 Sol |
 | 0.8 | Claude Opus 5.5 | ChatGPT 6.1 Sol |
 | 0.9 | Claude Opus 5.5 | ChatGPT 6.1 Sol |
-| 0.10 | Claude Opus 5.5 | ChatGPT Astra 6.3 |
+| 0.10 | Claude Opus 5.5, then Claude Opus 5.6 from the cut of `0.10.0rc4` on | ChatGPT Astra 6.3 |
 
 **What each did.** The writing model drafted source, tests, documentation and
 commit messages in a conversation with the maintainer, milestone by milestone
