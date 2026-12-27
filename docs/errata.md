@@ -1096,25 +1096,39 @@ read back to itself. A cube root of `-1` was refused under FMT-5, though it
 lies in `QQ(sqrt(-3))`. No verdict was wrong: COL-3 and COL-4 decide with
 `agree`, which found the points equal.
 
+The form also kept a large square factor in a radicand. With the primes
+`p = 65537` and `q = 65539`, a collision at `sqrt(p^2 q)` was written over
+`QQ(sqrt(q))` and read back at `p sqrt(q)`, and the two compared unequal. In a
+process that had written such a file, a second `Collision` at the same root
+could stop with an `AttributeError` that names no obligation: SymPy remembers
+the factorization `dumps` made, and its `sqrtdenest` does not expect a root
+that becomes a product when it is built again.
+
 **Found** in work package 7.1 of milestone 0.10, while the finding of the
 audit of `0.10.0rc2` on large coordinates was corrected. The cube roots were
 found by the work package that corrected it. The quotient with five roots was
 found by the audit of `0.10.0rc3`, after work package 7.3 had said the defect
-was corrected.
+was corrected. The square factor was found by the audit of `0.10.0rc4`, after
+work package 8.2 had said the same, and the `AttributeError` in work package
+9.1, by a test written for the square factor.
 
 **Now:** FMT-12 is unchanged, and the code follows it. The normal form writes
 a number of degree one or two as `a + b sqrt(d)`, and it clears every square
-root from a denominator, without a limit on the number of terms.
+root from a denominator, without a limit on the number of terms. It takes a
+square factor out of a radicand of at most 20 digits, and out of a longer one
+where another coordinate of the collision shows the factor.
 `docs/contracts.md` says so under `Collision`, and the module
-`kellermap.canonical` states the boundary. `tests/test_canonical.py` and
-`tests/test_certificate.py` hold the cases above, and five probes of
-`scripts/mutation_probe.py` remove the steps.
+`kellermap.canonical` states the boundary. `tests/test_canonical.py`,
+`tests/test_collision.py` and `tests/test_certificate.py` hold the cases above,
+and eleven probes of `scripts/mutation_probe.py` remove the steps.
 
 Work package 7.3 wrote this paragraph first, and it said that the form is
 reached wherever SymPy computes the minimal polynomial. That was wrong, since
 a number written with square roots did not go through its minimal polynomial,
 and `radsimp` cleared the denominator only up to four terms. Work package 8.2
-corrected the code and this paragraph. Neither was in a release.
+corrected the code and this paragraph. Neither was in a release. The roadmap
+and the module said after work package 8.2 that no file holds a radicand with
+a large square factor, and that was wrong as well.
 
 **Worth keeping:** a round trip that compares texts does not test the
 equality of the objects. Both halves of FMT-12 need a test of their own.

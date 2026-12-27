@@ -55,19 +55,25 @@ unequal.
   found ``sqrt(2)`` written as a quotient with five square roots below,
   which kept its spelling.
 
-Both steps run only where the expression holds such a radical, a function or
-a square root in its denominator. Everything else takes the path of 0.5,
-unchanged.
+Since work package 9.1 a third step takes square factors out of a radicand,
+before the others and after them. SymPy leaves ``sqrt(65537**2 * 65539)`` as
+it is.
+
+Each step runs only where the expression holds such a radical, a function, a
+square root in its denominator or a square factor. Everything else takes the
+path of 0.5, unchanged.
 
 What the normal form claims is therefore:
 
 * rational functions, decided by ``cancel`` as before;
 * square roots, including nested ones, denested by ``sqrtdenest``;
 * a number of degree one or two written with rationals, ``I`` and square
-  roots of integers, as ``a + b*sqrt(d)``. After the denominator is
-  cleared, the number is a sum of distinct square roots with rational
-  coefficients, and those are linearly independent, so the sum is
-  ``a + b*sqrt(d)``. No minimal polynomial is computed for it;
+  roots of integers, as ``a + b*sqrt(d)``. After the square factors are
+  taken out and the denominator is cleared, the number is a sum of distinct
+  square roots with rational coefficients, and those are linearly
+  independent, so the sum is ``a + b*sqrt(d)``. No minimal polynomial is
+  computed for it. ``d`` is square-free if it has at most
+  ``RADICAND_DIGITS`` digits;
 * a number of degree one or two in any other spelling whose minimal
   polynomial SymPy computes, and rational functions with such numbers as
   coefficients.
@@ -79,13 +85,18 @@ What it does not claim, and this is the honest boundary rather than a defect:
   is zero, and Ramanujan's identity of cube roots is such a case. A file
   cannot hold such a number;
 * a number whose minimal polynomial SymPy cannot compute;
-* a square root whose radicand has the square of a large prime as a factor.
-  SymPy takes small square factors out of a radicand, and a large one only
-  where the rest is a perfect power. So ``sqrt(p*q) * sqrt(p)`` stays
-  ``sqrt(p**2 * q)`` for a prime ``p`` of 21 digits and a prime ``q`` of 10,
-  and it is not written as ``p*sqrt(q)``. ``dumps`` refuses such a
-  coordinate under FMT-5, which limits the digits of a radicand, so no file
-  holds one.
+* a square factor of a radicand of more than ``RADICAND_DIGITS`` digits, if
+  no other radicand shows it. SymPy takes small square factors out of a
+  radicand, and a large one only where the rest is a perfect power.
+  ``square_factors`` takes out the others where it can. It splits the
+  radicands it is given by greatest common divisors, without a limit, and it
+  factors a radicand within the limit. So ``sqrt(p**2 * q)`` alone, for a
+  prime ``p`` of 21 digits and a prime ``q`` of 10, is not written as
+  ``p*sqrt(q)``, and ``dumps`` refuses it under FMT-5. Beside ``sqrt(q)`` it
+  is written so. ``Collision`` therefore passes the radicands of all its
+  coordinates together. Until work package 9.1 of milestone 0.10 this page
+  said that no file holds such a root. An audit of ``0.10.0rc4`` found a
+  radicand of 15 digits whose file read back unequal.
 
 Gao's map, which is why this was measured, has a collision over ``Q(sqrt(-23))``
 -- a quadratic extension, inside what is claimed. A later example over a cubic
@@ -111,10 +122,18 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable
+from functools import lru_cache
 from typing import Any, cast
 
 import sympy as sp
 from sympy.polys.polyerrors import NotAlgebraic, PolynomialError
+
+RADICAND_DIGITS = 20
+"""The most digits of a radicand that is factored, FMT-5.
+
+A radicand is factored to find its square-free part, and the time that takes
+grows quickly with its length.
+"""
 
 
 def canonical(value: sp.Expr | Any) -> sp.Expr:
@@ -132,13 +151,91 @@ def canonical(value: sp.Expr | Any) -> sp.Expr:
     only selects a root of degree one or two, and that root is the normal
     form.
     """
-    expression = _rational(sp.sqrtdenest(sp.expand(sp.sympify(value))))
+    # First, and not only for the form: see _extracted on ``sqrtdenest``.
+    expression = _extracted(sp.sympify(value))
+    expression = _rational(sp.sqrtdenest(sp.expand(expression)))
     if not _plain(expression):
         expression = _rational(sp.expand(_reduced(expression)))
     if _plain(expression) and _rooted(sp.fraction(expression)[1]):
         expression = _rational(sp.expand(_cleared(expression)))
 
-    return expression
+    # Again, since a product of two roots can bring a square into a radicand.
+    return _extracted(expression)
+
+
+def square_factors(values: Iterable[sp.Expr]) -> dict[sp.Expr, sp.Expr]:
+    """Return the square roots of ``values`` that hold a square factor, each
+    with the form ``k*sqrt(m)`` that replaces it.
+
+    The keys are the roots as they stand in ``values``. A root that SymPy
+    would write otherwise if it were built now is among them, see
+    ``_extracted``.
+
+    The radicands of all the values are written over one base of pairwise
+    coprime integers. A base element that is a square leaves the root, and so
+    does the even part of the exponent of any other. What stays under a root
+    is a product of distinct base elements, none of them a square. Two such
+    products that differ have a quotient that is not a square, so their roots
+    are linearly independent over the rationals.
+
+    This finds a square factor that two radicands show together, at any
+    length, and factors nothing. A square factor that no other radicand shows
+    is found by ``_square_part``, within ``RADICAND_DIGITS``.
+    """
+    roots = {
+        root
+        for value in values
+        for root in _roots(value)
+        if root.base.is_Integer and root.base > 1
+    }
+    base = _coprime_base(sorted(int(root.base) for root in roots))
+
+    changes = {}
+    for root in roots:
+        outside, inside = 1, 1
+        for b in base:
+            count = _multiplicity(b, int(root.base))
+            half = math.isqrt(b)
+            if half * half == b:
+                outside *= half**count
+            else:
+                outside *= b ** (count // 2)
+                inside *= b ** (count % 2)
+        if inside < 10**RADICAND_DIGITS:
+            part = _square_part(inside)
+            outside, inside = outside * part, inside // part**2
+        replacement = outside * sp.sqrt(inside)
+        if replacement != root:
+            changes[root] = replacement
+
+    return changes
+
+
+@lru_cache(maxsize=256)
+def _square_part(n: int) -> int:
+    """Return the largest integer whose square divides ``n``, by factoring.
+
+    The cache is for the comparisons of one collision, which meet the same
+    few radicands again and again.
+    """
+    return math.prod(int(p) ** (int(e) // 2) for p, e in sp.factorint(n).items())
+
+
+def _extracted(expression: sp.Expr) -> sp.Expr:
+    """Return the expression without the square factors of its radicands.
+
+    SymPy remembers the factorizations it has made. A root it kept as
+    ``sqrt(p**2 * q)`` becomes ``p*sqrt(q)`` when it is built again after the
+    radicand was factored, and ``dumps`` factors it. ``sqrtdenest`` of SymPy
+    1.14 builds the root again, expects a root, and stops with an
+    ``AttributeError``. So ``canonical`` calls this before ``sqrtdenest``.
+    The defect was found in work package 9.1 of milestone 0.10.
+    """
+    changes = square_factors([expression])
+    if not changes:
+        return expression
+
+    return _rational(sp.expand(expression.xreplace(changes)))
 
 
 def _rational(expression: sp.Expr) -> sp.Expr:

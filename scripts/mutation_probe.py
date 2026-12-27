@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 145 probes. That sentence is held against ``PROBES`` by
+The set holds 151 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -1067,6 +1067,48 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap/canonical.py",
         "            if _vanishes(value - root):",
         "            if True:",
+    ),
+    Probe(
+        "FMT-12",
+        "a square factor of a radicand within the limit stays",
+        "src/kellermap/canonical.py",
+        "        if inside < 10**RADICAND_DIGITS:",
+        "        if False:",
+    ),
+    Probe(
+        "FMT-12",
+        "a radicand of any length is factored for the normal form",
+        "src/kellermap/canonical.py",
+        "        if inside < 10**RADICAND_DIGITS:",
+        "        if True:",
+    ),
+    Probe(
+        "FMT-12",
+        "a square among the common factors of the radicands stays",
+        "src/kellermap/canonical.py",
+        "            if half * half == b:",
+        "            if False:",
+    ),
+    Probe(
+        "FMT-12",
+        "a square factor reaches sqrtdenest",
+        "src/kellermap/canonical.py",
+        "    expression = _extracted(sp.sympify(value))",
+        "    expression = sp.sympify(value)",
+    ),
+    Probe(
+        "FMT-12",
+        "a square factor of a product of two roots stays",
+        "src/kellermap/canonical.py",
+        "    return _extracted(expression)",
+        "    return expression",
+    ),
+    Probe(
+        "FMT-12",
+        "a coordinate does not see the radicands of the others",
+        "src/kellermap/collision.py",
+        "        if changes:\n            collected",
+        "        if False:\n            collected",
     ),
     Probe(
         "DSC-1",

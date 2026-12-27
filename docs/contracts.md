@@ -68,9 +68,10 @@ with parameters over a map over a base, since work package 6.5 FMT-6 limits
 the number of digits, since work package 6.6 FMT-5 limits the radicand of a
 quadratic field, since work package 7.2 STEP-1 writes a note in place of a
 value too long to write, and since work package 7.3 a paragraph under
-`Collision` says what its normal form is, amended in work package 8.2. Work
-package 8.3 corrects an example among the reasons for COL-7, which changes no
-obligation.
+`Collision` says what its normal form is, amended in work packages 8.2 and
+9.1. Work package 9.1 also adds to FMT-5 which square roots `dumps` does not
+split. Work package 8.3 corrects an example among the reasons for COL-7, which
+changes no obligation.
 
 Until work package 8.3 this paragraph counted eight places and ended with
 work package 6.6. An audit of `0.10.0rc3` found the two of milestone 0.10
@@ -433,14 +434,38 @@ apart from `Rational(1, 4)`, as everywhere else in SymPy, and COL-8 keeps the
 The normal form writes a number of degree one or two as `a + b sqrt(d)` with
 rational `a` and `b`, and it clears every square root from a denominator. A
 number written with rationals, `i` and square roots of integers is always
-written so. A number in any other spelling is written so wherever SymPy
-computes its minimal polynomial. The readers of FMT-5 give every coordinate in
-that form, so a collision read back from its file compares equal to the
+written so, and the next paragraph says when `d` is square-free. A number in
+any other spelling is written so wherever SymPy computes its minimal
+polynomial. The readers of FMT-5 give every coordinate in that form, so a collision read back from its file compares equal to the
 collision written, as FMT-12 asks. A number of higher degree keeps its
 spelling, and a file cannot hold one. *Added in work package 7.3 of milestone
 0.10.* Before, the normal form kept `1/(1 + sqrt(2))` and the cube root of
 `7 + 5 sqrt(2)` as they were written, and both read back as another collision.
 The code was changed and FMT-12 was not. `docs/errata.md` records the defect.
+
+A square factor is taken out of a radicand in two ways. First, the radicands
+of all coordinates of the collision, its points and its image, are split into
+pairwise coprime factors by greatest common divisors, and every square among
+these factors is taken out. This needs no factorization into primes and has no
+limit on the number of digits. Afterwards the square roots of different
+radicands are linearly independent over the rationals. Second, a radicand that
+then has at most 20 digits, the limit of FMT-5, is factored, and it becomes
+square-free. A longer radicand is not factored. So `sqrt(p^2 q)` for a prime
+`p` of 21 digits keeps its spelling when no other coordinate shares a factor
+with it, and it is written `p sqrt(q)` when another coordinate holds
+`sqrt(q)`. In the first case two collisions that are equal by value can compare
+unequal, and `dumps` refuses such a collision under FMT-5. COL-3 and COL-4 are
+not affected, because they compare two values by their difference, and the
+difference holds the radicands of both.
+
+*The paragraph above was added in work package 9.1 of milestone 0.10.* Before,
+the normal form left the square factors to SymPy, which takes out small ones
+and keeps a large one. `sqrt(p^2 q)` with `p = 65537` and `q = 65539` was
+written to a file over `QQ(sqrt(q))` and read back as `p sqrt(q)`, and the two
+collisions compared unequal. Multiplied by `10^100` it was refused under FMT-5,
+though `p sqrt(q)` with the same factor was written. An audit of `0.10.0rc4`
+found it. FMT-8 and FMT-12 are unchanged, and the code was changed to follow
+them.
 
 *Amended in work package 8.2 of milestone 0.10.* Work package 7.3 wrote that
 the form is reached "wherever SymPy computes its minimal polynomial". That was
@@ -2889,12 +2914,23 @@ check that `d` is square-free, a reader factors it, and the time a
 factorization takes grows quickly with the number of digits. The only
 radicand the project uses is `-23`.
 
+For the same reason `dumps` does not factor a longer radicand to look for a
+square factor. A coordinate `sqrt(n)`, where `n` has more than 20 digits and
+the paragraph on the normal form under `Collision` finds no square factor of
+it, is refused under this obligation. This holds also when the square-free part
+of `n` is short, so that FMT-8 would name a field for it. The same collision
+written with `sqrt(d)`, for the square-free part `d`, is written.
+
 *Amended in work package 6.6 of milestone 0.10.* The paragraph above was
 added. Before, the radicand was limited only by the length of a number, and
 both readers factored whatever stood there. A product of two primes of 31
 digits each kept either reader busy for more than a minute. This was found
 while work package 6.5 was tested, and not by the audit of `0.10.0rc1`.
 `docs/errata.md` records it, since `0.9.0` shipped it.
+
+*Amended in work package 9.1 of milestone 0.10.* The paragraph on a square
+factor was added. The refusal existed since work package 6.6 and was named only
+in the docstring of `kellermap.canonical`.
 
 **FMT-6 — Exact numbers, one spelling each.** Every coefficient is a
 JSON string, a `NUMBER`. An integer is written in decimal, with a minus sign

@@ -39,6 +39,7 @@ from sympy.polys.rings import PolyElement, PolyRing
 from .bcw.homogenization import HomogenizationStep
 from .bcw.step import BCWStep, Carried, Fresh
 from .bcw.unipotent import UnipotentStep
+from .canonical import RADICAND_DIGITS
 from .collision import Collision
 from .compression import CompressionStep
 from .descent import DescentStep
@@ -84,13 +85,6 @@ changes the limit of the process.
 
 _BOUND = 10**DIGITS
 """The least integer with more than ``DIGITS`` digits."""
-
-RADICAND_DIGITS = 20
-"""The most digits of the radicand of a quadratic field, FMT-5.
-
-A radicand is factored to find its square-free part, and the time that takes
-grows quickly with its length.
-"""
 
 _BASE_DOMAINS: dict[str, Any] = {
     "ZZ": sp.ZZ,

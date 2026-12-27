@@ -50,6 +50,7 @@ from kellermap.descent import DescentStep
 from kellermap.errors import TOO_LONG
 
 from . import chains
+from .roots import kept
 
 x, y, z, u, T = sp.symbols("x y z u T")
 
@@ -1949,3 +1950,75 @@ def test_a_spelling_of_a_point_reads_back_to_the_same_collision(
 
     assert json.loads(made.dumps())["collisions"][0]["domain"] == domain
     assert round_trip(made).verify() is None
+
+
+# --------------------------------------------------------------------------
+# A square factor of a radicand, work package 9.1 of milestone 0.10
+# --------------------------------------------------------------------------
+
+HIDDEN_P, HIDDEN_Q = 65537, 65539
+"""Two primes. SymPy keeps ``sqrt(HIDDEN_P**2 * HIDDEN_Q)`` as it is."""
+
+
+@pytest.mark.usefixtures("sympy_forgets")
+@pytest.mark.parametrize("scale", [1, 10**100], ids=["one", "10**100"])
+@pytest.mark.parametrize(
+    "unit",
+    [sp.Integer(1), sp.I, sp.Rational(1, 7)],
+    ids=["real", "imaginary", "a seventh"],
+)
+def test_two_spellings_with_a_square_factor_are_one_collision(
+    unit: sp.Expr, scale: int
+) -> None:
+    """FMT-12 and FMT-8. ``sqrt(p**2 * q)`` and ``p*sqrt(q)`` are one number.
+
+    The collision written with the first one read back unequal, and with the
+    factor ``10**100`` it was refused under FMT-5, while the second was
+    written. An audit of ``0.10.0rc4`` found it.
+    """
+    root = unit * scale * kept(HIDDEN_P**2 * HIDDEN_Q)
+    taken = unit * scale * HIDDEN_P * sp.sqrt(HIDDEN_Q)
+    first, second = squared((root, 0), (-root, 0)), squared((taken, 0), (-taken, 0))
+
+    assert round_trip(first).verify() is None
+    assert first.dumps() == second.dumps()
+    assert first.collisions == second.collisions
+
+
+LONG_P, LONG_R = sp.nextprime(10**20), sp.nextprime(10**21)
+
+
+@pytest.mark.usefixtures("sympy_forgets")
+@pytest.mark.parametrize(
+    "points",
+    [
+        (sp.sqrt(HIDDEN_Q), kept(LONG_P**2 * HIDDEN_Q)),
+        (kept(LONG_R**2 * HIDDEN_Q), kept(LONG_P**2 * HIDDEN_Q)),
+    ],
+    ids=["beside the short root", "beside another long one"],
+)
+def test_a_long_radicand_is_written_where_another_shows_its_field(
+    points: tuple[sp.Expr, ...],
+) -> None:
+    """The first case was written and read back unequal. The second was
+    refused, though FMT-8 names the field ``QQ(sqrt(HIDDEN_Q))`` for it."""
+    constant = PolynomialMap((x,), (sp.S.Zero,))
+    collision = Collision.at(constant, [(point,) for point in points])
+    made = Certificate(constant, ((0, collision),))
+    domain = json.loads(made.dumps())["collisions"][0]["domain"]
+
+    assert domain == {"quadratic": str(HIDDEN_Q)}
+    assert round_trip(made).verify() is None
+
+
+@pytest.mark.usefixtures("sympy_forgets")
+def test_a_long_radicand_alone_is_refused() -> None:
+    """The boundary FMT-5 names, and the control for the test above. The same
+    collision written with the short root is written."""
+    root, short = kept(LONG_P**2 * HIDDEN_Q), LONG_P * sp.sqrt(HIDDEN_Q)
+
+    with pytest.raises(VerificationError) as failure:
+        squared((root, 0), (-root, 0)).dumps()
+    assert failure.value.obligation == "FMT-5"
+    assert failure.value.location == "collision 0"
+    assert round_trip(squared((short, 0), (-short, 0))).verify() is None

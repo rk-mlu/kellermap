@@ -12,9 +12,20 @@ The regression tests at the end record exactly these two directions.
 
 import pytest
 import sympy as sp
+from sympy.core.cache import clear_cache
 
 from kellermap import Collision, PolynomialMap, VerificationError
-from kellermap.canonical import _automorphisms, _coprime_base, agree, canonical, is_zero
+from kellermap.canonical import (
+    RADICAND_DIGITS,
+    _automorphisms,
+    _coprime_base,
+    agree,
+    canonical,
+    is_zero,
+    square_factors,
+)
+
+from .roots import kept
 
 T = sp.Symbol("T")
 x, y = sp.symbols("x y")
@@ -253,6 +264,10 @@ FIVE = (2, 3, 5, 6, 10)
 SEVEN = (2, 3, 5, 6, 7, 10, 11)
 NINE = (-2, -1, 2, 3, 5, 6, 7, 10, 11)
 
+P, Q, R = 65537, 65539, 65543
+"""Three primes. SymPy keeps ``sqrt(P**2 * Q)``, of 15 digits, as it is."""
+
+
 QUADRATIC_SPELLINGS = [
     (1 / (1 + ROOT), ROOT - 1),
     (3 / (2 - ROOT), 3 + 3 * ROOT / 2),
@@ -271,6 +286,16 @@ QUADRATIC_SPELLINGS = [
     (spread(sp.Rational(1, 3) + sp.sqrt(-23), NINE), sp.Rational(1, 3) + sp.sqrt(-23)),
     (spread(T + ROOT, FIVE), T + ROOT),
     (spread(ROOT, (6, 10, 15)), ROOT),
+    (kept(P**2 * Q), P * sp.sqrt(Q)),
+    (sp.I * kept(P**2 * Q), P * sp.sqrt(-Q)),
+    (T * kept(P**2 * Q) + 1, P * T * sp.sqrt(Q) + 1),
+    (sp.sqrt(P * Q) / sp.sqrt(P * R), sp.sqrt(Q * R) / R),
+    (sp.sqrt(P * Q) * (1 + sp.sqrt(P)), sp.sqrt(P * Q) + P * sp.sqrt(Q)),
+    (
+        sp.sqrt(P * Q) / (T + sp.sqrt(P)),
+        (T * sp.sqrt(P * Q) - P * sp.sqrt(Q)) / (T**2 - P),
+    ),
+    (1 / (T + kept(P**2 * Q)), (T - P * sp.sqrt(Q)) / (T**2 - P**2 * Q)),
 ]
 """Pairs of one value: a spelling, and the form ``a + b sqrt(d)``.
 
@@ -280,6 +305,7 @@ irreducible.
 """
 
 
+@pytest.mark.usefixtures("sympy_forgets")
 @pytest.mark.parametrize(("spelling", "form"), QUADRATIC_SPELLINGS)
 def test_a_number_of_a_quadratic_field_has_one_normal_form(
     spelling: sp.Expr, form: sp.Expr
@@ -289,6 +315,7 @@ def test_a_number_of_a_quadratic_field_has_one_normal_form(
     assert canonical(canonical(spelling)) == canonical(spelling)
 
 
+@pytest.mark.usefixtures("sympy_forgets")
 @pytest.mark.parametrize(("spelling", "form"), QUADRATIC_SPELLINGS)
 def test_the_normal_form_keeps_the_value(spelling: sp.Expr, form: sp.Expr) -> None:
     """The negative control: a normal form that took the other root of a
@@ -332,3 +359,85 @@ def test_what_is_not_in_a_quadratic_field_keeps_its_spelling(value: sp.Expr) -> 
     """A number of higher degree, a transcendental number and a root of a
     symbol stay as they are. A file cannot hold any of them."""
     assert canonical(value) == sp.cancel(sp.together(value))
+
+
+# --------------------------------------------------------------------------
+# A square factor of a radicand, work package 9.1 of milestone 0.10
+# --------------------------------------------------------------------------
+
+LARGE_P, LARGE_R = sp.nextprime(10**20), sp.nextprime(10**21)
+"""Two primes of 21 and 22 digits, so ``LARGE_P**2`` is past the limit."""
+
+
+@pytest.mark.usefixtures("sympy_forgets")
+def test_sympy_keeps_a_square_factor_until_it_has_factored_the_radicand() -> None:
+    """SymPy remembers factorizations, and ``sqrtdenest`` stopped at a root
+    made before one: it builds the root again and gets a product.
+
+    ``dumps`` factors a radicand, so a second collision at the same root could
+    stop with an ``AttributeError``. The last lines are the control: SymPy has
+    the behavior this test is about.
+    """
+    p, q = P, Q
+    root = kept(p**2 * q)
+    assert sp.sqrt(p**2 * q) == root
+
+    sp.factorint(p**2 * q)
+    clear_cache()
+    assert canonical(root) == p * sp.sqrt(q)
+    assert canonical(1 + root) == 1 + p * sp.sqrt(q)
+
+    clear_cache()
+    assert sp.sqrt(p**2 * q) == p * sp.sqrt(q) != root
+    with pytest.raises(AttributeError):
+        sp.sqrtdenest(root)
+
+
+@pytest.mark.usefixtures("sympy_forgets")
+def test_a_second_radicand_shows_a_square_factor_of_any_length() -> None:
+    """Greatest common divisors find it, and nothing is factored.
+
+    In the second case neither radicand is within the limit, and what they
+    share is not a prime but the factor under both roots.
+    """
+    root, other = kept(LARGE_P**2 * Q), kept(LARGE_R**2 * Q)
+
+    assert square_factors([root, sp.sqrt(Q)]) == {root: LARGE_P * sp.sqrt(Q)}
+    assert square_factors([root, other]) == {
+        root: LARGE_P * sp.sqrt(Q),
+        other: LARGE_R * sp.sqrt(Q),
+    }
+
+
+@pytest.mark.usefixtures("sympy_forgets")
+def test_a_long_radicand_is_not_factored() -> None:
+    """The boundary. Alone, the root shows no square factor, and with a root
+    that shares nothing it shows none either."""
+    root = kept(LARGE_P**2 * Q)
+
+    assert LARGE_P**2 * Q > 10**RADICAND_DIGITS
+    assert square_factors([root]) == {}
+    assert square_factors([root, sp.sqrt(R)]) == {}
+    assert canonical(root) == root
+
+
+@pytest.mark.usefixtures("sympy_forgets")
+def test_an_odd_power_under_a_root_keeps_one_factor() -> None:
+    """``P**3 * Q`` beside ``P * R``: the base has ``P``, ``Q`` and ``R``, and
+    the exponent three gives one ``P`` outside and one inside."""
+    root = kept(P**3 * Q)
+
+    assert square_factors([root, sp.sqrt(P * R)]) == {root: P * sp.sqrt(P * Q)}
+    assert square_factors([sp.sqrt(P * R), sp.sqrt(P * Q)]) == {}
+
+
+@pytest.mark.usefixtures("sympy_forgets")
+@pytest.mark.parametrize("p", [P, LARGE_P], ids=["15 digits", "45 digits"])
+def test_the_comparison_sees_through_a_square_factor(p: int) -> None:
+    """COL-3 and COL-4 rest on ``agree``. Two spellings agree at any length,
+    since their difference holds both, and two numbers do not."""
+    root = kept(p**2 * Q)
+
+    assert agree(root, p * sp.sqrt(Q))
+    assert not agree(root, -p * sp.sqrt(Q))
+    assert not agree(root, (p + 1) * sp.sqrt(Q))

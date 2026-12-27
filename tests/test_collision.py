@@ -14,6 +14,8 @@ import sympy as sp
 
 from kellermap import Collision, InvariantError, PolynomialMap, VerificationError
 
+from .roots import kept
+
 x, y = sp.symbols("x y")
 
 # F(x, y) = (x^2, y) identifies (1, 0) and (-1, 0).
@@ -462,3 +464,32 @@ def test_the_normalized_image_is_the_one_bcw17_carries() -> None:
     assert moved.points == collision.points
     assert moved.image == (sp.Integer(0), sp.Integer(0), sp.Rational(-1, 4))
     assert moved.verify(normalized) is None
+
+
+# --------------------------------------------------------------------------
+# A square factor of a radicand, work package 9.1 of milestone 0.10
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.usefixtures("sympy_forgets")
+@pytest.mark.parametrize("p", [65537, 10**20 + 39], ids=["15 digits", "45 digits"])
+def test_a_point_with_a_square_factor_is_not_a_second_point(p: int) -> None:
+    """COL-4 at two spellings of one point, on an injective map. No release
+    accepted this, and the pair with the sign changed is the control."""
+    root, taken = kept(p**2 * 65539), p * sp.sqrt(65539)
+
+    with pytest.raises(InvariantError, match="COL-4"):
+        Collision([(root,), (taken,)], (0,))
+    assert Collision([(root,), (-taken,)], (0,)).points == ((taken,), (-taken,))
+
+
+@pytest.mark.usefixtures("sympy_forgets")
+def test_the_image_shows_a_square_factor_of_a_point() -> None:
+    """Equality and hash take every coordinate, and so does the common base of
+    the radicands. Here only the image holds the short root."""
+    p, root = 10**20 + 39, sp.sqrt(65539)
+    long = Collision([(kept(p**2 * 65539),), (0,)], (root,))
+    short = Collision([(p * root,), (0,)], (root,))
+
+    assert long == short
+    assert hash(long) == hash(short)

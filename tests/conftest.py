@@ -32,6 +32,14 @@ from kellermap import (
     over_field,
 )
 
+from .roots import forget
+
+
+@pytest.fixture
+def sympy_forgets() -> None:
+    """Clear what SymPy remembers before the test, see ``roots.py``."""
+    forget()
+
 
 @pytest.fixture(scope="session")
 def thompson_compressed() -> CompressionStep:

@@ -1131,8 +1131,10 @@ caught.
 
 One boundary is named rather than closed. SymPy takes a large square factor
 out of a radicand only where the rest is a perfect power, so `sqrt(p**2 * q)`
-can stay as it is, and it is not written `p sqrt(q)`. `dumps` refuses such a
-coordinate under FMT-5, so no file holds one.
+can stay as it is, and it is not written `p sqrt(q)`. This paragraph went on
+that `dumps` refuses such a coordinate under FMT-5, so that no file holds one.
+That was wrong. The audit of `0.10.0rc4` found a file that does, and WP 9.1
+corrects it.
 
 WP 8.3 is done. It takes the three points of finding D. None of them changes
 a figure.
@@ -1152,6 +1154,67 @@ a figure.
    audit asked as well that the roadmap say when a result of a probe was
    measured. The paragraph of WP 7.1 now says it.
 
+### The audit of the fourth candidate
+
+`0.10.0rc4` was tagged after WP 8.3. Its audit found the defects of the third
+candidate corrected. It recomputed the nine rows of the rank table, both hulls
+and the three certificate files, and found no defect in them. It found two
+defects in the normal form of `kellermap.canonical` and two wrong sentences,
+and it recommended a fifth candidate for them.
+
+| finding | defect | since |
+| ---: | --- | --- |
+| A | a collision at `sqrt(p^2 q)` read back unequal, and with a large factor `dumps` refused it, while `p sqrt(q)` was written | `0.9.0` |
+| B | the clearing of a denominator multiplies by a conjugate that changes nothing, and squares the denominator each time | `0.10.0rc4` |
+| C | the roadmap on the patch of the audit of `0.10.0rc3`, and on the radicands no file holds | `0.10.0rc4` |
+
+No verdict was wrong. COL-4 was tried on seven pairs of spellings of one point,
+with radicands of up to 65 digits, and it refused each on `0.9.0` and on
+`0.10.0rc4`. The audit came with a patch for all three.
+
+### The packages of the fifth candidate
+
+**WP 9.1** corrects finding A and the second sentence of finding C, which is a
+claim about A. **WP 9.2** corrects finding B. **WP 9.3** corrects the first
+sentence of finding C.
+
+WP 9.1 is done. The paragraphs on the normal form in `docs/contracts.md`, under
+`Collision` and under FMT-5, were written first. FMT-8 and FMT-12 are unchanged.
+`square_factors` in `kellermap.canonical` writes the radicands over the base of
+pairwise coprime integers that WP 8.2 introduced for the denominators, and
+takes out every square. `Collision` passes the radicands of all its
+coordinates together. What then stays within 20 digits is factored.
+
+This is not the patch of the audit. The patch divides a long radicand by each
+short one it finds and tests the quotient for a square, so it needs the short
+root in some coordinate. Two long radicands `p^2 q` and `r^2 q` have the field
+`QQ(sqrt(q))` and no short root. The patch leaves their collision refused, and
+the common base finds `q`. The maintainer chose the common base.
+
+A second defect was found on the way, and `0.9.0` has it. SymPy remembers the
+factorizations it has made. Once a radicand was factored, and `dumps` factors
+it, `sqrt(p^2 q)` becomes `p sqrt(q)` when it is built again. `sqrtdenest` of
+SymPy 1.14 builds a root again, expects a root, and stops with an
+`AttributeError`. So a second collision at a root that was made before the
+first `dumps` could stop there. `canonical` now takes out the square factors
+before it calls `sqrtdenest`. The patch of the audit has the defect.
+
+The same memory hid gaps in the first draft of the tests. A test parameter
+taught SymPy the factorization, and the tests after it passed without the code
+they are about. Two probes were missed for that reason and for a missing case.
+`tests/roots.py` now builds the roots without evaluation, and a fixture clears
+the memory of SymPy before each of these tests.
+
+On the old code 21 of the new cases fail, three of them because
+`square_factors` does not exist there. The checks of the value, the refusal of a long root alone and the comparisons
+by `agree` pass there, and they are the controls. Six probes of
+`scripts/mutation_probe.py` remove the steps.
+
+One boundary remains, and FMT-5 names it now. A root whose radicand has more
+than 20 digits, alone in its collision, is refused by `dumps`, although FMT-8
+may name a field for it. To find the field would take a factorization without
+a limit.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1159,6 +1222,7 @@ All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
 WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
 The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
 The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and all of them are done.
+The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and WP 9.1 is done.
 
 What a reviewer of `0.10.0rc4` should read first. The section "The audit of
 the third candidate", with its table of findings, and the paragraphs of WP 8.1

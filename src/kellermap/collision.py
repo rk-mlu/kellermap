@@ -25,7 +25,7 @@ from typing import Any
 
 import sympy as sp
 
-from .canonical import agree, canonical
+from .canonical import agree, canonical, square_factors
 from .errors import InvariantError, VerificationError, shown
 from .polynomial_map import PolynomialMap
 
@@ -83,6 +83,12 @@ class Collision:
 
         if not target:
             raise InvariantError("COL-1", "A collision needs at least one coordinate.")
+
+        # One coordinate can show a square factor in the radicand of another.
+        changes = square_factors(v for point in (*collected, target) for v in point)
+        if changes:
+            collected = tuple(_replaced(point, changes) for point in collected)
+            target = _replaced(target, changes)
 
         _reject_repeated_points(collected)
 
@@ -381,6 +387,11 @@ def _coerce_point(point: Iterable[sp.Expr]) -> Point:
         coordinates.append(canonical(value))
 
     return tuple(coordinates)
+
+
+def _replaced(point: Point, changes: dict[sp.Expr, sp.Expr]) -> Point:
+    """Return the point with each square root written as ``changes`` says."""
+    return tuple(canonical(coordinate.xreplace(changes)) for coordinate in point)
 
 
 def _reject_repeated_points(points: tuple[Point, ...]) -> None:
