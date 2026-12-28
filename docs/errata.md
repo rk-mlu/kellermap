@@ -1319,3 +1319,27 @@ the nineteen-dimensional map, and the paragraph says where it stands.
 
 **Worth keeping:** a sentence about the suite is a claim about the code, and
 `tests/data.py` is part of the suite even though no distribution ships it.
+
+## Two spellings of one number were accepted as two points
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** under COL-4, that
+equality of points is decided by value, so that two spellings of one point are
+one point.
+
+**True:** that held for the numbers whose normal form `kellermap.canonical`
+finds. `sin(1)^2 + cos(1)^2` and `1` were accepted as two points, and so were
+`log(6)` and `log(2) + log(3)`, and `e^i` and `cos(1) + i sin(1)`. The same
+held for functions of a parameter. `dumps` refuses each of these numbers, so
+no file held such a collision.
+
+**Found** when the findings of the audit of `0.10.0rc5` were checked. The audit
+does not name it. `0.9.0` has it as well.
+
+**Now:** COL-4 asks for a proof that two points are distinct, and it says which
+proofs there are. A pair without one is refused. `tests/test_canonical.py` and
+`tests/test_collision.py` hold the cases.
+
+**Worth keeping:** a number that a program computes is not a proof that the
+exact value is not zero, unless the program also bounds the error. The strict
+evaluation of SymPy was tried first. It returned `-3e-135` for the error
+function at `sin(1)^2 + cos(1)^2 - 1`, which is zero.

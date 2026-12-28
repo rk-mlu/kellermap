@@ -41,6 +41,9 @@ dependencies = [
     # object is shared with a caller, cannot be established that way. This is
     # independent of the missing PolyRing.is_element.
     "sympy>=1.14",
+    # The interval arithmetic behind COL-4. SymPy requires mpmath as well, and
+    # sets the upper bound.
+    "mpmath>=1.3",
 ]
 
 # The program of CLI-4. `python -m kellermap` runs the same function.
@@ -98,7 +101,7 @@ python_version = "3.10"
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["sympy", "sympy.*"]
+module = ["sympy", "sympy.*", "mpmath", "mpmath.*"]
 ignore_missing_imports = true
 
 [tool.coverage.run]

@@ -12,6 +12,7 @@ The regression tests at the end record exactly these two directions.
 
 import pytest
 import sympy as sp
+from mpmath.ctx_iv import MPIntervalContext
 from sympy.core.cache import clear_cache
 
 from kellermap import Collision, PolynomialMap, VerificationError
@@ -20,9 +21,12 @@ from kellermap.canonical import (
     _automorphisms,
     _cleared,
     _coprime_base,
+    _enclosure,
+    _logarithm,
     _rebuilt,
     agree,
     canonical,
+    differ,
     is_zero,
     square_factors,
 )
@@ -533,3 +537,127 @@ def test_rebuilding_leaves_an_argument_that_is_no_expression() -> None:
     held = sp.Integral(sp.Mul(kept(-1), t, evaluate=False), (t, 0, 1))
 
     assert _rebuilt(held) == sp.Integral(sp.I * t, (t, 0, 1)) != held
+
+
+# --------------------------------------------------------------------------
+# The proof that two values differ, work package 10.3 of milestone 0.10
+# --------------------------------------------------------------------------
+
+u = sp.Symbol("u")
+odd = sp.Symbol("n", odd=True)
+negative = sp.Symbol("m", negative=True)
+two, too = sp.symbols("a b", even=True, prime=True)
+f, g = sp.Function("f"), sp.Function("g")
+ONE = sp.sin(1) ** 2 + sp.cos(1) ** 2
+SMALL = sp.Rational(1, 10**400)
+
+DIFFERENT = {
+    "a small rational": (SMALL, 0),
+    "a surd beside an integer": (sp.sqrt(10**800 + 1), 10**400),
+    "a parameter": (T, 1),
+    "beside one": (ONE + sp.Rational(1, 10**200), 1),
+    "pi": (sp.pi, 3),
+    "e": (sp.E, 3),
+    "exp": (sp.exp(sp.I), 1),
+    "log": (sp.log(2), 1),
+    "tan": (sp.tan(1), 1),
+    "tanh": (sp.tanh(1), 1),
+    "cube root": (sp.cbrt(2), sp.cbrt(3)),
+    "negative cube root": (sp.cbrt(1 - sp.sqrt(2)), -1),
+    "negative power": (ONE**-2, 2),
+    "real root": (sp.CRootOf(x**5 - x - 1, 0), 1),
+    "complex root": (sp.CRootOf(x**5 - x - 1, 1), 0),
+    "root of a parameter": (sp.sqrt(T), 0),
+    "function of a parameter": (sp.sin(T), 0),
+    "two parameters": (sp.exp(T), sp.exp(u)),
+    "negative parameter": (sp.exp(negative), 1),
+    "odd parameter": (sp.sin(sp.pi * odd / 2), 0),
+    "undefined functions": (f(T), g(T)),
+    "undefined function": (f(T), f(u)),
+}
+
+NOT_SHOWN = {
+    "sin and cos": (ONE, 1),
+    "log": (sp.log(6), sp.log(2) + sp.log(3)),
+    "exp": (sp.exp(sp.I), sp.cos(1) + sp.I * sp.sin(1)),
+    "tan": (sp.tan(1), sp.sin(1) / sp.cos(1)),
+    "cosh": (sp.cosh(1) ** 2 - sp.sinh(1) ** 2, 1),
+    "roots": (
+        sp.CRootOf(x**5 - x - 1, 0),
+        2 * sp.CRootOf(32 * x**5 - 2 * x - 1, 0),
+    ),
+    "beside the cut": (sp.log(-1 + sp.I * (ONE - 1)), sp.I * sp.pi),
+    "erf at zero": (sp.erf(ONE - 1), 0),
+    "sign at zero": (sp.sign(ONE - 1), 0),
+    "function of a parameter": (sp.sin(T) ** 2 + sp.cos(T) ** 2, 1),
+    "two parameters": (sp.exp(T + u), sp.exp(T) * sp.exp(u)),
+    "odd parameter": (sp.cos(sp.pi * odd / 2), 0),
+    "equal parameters": (f(two), f(too)),
+    "undefined function of a number": (f(ONE), f(1)),
+}
+
+
+@pytest.mark.parametrize(("left", "right"), DIFFERENT.values(), ids=DIFFERENT)
+def test_two_values_are_shown_to_differ(left: sp.Expr, right: sp.Expr) -> None:
+    """The control of the next test."""
+    assert differ(left, right)
+    assert differ(right, left)
+    assert not differ(left, left)
+
+
+@pytest.mark.parametrize(("left", "right"), NOT_SHOWN.values(), ids=NOT_SHOWN)
+def test_two_spellings_of_one_value_do_not_differ(
+    left: sp.Expr, right: sp.Expr
+) -> None:
+    """Each pair is one value. ``agree`` finds some of them equal and not the
+    others, and COL-4 took that as a proof that the others differ."""
+    assert not differ(left, right)
+    assert not differ(right, left)
+
+
+def test_a_value_that_differs_can_stay_undecided() -> None:
+    """The boundary COL-4 states, and not a defect: these are not zero."""
+    assert not differ(sp.erf(1), 0)
+    assert not differ(ONE + SMALL, 1)
+    assert not differ(sp.exp(sp.Symbol("j", imaginary=True)), 2)
+    assert not differ(sp.cbrt(-ONE), -1)
+
+
+def _context(precision: int) -> MPIntervalContext:
+    context = MPIntervalContext()
+    context.prec = precision
+    return context
+
+
+def test_the_logarithm_is_not_taken_across_its_cut() -> None:
+    """``mpmath`` returns the bounds of the second one in the wrong order. On
+    the negative axis and beside it there is an answer."""
+    context = _context(64)
+    small = context.mpf([0, 1]) / 2**40
+    across = [(-1, small), (-1, -small), (small, small), (small - small, 0)]
+
+    for real, imag in across:
+        with pytest.raises(ArithmeticError):
+            _logarithm(context.mpc(real, imag), context)
+    assert _logarithm(context.mpc(-1, 0), context).imag.a > 3
+    assert _logarithm(context.mpc(-1, small - 1), context).imag.b < 0
+
+
+def test_a_rectangle_holds_the_number() -> None:
+    """At 80 bits the interval of ``mpmath`` for this argument does not hold
+    it, by about one unit in the last place."""
+    context = _context(80)
+    held = _enclosure(sp.log(sp.Rational(3, 2) + sp.I), context).imag
+    exact = _enclosure(sp.log(sp.Rational(3, 2) + sp.I), _context(300)).imag
+
+    lower, upper = (sp.Rational(*_ratio(bound)) for bound in (held.a, held.b))
+    inside = [sp.Rational(*_ratio(bound)) for bound in (exact.a, exact.b)]
+    assert all(lower < value < upper for value in inside)
+
+
+def _ratio(point: object) -> tuple[int, int]:
+    """Return a point interval as a quotient of two integers."""
+    from mpmath.libmp import to_rational
+
+    p, q = to_rational(point._mpi_[0])  # type: ignore[attr-defined]
+    return int(p), int(q)

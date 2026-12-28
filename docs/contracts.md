@@ -59,7 +59,7 @@ whenever it is read, and the milestone paragraphs below carry the history.
 **Milestone `0.10`, open.** The milestone adds one obligation, COL-8, in
 work package 8.1, extended in work package 10.1. It carries the `[0.10]`
 marker and is implemented. Until
-`0.10.0rc3` the milestone added none. It amends ten places, and each
+`0.10.0rc3` the milestone added none. It amends eleven places, and each
 amendment says so where it stands: CHK-8 no longer counts its chains, "Files
 and the licence rule" allows a certificate file in the tree under a condition,
 since work package 6.2 the search for files and views reaches the built
@@ -70,7 +70,8 @@ the number of digits, since work package 6.6 FMT-5 limits the radicand of a
 quadratic field, since work package 7.2 STEP-1 writes a note in place of a
 value too long to write, and since work package 7.3 a paragraph under
 `Collision` says what its normal form is, amended in work packages 8.2, 9.1
-and 10.2. Work package 9.1 also adds to FMT-5 which square roots `dumps` does not
+and 10.2, and since work package 10.3 COL-4 asks for a proof that two points
+are distinct. Work package 9.1 also adds to FMT-5 which square roots `dumps` does not
 split. Work package 8.3 corrects an example among the reasons for COL-7, which
 changes no obligation.
 
@@ -323,6 +324,34 @@ all, and it should not be possible to hold one. Equality of points is decided
 by value, so two spellings of one point are one point — over `k(T)`,
 `(T^2 - 1)/(T - 1)` and `T + 1` are the same coordinate and the pair is
 refused.
+
+Two points are distinct if the difference in some coordinate is proved not to
+be zero. If no coordinate gives such a proof, the constructor refuses the
+points, also when it does not find them equal. There are two kinds of proof.
+
+- A difference written with rationals, `i`, parameters and square roots of
+  integers is decided by the normal form.
+- For any other difference, interval arithmetic computes a rectangle of the
+  complex plane that holds the value. If zero is outside of it, the value is
+  not zero. This covers sums, products, powers, `pi`, `e`, the exponential
+  function, the logarithm, the trigonometric and the hyperbolic functions, and
+  a root of a polynomial that SymPy holds as `CRootOf`. A parameter is given a
+  value that satisfies what is assumed of it. A function that is not zero at
+  one value is not the zero function. An undefined function of parameters,
+  such as `f(t)`, counts as a parameter.
+
+A pair can therefore be refused although its points are distinct. That holds
+where the points differ only in a coordinate with another function, such as
+`erf(1)` beside `0` or a sum to infinity, or where the difference is not zero
+but too small for 1024 bits. Such a value is still allowed as a coordinate if
+another coordinate shows that the points are distinct. A file holds only
+numbers of the first kind, so nothing changes for a file. The proof rests on
+the interval arithmetic of `mpmath`.
+
+*Amended in work package 10.3 of milestone 0.10.* Before, two points passed
+when the normal form did not find them equal. `sin(1)^2 + cos(1)^2` and `1`
+passed as two points, and `Certificate.verify` accepted a collision of the zero
+map at them. `docs/errata.md` records the defect.
 
 **COL-5 — The collision holds no map.** The same points are a collision of
 every map that identifies them, and a reduction verifies them against each map

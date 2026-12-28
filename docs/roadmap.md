@@ -1304,6 +1304,39 @@ about the new step. Of the two probes of `scripts/mutation_probe.py`, one takes
 the place of the probe on the step of WP 9.1. The other builds only the whole
 expression again and not its parts.
 
+WP 10.3 is done. The clause of COL-4 was written first. The constructor asked
+whether two points are equal, and it took "not found equal" as distinct. It now
+asks for a proof that they are distinct. `differ` in `kellermap.canonical`
+gives it, and `docs/contracts.md` says under COL-4 what it covers.
+
+The plan was to use the strict evaluation of SymPy, `N(..., strict=True)`. It
+is no proof. It takes the value of a function such as `erf` as correct to the
+last digit, also where the argument is zero and has only been computed to be
+small. A hidden zero under `sign` gave -1. So the numbers come from the
+interval arithmetic of `mpmath`, and a function outside of the list in COL-4
+gives no proof.
+
+Two defects of `mpmath` 1.3 were found on the way, and `differ` avoids both.
+The logarithm of a rectangle whose upper edge is the negative real axis comes
+back with its bounds in the wrong order. Such a rectangle is refused. And the
+argument of a complex number can lie outside of its interval, by about one unit
+in the last place. Every value of a function is widened by 1024 units.
+
+This refuses input that was accepted before. A convergent sum to infinity
+beside `0` was a control of WP 10.1, and it is refused now under COL-4. The
+control moved to a pair that a second coordinate tells apart. An undefined
+function of parameters stays allowed, because two tests of
+`tests/test_lift.py` rest on it, from the audits of `0.6.0rc4` and
+`0.6.0rc5`.
+
+`mpmath` is imported directly, so `pyproject.toml` names it. SymPy requires it
+anyway, and the lock file holds the version it held before.
+
+One thing is left. The normal form of a single coordinate can take very long
+where SymPy computes a minimal polynomial of high degree. A sum of fifth roots
+of an identity of Ramanujan did not finish within a minute. No obligation
+speaks about that, and it was so before.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1312,8 +1345,8 @@ WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
 The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
 The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and all of them are done.
 The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and all of them are done.
-The audit of `0.10.0rc5` led to WP 10.1 to WP 10.3, and WP 10.1 and
-WP 10.2 are done.
+The audit of `0.10.0rc5` led to WP 10.1 to WP 10.3, and all of them are
+done.
 
 What a reviewer of `0.10.0rc5` should read first. The section "The audit of
 the fourth candidate", with its table of findings, and the paragraphs of

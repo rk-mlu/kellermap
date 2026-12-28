@@ -124,11 +124,16 @@ average.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from functools import lru_cache
 from typing import Any, cast
 
 import sympy as sp
+from mpmath.ctx_iv import MPIntervalContext
+from sympy.core.assumptions import check_assumptions
+from sympy.core.function import AppliedUndef
+from sympy.functions.elementary.hyperbolic import HyperbolicFunction
+from sympy.functions.elementary.trigonometric import TrigonometricFunction
 from sympy.polys.polyerrors import NotAlgebraic, PolynomialError
 
 RADICAND_DIGITS = 20
@@ -480,3 +485,167 @@ def is_zero(value: sp.Expr | Any) -> bool:
 def agree(left: sp.Expr | Any, right: sp.Expr | Any) -> bool:
     """Return whether two expressions denote the same value."""
     return is_zero(sp.sympify(left) - sp.sympify(right))
+
+
+def differ(left: sp.Expr | Any, right: sp.Expr | Any) -> bool:
+    """Return whether the two values are shown to be different.
+
+    ``False`` means that nothing was shown, and not that the values are equal.
+    ``agree`` is not the opposite: two spellings of one number for which the
+    normal form finds no common one do not agree, and they do not differ.
+    COL-4 needs a proof that two points are distinct, so it asks this.
+
+    A difference written with rationals, ``I``, symbols and square roots of
+    integers is decided by the normal form. For any other the proof is a
+    number: an interval that holds the value and not zero. A difference with
+    symbols is not zero if its value is not zero for one choice of them.
+    """
+    difference = sp.sympify(left) - sp.sympify(right)
+    if _plain(difference):
+        return not is_zero(difference)
+
+    return any(_apart_from_zero(number) for number in _specialized(difference))
+
+
+SAMPLES = (
+    *(sp.Rational(p, q) for p, q in ((7, 3), (11, 5), (17, 7))),
+    *(sp.Integer(n) for n in (3, 2, 5, 4)),
+    *(sp.Rational(-p, q) for p, q in ((7, 3), (11, 5), (17, 7))),
+    *(sp.Integer(-n) for n in (3, 2, 5, 4)),
+)
+"""The values ``differ`` gives to a symbol. Any others would do as well."""
+
+PRECISIONS = (64, 256, 1024)
+"""The precisions of the interval arithmetic of ``differ``, in bits."""
+
+
+def _specialized(expression: sp.Expr) -> Iterator[sp.Expr]:
+    """Yield the expression at some values of its free parts.
+
+    A free part is a symbol, or an undefined function of symbols such as
+    ``f(t)``. Different parts are given different values, so ``f(t)`` and
+    ``f(u)`` are taken at different arguments and are independent. ``f(1)`` is
+    no free part: its argument can have another spelling.
+
+    A value has to satisfy what is assumed of the part. ``cos(pi*n/2)`` is
+    zero for an odd ``n``, and its value at 2 says nothing.
+    """
+    functions = {
+        applied
+        for applied in expression.atoms(AppliedUndef)
+        if all(argument.is_Symbol for argument in applied.args)
+    }
+    free = sorted(expression.free_symbols | functions, key=sp.default_sort_key)
+    if not free:
+        yield expression
+        return
+
+    allowed = [
+        [value for value in SAMPLES if check_assumptions(value, part)] for part in free
+    ]
+    if all(allowed):
+        for start in range(len(SAMPLES)):
+            chosen = {
+                part: values[(start + position) % len(values)]
+                for position, (part, values) in enumerate(
+                    zip(free, allowed, strict=True)
+                )
+            }
+            if len(set(chosen.values())) == len(free):
+                yield expression.xreplace(chosen)
+
+
+def _apart_from_zero(number: sp.Expr) -> bool:
+    """Return whether interval arithmetic shows that the number is not zero."""
+    for precision in PRECISIONS:
+        context = MPIntervalContext()
+        context.prec = precision
+        try:
+            value = _enclosure(number, context)
+        except (ArithmeticError, NotImplementedError):
+            continue
+        if any(part.a > 0 or part.b < 0 for part in (value.real, value.imag)):
+            return True
+
+    return False
+
+
+def _enclosure(number: sp.Expr, context: Any) -> Any:
+    """Return a rectangle of the complex plane that holds the number.
+
+    ``evalf`` of SymPy is not used, not even with ``strict=True``. It takes a
+    function such as ``erf`` as correct to the last digit, whatever its
+    argument is. ``erf(sin(1)**2 + cos(1)**2 - 1)`` is zero, and ``evalf``
+    returns a number near ``-3e-135``.
+    """
+
+    def enclosed(argument: sp.Expr) -> Any:
+        return _enclosure(argument, context)
+
+    if number.is_Rational:
+        return context.mpc(context.mpf(int(number.p)) / int(number.q), 0)
+    if number is sp.I:
+        return context.mpc(0, 1)
+    if number is sp.pi:
+        return context.mpc(context.pi, 0)
+    if number is sp.E:
+        return context.mpc(context.e, 0)
+    if number.is_Add:
+        return sum(map(enclosed, number.args), context.mpc(0, 0))
+    if number.is_Mul:
+        return math.prod(map(enclosed, number.args), start=context.mpc(1, 0))
+    if isinstance(number, sp.exp):
+        return _widened(context.exp(enclosed(number.args[0])), context)
+    if isinstance(number, sp.log) and len(number.args) == 1:
+        return _logarithm(enclosed(number.args[0]), context)
+    if number.is_Pow:
+        base, exponent = map(enclosed, number.args)
+        if number.exp.is_Integer:
+            return base ** int(number.exp)
+        power = context.exp(exponent * _logarithm(base, context))
+        return _widened(power, context)
+    if isinstance(number, sp.CRootOf):
+        return _root_enclosure(number, context)
+    if isinstance(number, TrigonometricFunction | HyperbolicFunction):
+        written = number.rewrite(sp.exp)
+        if not written.has(type(number)):
+            return enclosed(written)
+
+    raise NotImplementedError(f"No enclosure for {type(number).__name__}.")
+
+
+def _logarithm(value: Any, context: Any) -> Any:
+    """Return the logarithm of a rectangle that does not meet the cut.
+
+    The cut is the negative real axis with zero. A rectangle that lies on the
+    negative axis is fine. Any other one that meets the cut is refused, since
+    ``mpmath`` 1.3 does not return an interval for all of them: where the axis
+    is the upper edge, it returns the bounds ``pi`` and ``-pi`` in this order.
+    """
+    on_the_axis = value.imag.a == 0 == value.imag.b and value.real.b < 0
+    if value.real.a <= 0 and value.imag.a <= 0 <= value.imag.b and not on_the_axis:
+        raise ArithmeticError("The rectangle meets the cut of the logarithm.")
+
+    return _widened(context.log(value), context)
+
+
+def _widened(value: Any, context: Any) -> Any:
+    """Return a larger rectangle, by 1024 units in the last place.
+
+    ``mpmath`` 1.3 rounds the bounds of an argument outward, but not the
+    quotient it takes the arc tangent of. The imaginary part of
+    ``log(3/2 + I)`` is outside of the interval it returns at 80 bits, by
+    about one unit. A bound that is exactly zero stays so.
+    """
+    factor = 1 + context.mpf([-1, 1]) * context.mpf(2) ** (10 - context.prec)
+    return context.mpc(value.real * factor, value.imag * factor)
+
+
+def _root_enclosure(root: sp.Expr, context: Any) -> Any:
+    radius = sp.Rational(1, 2**context.prec)
+    parts = root.eval_rational(radius, radius).as_real_imag()
+    real, imag = (
+        context.mpf(int(part.p)) / int(part.q) + context.mpf([-1, 1]) / 2**context.prec
+        for part in parts
+    )
+    return context.mpc(real, 0 if root.is_real else imag)

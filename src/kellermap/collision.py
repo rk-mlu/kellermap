@@ -25,7 +25,7 @@ from typing import Any
 
 import sympy as sp
 
-from .canonical import agree, canonical, square_factors
+from .canonical import agree, canonical, differ, square_factors
 from .errors import InvariantError, VerificationError, shown
 from .polynomial_map import PolynomialMap
 
@@ -417,20 +417,31 @@ def _reject_undefined(points: tuple[Point, ...]) -> None:
 
 
 def _reject_repeated_points(points: tuple[Point, ...]) -> None:
-    """Raise if two points are equal as values.
+    """Raise if two points are not shown to be distinct.
 
     Compared coordinate by coordinate and by value rather than by tuple
     equality: two points may be written differently and still be the same
     point, and a collision of a map with itself proves nothing. Over ``k(T)``
-    the difference bites -- ``(T**2 - 1)/(T - 1)`` and ``T + 1`` are one point.
+    ``(T**2 - 1)/(T - 1)`` and ``T + 1`` are one point.
+
+    Until work package 10.3 of milestone 0.10 two points passed if they were
+    not found equal, and ``sin(1)**2 + cos(1)**2`` and ``1`` passed as two.
     """
     for first in range(len(points)):
         for second in range(first + 1, len(points)):
-            if all(
-                agree(a, b) for a, b in zip(points[first], points[second], strict=True)
-            ):
+            pairs = list(zip(points[first], points[second], strict=True))
+            if any(differ(a, b) for a, b in pairs):
+                continue
+            if all(agree(a, b) for a, b in pairs):
                 raise InvariantError(
                     "COL-4",
                     f"Points {first} and {second} are equal; a collision needs "
                     "distinct points.",
                 )
+            raise InvariantError(
+                "COL-4",
+                f"Points {first} and {second} are not shown to be distinct: "
+                f"{shown(points[first])} and {shown(points[second])}. A "
+                "collision needs distinct points, and no coordinate has a "
+                "difference that is proved not to be zero.",
+            )

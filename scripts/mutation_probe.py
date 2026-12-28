@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 156 probes. That sentence is held against ``PROBES`` by
+The set holds 163 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -632,6 +632,55 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap/collision.py",
         "        component.has(sp.Float) for component in F.components",
         "        False for component in F.components",
+    ),
+    Probe(
+        "COL-4",
+        "two points that are not found equal pass as distinct",
+        "src/kellermap/collision.py",
+        "            if any(differ(a, b) for a, b in pairs):",
+        "            if not all(agree(a, b) for a, b in pairs):",
+    ),
+    Probe(
+        "COL-4",
+        "a rational difference is shown by interval arithmetic only",
+        "src/kellermap/canonical.py",
+        "    if _plain(difference):\n        return not",
+        "    if False:\n        return not",
+    ),
+    Probe(
+        "COL-4",
+        "a parameter is given a value it cannot have",
+        "src/kellermap/canonical.py",
+        "if check_assumptions(value, part)]",
+        "]",
+    ),
+    Probe(
+        "COL-4",
+        "two free parts are given one value",
+        "src/kellermap/canonical.py",
+        "            if len(set(chosen.values())) == len(free):",
+        "            if True:",
+    ),
+    Probe(
+        "COL-4",
+        "an undefined function of any argument is free",
+        "src/kellermap/canonical.py",
+        "        if all(argument.is_Symbol for argument in applied.args)\n",
+        "",
+    ),
+    Probe(
+        "COL-4",
+        "the logarithm is taken across its cut",
+        "src/kellermap/canonical.py",
+        '        raise ArithmeticError("The rectangle meets',
+        '        str("The rectangle meets',
+    ),
+    Probe(
+        "COL-4",
+        "the bounds of mpmath are taken as they are",
+        "src/kellermap/canonical.py",
+        "    return _widened(context.log(value), context)",
+        "    return context.log(value)",
     ),
     Probe(
         "COL-8",

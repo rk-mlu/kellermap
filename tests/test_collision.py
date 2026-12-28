@@ -304,6 +304,7 @@ def test_COL8_reads_the_domain_where_no_component_shows_a_float() -> None:  # no
 
 ZERO = PolynomialMap((x,), (sp.S.Zero,))
 t = sp.Symbol("t")
+UNDECIDED = sp.Sum(1 / t**2, (t, 1, sp.oo))
 
 NO_NUMBERS = [
     sp.oo,
@@ -347,13 +348,15 @@ def test_COL8_reads_the_normal_form() -> None:  # noqa: N802
 
 @pytest.mark.parametrize(
     "value",
-    [t, 1 / (t + 1), sp.I, sp.sqrt(-23), sp.pi, sp.Sum(1 / t**2, (t, 1, sp.oo))],
+    [t, 1 / (t + 1), sp.I, sp.sqrt(-23), sp.pi, UNDECIDED],
     ids=str,
 )
 def test_COL8_accepts_a_value_that_equals_itself(value: sp.Expr) -> None:  # noqa: N802
     """The control: a parameter, a number, and a sum that SymPy keeps. Given
-    twice, each is one point, and COL-4 refuses it."""
-    assert Collision.at(ZERO, ((0,), (value,))).verify(ZERO) is None
+    twice, each is one point, and COL-4 refuses it. The second coordinate tells
+    the points apart, since COL-4 has no proof that the sum is not zero."""
+    flat = PolynomialMap((x, y), (sp.S.Zero, sp.S.Zero))
+    assert Collision.at(flat, ((value, 0), (value, 1))).verify(flat) is None
     with pytest.raises(InvariantError, match=r"\[COL-4\]"):
         Collision(((value,), (value,)), (0,))
 
@@ -561,3 +564,46 @@ def test_an_unevaluated_root_gives_the_same_collision(radicand: int) -> None:
     made = Collision.at(square, ((held,), (-held,)))
     assert made == Collision.at(square, ((root,), (-root,)))
     assert made.image == (radicand,)
+
+
+# --------------------------------------------------------------------------
+# COL-4 asks for a proof, work package 10.3 of milestone 0.10
+# --------------------------------------------------------------------------
+
+ONE = sp.sin(1) ** 2 + sp.cos(1) ** 2
+
+
+@pytest.mark.parametrize(
+    ("left", "right"),
+    [
+        (ONE, 1),
+        (sp.log(6), sp.log(2) + sp.log(3)),
+        (sp.exp(sp.I), sp.cos(1) + sp.I * sp.sin(1)),
+        (sp.sin(t) ** 2 + sp.cos(t) ** 2, 1),
+        (UNDECIDED, 0),
+    ],
+    ids=str,
+)
+def test_COL4_refuses_points_not_shown_distinct(  # noqa: N802
+    left: sp.Expr, right: sp.Expr
+) -> None:
+    """The first four are one point in two spellings. The last is two points,
+    and nothing here proves it. The control adds a coordinate that does."""
+    with pytest.raises(InvariantError, match=r"\[COL-4\] .* not shown to be distinct"):
+        Collision.at(ZERO, ((left,), (right,)))
+    assert len(Collision([(left, 0), (right, 1)], (0, 0))) == 2
+
+
+def test_COL4_finds_the_pair_among_three_points() -> None:  # noqa: N802
+    """The first point differs from both others, which are one."""
+    with pytest.raises(InvariantError, match="Points 1 and 2 are not shown"):
+        Collision([(0,), (ONE,), (1,)], (0,))
+
+
+def test_COL4_accepts_numbers_of_higher_degree() -> None:  # noqa: N802
+    """The control: a map with a collision at three cube roots."""
+    cube = PolynomialMap((x,), (x**3,))
+    root, unit = sp.cbrt(2), (-1 + sp.sqrt(-3)) / 2
+
+    made = Collision.at(cube, ((root,), (root * unit,), (root * unit**2,)))
+    assert made.image == (2,)
