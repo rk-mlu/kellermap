@@ -5,6 +5,40 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc5
+
+The fifth release candidate. It corrects what the audit of `0.10.0rc4` found,
+and a defect found while those corrections were made. Two of the defects were
+shipped with `0.9.0`.
+
+### Corrected
+
+- A collision at a square root whose radicand has a square factor could read
+  back unequal, and with a large factor `dumps` refused it, though it wrote
+  the same number with the factor taken out. A collision now takes the square
+  factors out of the radicands of all its coordinates together.
+- A second collision at such a root could stop with an `AttributeError` from
+  SymPy, once the radicand had been factored. The square factors are now taken
+  out before SymPy denests a root.
+- The clearing of a denominator, new in `0.10.0rc4`, multiplied by conjugates
+  that change nothing, and the integers on the way grew without need. It now
+  skips them. The result was right.
+- Two sentences of `docs/roadmap.md` were wrong: one on the patch of the
+  audit of `0.10.0rc3`, and one on the square roots that no file holds.
+
+### Changed
+
+`docs/contracts.md` amends the paragraph on the normal form under `Collision`,
+and FMT-5 says which square roots `dumps` does not split. No obligation is
+added, and FMT-8 and FMT-12 are unchanged.
+
+### Evidence
+
+`docs/roadmap.md` under "The audit of the fourth candidate" has the table of
+findings, and the paragraphs of WP 9.1 to WP 9.3 say what changed and which
+test failed before. `docs/errata.md` extends its entry on a collision that
+read back unequal.
+
 ## 0.10.0rc4
 
 The fourth release candidate. It corrects what the audit of `0.10.0rc3`

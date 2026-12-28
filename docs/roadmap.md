@@ -1248,28 +1248,30 @@ The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
 The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and all of them are done.
 The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and all of them are done.
 
-What a reviewer of `0.10.0rc4` should read first. The section "The audit of
-the third candidate", with its table of findings, and the paragraphs of WP 8.1
-to WP 8.3, which say for each finding what changed and which test failed
-before. Then COL-8 in `docs/contracts.md`, the first obligation of the
-milestone, and the amendment of the paragraph on the normal form under
-`Collision`, which corrects a claim of `0.10.0rc3`. Then the module
-`kellermap.canonical`, which states what the normal form claims and where it
-stops, and the two entries and the correction of a third in
-`docs/errata.md`. What a reviewer of `0.10.0rc3` was asked to read first is
-still the way into the corrections before: the section "The audit of the
-second candidate" and WP 7.1 to WP 7.4. The rest of the milestone starts at
-the section "The audits", WP 6.1 to WP 6.6, and the argument for `n + r + 1`
-under WP 5.
+What a reviewer of `0.10.0rc5` should read first. The section "The audit of
+the fourth candidate", with its table of findings, and the paragraphs of
+WP 9.1 to WP 9.3, which say what changed and which test failed before. WP 9.1
+does not take the patch of the audit, and it says why. Then the paragraphs on
+the normal form in `docs/contracts.md`, under `Collision` and under FMT-5,
+with the boundary that remains. Then `square_factors` and `_cleared` in
+`kellermap.canonical`, and the entry "A collision read back from its file
+could compare unequal" in `docs/errata.md`. What a reviewer of `0.10.0rc4`
+was asked to read first is still the way into the corrections before: the
+section "The audit of the third candidate", WP 8.1 to WP 8.3, and COL-8 in
+`docs/contracts.md`, the only obligation the milestone adds. Before that stand
+"The audit of the second candidate" and WP 7.1 to WP 7.4. The rest of the
+milestone starts at the section "The audits", WP 6.1 to WP 6.6, and the
+argument for `n + r + 1` under WP 5.
 
 The literature was checked again for WP 2 when this milestone was planned, on
 the day `0.10.0rc1` was cut. It was searched again on 25 December 2026, when
 `0.10.0rc2` was cut, and on 26 December 2026, when `0.10.0rc3` was cut.
 `0.10.0rc4` was cut on 27 December 2026 and rests on the search of the day
-before. Nothing found changes a table of `docs/references.md`.
+before. It was searched again on 28 December 2026, when `0.10.0rc5` was cut.
+Nothing found changes a table of `docs/references.md`.
 
 `0.10.0rc1` was tagged after WP 5, `0.10.0rc2` after WP 6.6, `0.10.0rc3`
-after WP 7.4, and `0.10.0rc4` after WP 8.3.
+after WP 7.4, `0.10.0rc4` after WP 8.3, and `0.10.0rc5` after WP 9.3.
 
 ---
 
