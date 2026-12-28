@@ -5,6 +5,43 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc6
+
+The sixth release candidate. It corrects what the audit of `0.10.0rc5` found,
+and a defect found when the findings were checked. All of them concern the
+Python interface of `Collision` and were shipped with `0.9.0`. No file could
+hold a collision that is refused now.
+
+### Corrected
+
+- A collision accepted an infinite or undefined coordinate, such as `oo` or
+  `nan`, and such a point given twice counted as two points. COL-8 refuses the
+  value.
+- A square root that SymPy had not evaluated, such as that of -23, stopped the
+  constructor with an `AttributeError` from SymPy. It now gives the same
+  collision as the evaluated root.
+- Two spellings of one number, such as `sin(1)^2 + cos(1)^2` and `1`, were
+  accepted as two points. COL-4 now asks for a proof that two points are
+  distinct, and refuses them without one.
+
+### Changed
+
+A collision is refused where nothing proves that its points are distinct, also
+if they are. That holds for a point that differs from another only in a value
+such as `erf(1)` or a sum to infinity. `docs/contracts.md` says under COL-4
+which proofs there are.
+
+`docs/contracts.md` extends COL-8, amends COL-4, and says under `Collision`
+which normal form an unevaluated expression has. No obligation is added.
+
+`mpmath` is a direct dependency. SymPy requires it already.
+
+### Evidence
+
+`docs/roadmap.md` under "The audit of the fifth candidate" has the table of
+findings, and the paragraphs of WP 10.1 to WP 10.3 say what changed and which
+test failed before. `docs/errata.md` has an entry for each defect.
+
 ## 0.10.0rc5
 
 The fifth release candidate. It corrects what the audit of `0.10.0rc4` found,
