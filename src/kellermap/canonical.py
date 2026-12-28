@@ -529,6 +529,10 @@ def _specialized(expression: sp.Expr) -> Iterator[sp.Expr]:
 
     A value has to satisfy what is assumed of the part. ``cos(pi*n/2)`` is
     zero for an odd ``n``, and its value at 2 says nothing.
+
+    A choice of values that SymPy refuses is left out. ``xreplace`` also
+    writes the value in place of the variable of a derivative or an integral,
+    which is a ``ValueError``, and ``totient(7/3)`` is a ``TypeError``.
     """
     functions = {
         applied
@@ -552,7 +556,11 @@ def _specialized(expression: sp.Expr) -> Iterator[sp.Expr]:
                 )
             }
             if len(set(chosen.values())) == len(free):
-                yield expression.xreplace(chosen)
+                try:
+                    number = expression.xreplace(chosen)
+                except (ArithmeticError, NotImplementedError, TypeError, ValueError):
+                    continue
+                yield number
 
 
 def _apart_from_zero(number: sp.Expr) -> bool:

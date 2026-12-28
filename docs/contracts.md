@@ -71,7 +71,7 @@ quadratic field, since work package 7.2 STEP-1 writes a note in place of a
 value too long to write, and since work package 7.3 a paragraph under
 `Collision` says what its normal form is, amended in work packages 8.2, 9.1
 and 10.2, and since work package 10.3 COL-4 asks for a proof that two points
-are distinct. Work package 9.1 also adds to FMT-5 which square roots `dumps` does not
+are distinct, amended in work package 11.1. Work package 9.1 also adds to FMT-5 which square roots `dumps` does not
 split. Work package 8.3 corrects an example among the reasons for COL-7, which
 changes no obligation.
 
@@ -338,7 +338,9 @@ points, also when it does not find them equal. There are two kinds of proof.
   a root of a polynomial that SymPy holds as `CRootOf`. A parameter is given a
   value that satisfies what is assumed of it. A function that is not zero at
   one value is not the zero function. An undefined function of parameters,
-  such as `f(t)`, counts as a parameter.
+  such as `f(t)`, counts as a parameter. A value that cannot be put in, such
+  as a number for the variable of a derivative, gives no proof, and the next
+  value or the next coordinate is tried.
 
 A pair can therefore be refused although its points are distinct. That holds
 where the points differ only in a coordinate with another function, such as
@@ -352,6 +354,12 @@ the interval arithmetic of `mpmath`.
 when the normal form did not find them equal. `sin(1)^2 + cos(1)^2` and `1`
 passed as two points, and `Certificate.verify` accepted a collision of the zero
 map at them. `docs/errata.md` records the defect.
+
+*Amended in work package 11.1 of milestone 0.10.* The sentence on a value that
+cannot be put in was added. In `0.10.0rc6` the constructor stopped there with a
+`ValueError` of SymPy that names no obligation, also where another coordinate
+shows that the points are distinct. An audit of `0.10.0rc6` found it. No
+release has the defect.
 
 **COL-5 — The collision holds no map.** The same points are a collision of
 every map that identifies them, and a reduction verifies them against each map

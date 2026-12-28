@@ -600,6 +600,33 @@ def test_COL4_finds_the_pair_among_three_points() -> None:  # noqa: N802
         Collision([(0,), (ONE,), (1,)], (0,))
 
 
+@pytest.mark.parametrize(
+    "value",
+    [
+        sp.Derivative(sp.exp(t), t),
+        sp.Integral(sp.exp(t), t),
+        sp.Sum(1 / t**2, (t, 1, t)),
+    ],
+    ids=str,
+)
+def test_COL4_goes_on_after_a_value_that_cannot_be_put_in(  # noqa: N802
+    value: sp.Expr,
+) -> None:
+    """In ``0.10.0rc6`` the order of the coordinates decided. The second order
+    is the control, which passed."""
+    flat = PolynomialMap((x, y), (sp.S.Zero, sp.S.Zero))
+
+    for points in (((value, 0), (0, 1)), ((0, value), (1, 0))):
+        assert Collision.at(flat, points).verify(flat) is None
+    with pytest.raises(InvariantError, match=r"\[COL-4\] .* not shown to be distinct"):
+        Collision.at(ZERO, ((value,), (0,)))
+
+
+def test_COL4_tries_the_next_value_after_one_that_cannot_be_put_in() -> None:  # noqa: N802
+    """The totient of 7/3 is a ``TypeError`` of SymPy, and that of 3 is 2."""
+    assert len(Collision.at(ZERO, ((sp.totient(t),), (0,)))) == 2
+
+
 def test_COL4_accepts_numbers_of_higher_degree() -> None:  # noqa: N802
     """The control: a map with a collision at three cube roots."""
     cube = PolynomialMap((x,), (x**3,))

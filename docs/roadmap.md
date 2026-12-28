@@ -1337,6 +1337,48 @@ where SymPy computes a minimal polynomial of high degree. A sum of fifth roots
 of an identity of Ramanujan did not finish within a minute. No obligation
 speaks about that, and it was so before.
 
+### The audit of the sixth candidate
+
+`0.10.0rc6` was tagged after WP 10.3. Its audit found the two findings of the
+audit before corrected, and it recomputed the rank table, both hulls and the
+three certificate files without a defect. It found two defects in the proof
+that COL-4 asks for since WP 10.3 and a wrong reference in `docs/contracts.md`,
+and it recommended a seventh candidate. A fourth point was found when the
+findings were checked.
+
+| finding | defect | since |
+| ---: | --- | --- |
+| A | a parameter with assumptions counts as free, so `z` and `-z` are two points where `z` is assumed to be zero | `0.9.0` |
+| B | a derivative, an integral or a function such as `totient(t)` stops the constructor with an error of SymPy, depending on the order of the coordinates | `0.10.0rc6` |
+| C | a paragraph of `docs/contracts.md` refers to the wrong paragraph above it | `0.10.0rc6` |
+| not in the audit | a coordinate such as `1/z` is accepted where `z` is assumed to be zero, so it has no value | `0.9.0` |
+
+A file holds no assumption, by FMT-7, so none of these concerns a file. The
+audit came with a patch. It is not taken for A, since it refuses points that
+are distinct and that `0.10.0rc6` accepts: the sum of 20 positive parameters
+beside `0`, and a parameter assumed to be imaginary, irrational or
+transcendental beside `0`.
+
+### The packages of the seventh candidate
+
+**WP 11.1** corrects finding B. **WP 11.2** corrects finding A and the fourth
+point, and extends COL-8 for that. **WP 11.3** corrects finding C and states
+what COL-4 assumes of `mpmath`.
+
+WP 11.1 is done. `differ` gives a parameter a value with `xreplace`, and that
+also replaces the variable of a derivative or an integral. SymPy refuses the
+result with an error, and in `0.10.0rc6` the error ended the comparison before
+the next coordinate was read. Such a value is now left out. The patch of the
+audit does the same. It names derivatives and integrals. A search over the
+functions of SymPy found the same for functions such as `totient`, which
+refuse a number that is no integer.
+
+The four new cases of `tests/test_collision.py` fail on the code of
+`0.10.0rc6`. Three hold their control, the same points with the coordinates in
+the other order. The fourth is `totient(t)` beside `0`, which has to be
+accepted, since its value at 3 is 2. One probe of `scripts/mutation_probe.py` lets the error
+through.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1346,7 +1388,7 @@ The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
 The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and all of them are done.
 The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and all of them are done.
 The audit of `0.10.0rc5` led to WP 10.1 to WP 10.3, and all of them are
-done.
+done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and WP 11.1 is done.
 
 What a reviewer of `0.10.0rc6` should read first. The section "The audit of
 the fifth candidate", with its table of findings, and the paragraphs of
