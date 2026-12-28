@@ -1343,3 +1343,45 @@ proofs there are. A pair without one is refused. `tests/test_canonical.py` and
 exact value is not zero, unless the program also bounds the error. The strict
 evaluation of SymPy was tried first. It returned `-3e-135` for the error
 function at `sin(1)^2 + cos(1)^2 - 1`, which is zero.
+
+## A parameter assumed to be zero gave two points
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** under COL-4, that a
+`Collision` whose points coincide cannot be built.
+
+**True:** a SymPy symbol can carry assumptions, and COL-4 took no notice of
+them where the difference of two coordinates is rational. With `z` assumed to
+be zero, `z` and `-z` were accepted as two points, and `Certificate.verify`
+accepted them as a collision of the square map. The same held for `a - 2` and
+`2 - a` where `a` is assumed to be prime and even, and for every other
+difference that the assumptions make zero. A file holds no assumption, and
+`dumps` refused each of these collisions, so no file held one.
+
+**Found** by the audit of `0.10.0rc6`. `0.9.0` has it as well.
+
+**Now:** COL-4 gives a parameter with assumptions a value that satisfies them,
+and the difference has to be nonzero there, at a value where both points are
+defined. `tests/test_canonical.py` and `tests/test_collision.py` hold the
+cases.
+
+**Worth keeping:** a parameter with assumptions is not an indeterminate. It
+stands for the values that satisfy them, and that can be one value only.
+
+## A coordinate without a value was accepted
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** under `Collision`,
+that a collision is stated about points of `k^n`.
+
+**True:** `1/z` was accepted as a coordinate where `z` is assumed to be zero,
+beside another coordinate that tells the points apart. Such an expression has
+no value, so there is no point. The same held for `1/(a - 2)` where `a` is
+assumed to be prime and even, and for a parameter assumed to be infinite.
+`dumps` refused each of them, so no file held one.
+
+**Found** when the findings of the audit of `0.10.0rc6` were checked. The audit
+does not name it. `0.9.0` has it as well.
+
+**Now:** COL-8 refuses a coordinate that is undefined at every value of its
+parameters that was put in. `tests/test_collision.py` holds the cases.
+
+**Worth keeping:** an expression that equals itself need not have a value.

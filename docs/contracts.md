@@ -57,8 +57,8 @@ whenever it is read, and the milestone paragraphs below carry the history.
 `docs/errata.md` records the stale one.
 
 **Milestone `0.10`, open.** The milestone adds one obligation, COL-8, in
-work package 8.1, extended in work package 10.1. It carries the `[0.10]`
-marker and is implemented. Until
+work package 8.1, extended in work packages 10.1 and 11.2. It carries the
+`[0.10]` marker and is implemented. Until
 `0.10.0rc3` the milestone added none. It amends eleven places, and each
 amendment says so where it stands: CHK-8 no longer counts its chains, "Files
 and the licence rule" allows a certificate file in the tree under a condition,
@@ -71,8 +71,8 @@ quadratic field, since work package 7.2 STEP-1 writes a note in place of a
 value too long to write, and since work package 7.3 a paragraph under
 `Collision` says what its normal form is, amended in work packages 8.2, 9.1
 and 10.2, and since work package 10.3 COL-4 asks for a proof that two points
-are distinct, amended in work package 11.1. Work package 9.1 also adds to FMT-5 which square roots `dumps` does not
-split. Work package 8.3 corrects an example among the reasons for COL-7, which
+are distinct, amended in work packages 11.1 and 11.2. Work package 9.1 also
+adds to FMT-5 which square roots `dumps` does not split. Work package 8.3 corrects an example among the reasons for COL-7, which
 changes no obligation.
 
 Until work package 8.3 this paragraph counted eight places and ended with
@@ -342,6 +342,22 @@ points, also when it does not find them equal. There are two kinds of proof.
   as a number for the variable of a derivative, gives no proof, and the next
   value or the next coordinate is tried.
 
+A parameter without assumptions is an indeterminate. A parameter with
+assumptions stands for the values that satisfy them, and that can be one value
+only. So it is given such a value in a difference of the first kind as well,
+and the difference has to be nonzero there. A parameter that is assumed to be
+zero is not a second point beside `0`.
+
+A value that is given to the parameters is given to them in all coordinates of
+both points. It gives no proof if one of these coordinates is seen to have no
+value there, in the sense of COL-8. Let `e` be `0` or `1`. The points
+`(e, 1/(1 - e))` and `(0, 1/(1 - e))` differ only at `e = 1`, and there they
+are no points.
+
+The values come from a fixed list, `SAMPLES` in `kellermap.canonical`. A pair
+is refused if it differs only at other values, or if no value of the list
+satisfies the assumptions of a parameter in the difference.
+
 A pair can therefore be refused although its points are distinct. That holds
 where the points differ only in a coordinate with another function, such as
 `erf(1)` beside `0` or a sum to infinity, or where the difference is not zero
@@ -360,6 +376,12 @@ cannot be put in was added. In `0.10.0rc6` the constructor stopped there with a
 `ValueError` of SymPy that names no obligation, also where another coordinate
 shows that the points are distinct. An audit of `0.10.0rc6` found it. No
 release has the defect.
+
+*Amended in work package 11.2 of milestone 0.10.* The three paragraphs on the
+value of a parameter were added. Before, a parameter with assumptions counted
+as an indeterminate in a difference of the first kind, and `z` and `-z` passed
+as two points where `z` is assumed to be zero. An audit of `0.10.0rc6` found
+it. `docs/errata.md` records the defect.
 
 **COL-5 — The collision holds no map.** The same points are a collision of
 every map that identifies them, and a reduction verifies them against each map
@@ -433,7 +455,8 @@ removes the case rather than giving the type a second equality.
 **COL-8 — Exact values. [0.10]** No coordinate of a point and no coordinate of
 the image contains a `Float`. This is a constructor invariant, like COL-4, and
 the constructor raises `InvariantError`. The same holds for a coordinate whose
-difference with itself, in the normal form, is not zero. In `verify()` the
+difference with itself, in the normal form, is not zero, and for a coordinate
+that has no value under the assumptions of its parameters. In `verify()` the
 domain of `F` is exact, `F.ring.domain.is_Exact`, and no component of `F`
 contains a `Float`. That is checked after COL-7 and before COL-1.
 
@@ -464,6 +487,16 @@ itself and stays allowed. So does an expression such as a sum to infinity
 that SymPy keeps unevaluated: the clause does not decide whether it
 converges. No file can hold one.
 
+The clause on the assumptions is about a coordinate such as `1/z`, where `z` is
+assumed to be zero. The parameters with assumptions are given the values of
+COL-4 that satisfy them. The coordinate is refused if it is undefined, as the
+clause on the difference says, at every one of these values that can be put in.
+It is also refused if a parameter is assumed to be infinite. If no value can be
+put in, nothing is known, and the coordinate is allowed. The values come from a
+fixed list. So `1/((c - 4)(c - 9))` is refused for a composite `c`, though it
+has a value at `6`. A parameter without assumptions is an indeterminate, and
+the clause gives it no value.
+
 The obligation can fail on supplied data. It restricts the input that the
 Python interface accepted before. A file cannot hold a `Float`, because FMT-6
 writes every number exactly. So the checker and the readers of FMT-5 never met
@@ -479,6 +512,11 @@ from it. An audit of `0.10.0rc3` found it. `docs/errata.md` records the defect.
 was added. Before, the zero map had a collision at `oo` and `oo`, and
 `Certificate.verify` accepted it. `dumps` refused it under FMT-5. An audit of
 `0.10.0rc5` found it. `docs/errata.md` records the defect.
+
+*Extended in work package 11.2 of milestone 0.10.* The clause on the
+assumptions was added. Before, a point with the coordinate `1/z` was accepted
+where `z` is assumed to be zero. It was found when the findings of an audit of
+`0.10.0rc6` were checked. `docs/errata.md` records the defect.
 
 Coordinates are put into normal form as they enter, so `__eq__` decides
 soundly by `==` and agrees with `__hash__`. That order matters: canonicalizing

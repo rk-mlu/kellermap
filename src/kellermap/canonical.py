@@ -124,13 +124,13 @@ average.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from functools import lru_cache
 from typing import Any, cast
 
 import sympy as sp
 from mpmath.ctx_iv import MPIntervalContext
-from sympy.core.assumptions import check_assumptions
+from sympy.core.assumptions import assumptions, check_assumptions
 from sympy.core.function import AppliedUndef
 from sympy.functions.elementary.hyperbolic import HyperbolicFunction
 from sympy.functions.elementary.trigonometric import TrigonometricFunction
@@ -493,18 +493,54 @@ def differ(left: sp.Expr | Any, right: sp.Expr | Any) -> bool:
     ``False`` means that nothing was shown, and not that the values are equal.
     ``agree`` is not the opposite: two spellings of one number for which the
     normal form finds no common one do not agree, and they do not differ.
-    COL-4 needs a proof that two points are distinct, so it asks this.
+    """
+    return distinct((left,), (right,))
+
+
+def distinct(first: Sequence[sp.Expr | Any], second: Sequence[sp.Expr | Any]) -> bool:
+    """Return whether the two points are shown to be different, for COL-4.
 
     A difference written with rationals, ``I``, symbols and square roots of
     integers is decided by the normal form. For any other the proof is a
     number: an interval that holds the value and not zero. A difference with
     symbols is not zero if its value is not zero for one choice of them.
-    """
-    difference = sp.sympify(left) - sp.sympify(right)
-    if _plain(difference):
-        return not is_zero(difference)
 
-    return any(_apart_from_zero(number) for number in _specialized(difference))
+    A symbol with assumptions is given a value in the first case as well,
+    since it can have one value only. And a choice counts only if no
+    coordinate of the two points is seen to be undefined there. The points
+    have to be points where they differ.
+    """
+    points = [sp.sympify(value) for value in (*first, *second)]
+    for left, right in zip(first, second, strict=True):
+        difference = sp.sympify(left) - sp.sympify(right)
+        plain = _plain(difference)
+        if plain and is_zero(difference):
+            continue
+        for chosen in _choices(_free_parts(points, restricted=plain)):
+            if _nonzero(_put_in(difference, chosen)) and not any(
+                _undefined(_put_in(value, chosen)) for value in points
+            ):
+                return True
+
+    return False
+
+
+def has_value(value: sp.Expr | Any) -> bool:
+    """Return whether the value is not seen to be undefined, for COL-8.
+
+    ``1/z`` has no value if ``z`` is assumed to be zero. The symbols with
+    assumptions are given values that satisfy them, and one value at which
+    the expression is defined is enough. If no value can be put in, nothing
+    is known, and the answer is ``True``.
+    """
+    expression = sp.sympify(value)
+    parts = _free_parts([expression], restricted=True)
+    if any(part.is_finite is False for part in parts):
+        return False
+
+    found = [_put_in(expression, chosen) for chosen in _choices(parts)]
+    known = [number for number in found if number is not None]
+    return not known or not all(map(_undefined, known))
 
 
 SAMPLES = (
@@ -512,55 +548,127 @@ SAMPLES = (
     *(sp.Integer(n) for n in (3, 2, 5, 4)),
     *(sp.Rational(-p, q) for p, q in ((7, 3), (11, 5), (17, 7))),
     *(sp.Integer(-n) for n in (3, 2, 5, 4)),
+    *(sp.Integer(n) for n in (1, 9, 0)),
+    *(sp.I, -2 * sp.I, 1 + sp.I),
+    *(sp.sqrt(2), -sp.sqrt(3), sp.pi, -sp.pi),
 )
-"""The values ``differ`` gives to a symbol. Any others would do as well."""
+"""The values ``distinct`` gives to a symbol.
+
+The first two lines are enough for a symbol without assumptions. The others
+are for a symbol that can have few values, or none that is rational.
+"""
 
 PRECISIONS = (64, 256, 1024)
-"""The precisions of the interval arithmetic of ``differ``, in bits."""
+"""The precisions of the interval arithmetic of ``distinct``, in bits."""
 
 
-def _specialized(expression: sp.Expr) -> Iterator[sp.Expr]:
-    """Yield the expression at some values of its free parts.
+def _free_parts(values: Iterable[sp.Expr], *, restricted: bool) -> list[sp.Expr]:
+    """Return the free parts of the values, or those with assumptions only.
 
     A free part is a symbol, or an undefined function of symbols such as
-    ``f(t)``. Different parts are given different values, so ``f(t)`` and
-    ``f(u)`` are taken at different arguments and are independent. ``f(1)`` is
-    no free part: its argument can have another spelling.
+    ``f(t)``. ``f(1)`` is no free part: its argument can have another
+    spelling.
+    """
+    parts = set()
+    for value in values:
+        parts |= value.free_symbols
+        parts |= {
+            applied
+            for applied in value.atoms(AppliedUndef)
+            if all(argument.is_Symbol for argument in applied.args)
+        }
+
+    return sorted(
+        (part for part in parts if not restricted or _restricted(part)),
+        key=sp.default_sort_key,
+    )
+
+
+def _restricted(part: sp.Expr) -> bool:
+    """Return whether anything but ``commutative`` is assumed of the part."""
+    return assumptions(part).keys() != {"commutative"} or not part.is_commutative
+
+
+def _choices(parts: Sequence[sp.Expr]) -> Iterator[dict[sp.Expr, sp.Expr]]:
+    """Yield choices of a value for each part, without a repetition.
 
     A value has to satisfy what is assumed of the part. ``cos(pi*n/2)`` is
-    zero for an odd ``n``, and its value at 2 says nothing.
+    zero for an odd ``n``, and its value at 2 says nothing. A part for which
+    no value is known is left out of the choice.
 
-    A choice of values that SymPy refuses is left out. ``xreplace`` also
-    writes the value in place of the variable of a derivative or an integral,
-    which is a ``ValueError``, and ``totient(7/3)`` is a ``TypeError``.
+    Where undefined functions are among the parts, different parts are given
+    different values. Then ``f(t)`` and ``f(u)`` are taken at different
+    arguments and are independent.
+
+    The parts take different places of their lists first. Then they take the
+    same place, for ``1 - a - b`` where ``a`` and ``b`` can be 0 and 1 only.
     """
-    functions = {
-        applied
-        for applied in expression.atoms(AppliedUndef)
-        if all(argument.is_Symbol for argument in applied.args)
+    allowed = {
+        part: [value for value in SAMPLES if check_assumptions(value, part)]
+        for part in parts
     }
-    free = sorted(expression.free_symbols | functions, key=sp.default_sort_key)
-    if not free:
-        yield expression
+    known = [part for part in parts if allowed[part]]
+    functions = any(not part.is_Symbol for part in parts)
+    if functions and len(known) < len(parts):
         return
 
-    allowed = [
-        [value for value in SAMPLES if check_assumptions(value, part)] for part in free
-    ]
-    if all(allowed):
+    seen = set()
+    for step in (1, 0):
         for start in range(len(SAMPLES)):
-            chosen = {
-                part: values[(start + position) % len(values)]
-                for position, (part, values) in enumerate(
-                    zip(free, allowed, strict=True)
-                )
-            }
-            if len(set(chosen.values())) == len(free):
-                try:
-                    number = expression.xreplace(chosen)
-                except (ArithmeticError, NotImplementedError, TypeError, ValueError):
-                    continue
-                yield number
+            chosen = tuple(
+                allowed[part][(start + step * position) % len(allowed[part])]
+                for position, part in enumerate(known)
+            )
+            if chosen in seen or (functions and len(set(chosen)) < len(chosen)):
+                continue
+            seen.add(chosen)
+            yield dict(zip(known, chosen, strict=True))
+
+
+def _put_in(value: sp.Expr, chosen: dict[sp.Expr, sp.Expr]) -> sp.Expr | None:
+    """Return the value at the choice, or ``None`` if SymPy refuses it.
+
+    ``xreplace`` also writes a number in place of the variable of a derivative
+    or an integral, which is a ``ValueError``, and ``totient(7/3)`` is a
+    ``TypeError``.
+    """
+    try:
+        return cast(sp.Expr, value.xreplace(chosen))
+    except (ArithmeticError, NotImplementedError, TypeError, ValueError):
+        return None
+
+
+def _undefined(value: sp.Expr | None) -> bool:
+    """Return whether the value is seen to be undefined, such as ``oo``.
+
+    ``oo - oo`` is ``nan``, so such a value does not equal itself. The normal
+    form can show that a denominator is zero, and it is taken where it is
+    cheap.
+    """
+    if value is None:
+        return False
+    if _plain(value):
+        value = canonical(value)
+    return not agree(value, value)
+
+
+def _nonzero(value: sp.Expr | None) -> bool:
+    """Return whether the value is shown not to be zero.
+
+    A part with assumptions that is still there has no known value, so
+    nothing is shown.
+    """
+    if value is None or _free_parts([value], restricted=True):
+        return False
+    if _plain(value):
+        return not is_zero(value)
+    return any(
+        number is not None and _apart_from_zero(number)
+        for number in (
+            _put_in(value, chosen)
+            for chosen in _choices(_free_parts([value], restricted=False))
+        )
+    )
 
 
 def _apart_from_zero(number: sp.Expr) -> bool:

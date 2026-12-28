@@ -1379,6 +1379,34 @@ the other order. The fourth is `totient(t)` beside `0`, which has to be
 accepted, since its value at 3 is 2. One probe of `scripts/mutation_probe.py` lets the error
 through.
 
+WP 11.2 is done. The clauses of COL-4 and COL-8 were written first. `distinct`
+in `kellermap.canonical` now compares two whole points, and `differ` is the
+same for two values. A parameter with assumptions is given a value that
+satisfies them, also where the difference is rational. A parameter without
+assumptions is still an indeterminate there, and the normal form decides.
+
+The first draft looked at each coordinate alone. That is not enough. Where `e`
+is `0` or `1`, the points `(e, 1/(1 - e))` and `(0, 1/(1 - e))` differ only at
+`e = 1`, where they are undefined, and the draft accepted them. So one value is
+put into all coordinates of both points.
+The same case is possible without assumptions, with a Kronecker delta that is
+not zero at one place only.
+
+`has_value` asks for COL-8 whether a coordinate has a value under the
+assumptions. The first draft refused `bell(n, u, t)` and sums such as
+`Sum(1/n**2, (n, 1, n))`, where no number can be put in. Nothing is known of
+these, and they are allowed.
+
+Both clauses rest on a fixed list of values, so they can refuse a pair or a
+coordinate that is in order. `docs/contracts.md` says so and gives a case. The
+points that the patch of the audit refuses are accepted, and they are among
+the tests. The 368 expressions over the functions of SymPy that led to WP 11.1
+were tried again, each with the coordinates in both orders, and the order
+decides nothing.
+
+Eight probes of `scripts/mutation_probe.py` are new. Three older probes were
+adapted to the new code.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1388,7 +1416,8 @@ The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
 The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and all of them are done.
 The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and all of them are done.
 The audit of `0.10.0rc5` led to WP 10.1 to WP 10.3, and all of them are
-done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and WP 11.1 is done.
+done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and WP 11.1 and
+WP 11.2 are done.
 
 What a reviewer of `0.10.0rc6` should read first. The section "The audit of
 the fifth candidate", with its table of findings, and the paragraphs of

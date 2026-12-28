@@ -25,7 +25,7 @@ from typing import Any
 
 import sympy as sp
 
-from .canonical import agree, canonical, differ, square_factors
+from .canonical import agree, canonical, distinct, has_value, square_factors
 from .errors import InvariantError, VerificationError, shown
 from .polynomial_map import PolynomialMap
 
@@ -397,13 +397,16 @@ def _replaced(point: Point, changes: dict[sp.Expr, sp.Expr]) -> Point:
 
 
 def _reject_undefined(points: tuple[Point, ...]) -> None:
-    """Raise under COL-8 if a coordinate is no number, such as ``oo``.
+    """Raise under COL-8 if a coordinate has no value, such as ``oo``.
 
     ``_reject_repeated_points`` finds two coordinates equal when their
     difference is zero. ``oo - oo`` is ``nan``, so a point at ``oo`` given
     twice passed as two points. An audit of ``0.10.0rc5`` found it. The same
     comparison is used here, and not a list of such values: ``AccumBounds``
     and ``O(t)`` do not equal themselves either.
+
+    A coordinate such as ``1/z`` equals itself, and it has no value if ``z``
+    is assumed to be zero. ``has_value`` finds that.
     """
     for point in points:
         for coordinate in point:
@@ -413,6 +416,13 @@ def _reject_undefined(points: tuple[Point, ...]) -> None:
                     f"Coordinate {shown(coordinate)} minus itself is not zero, so "
                     "it is no number. A collision is a claim about points whose "
                     "coordinates have a value.",
+                )
+            if not has_value(coordinate):
+                raise InvariantError(
+                    "COL-8",
+                    f"Coordinate {shown(coordinate)} has no value under the "
+                    "assumptions of its parameters. It is undefined at every "
+                    "value that was put in for them.",
                 )
 
 
@@ -430,7 +440,7 @@ def _reject_repeated_points(points: tuple[Point, ...]) -> None:
     for first in range(len(points)):
         for second in range(first + 1, len(points)):
             pairs = list(zip(points[first], points[second], strict=True))
-            if any(differ(a, b) for a, b in pairs):
+            if distinct(points[first], points[second]):
                 continue
             if all(agree(a, b) for a, b in pairs):
                 raise InvariantError(
@@ -443,5 +453,6 @@ def _reject_repeated_points(points: tuple[Point, ...]) -> None:
                 f"Points {first} and {second} are not shown to be distinct: "
                 f"{shown(points[first])} and {shown(points[second])}. A "
                 "collision needs distinct points, and no coordinate has a "
-                "difference that is proved not to be zero.",
+                "difference that is proved not to be zero at a value where "
+                "both points are defined.",
             )

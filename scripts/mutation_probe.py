@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 164 probes. That sentence is held against ``PROBES`` by
+The set holds 172 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -637,14 +637,14 @@ PROBES: tuple[Probe, ...] = (
         "COL-4",
         "two points that are not found equal pass as distinct",
         "src/kellermap/collision.py",
-        "            if any(differ(a, b) for a, b in pairs):",
+        "            if distinct(points[first], points[second]):",
         "            if not all(agree(a, b) for a, b in pairs):",
     ),
     Probe(
         "COL-4",
         "a rational difference is shown by interval arithmetic only",
         "src/kellermap/canonical.py",
-        "    if _plain(difference):\n        return not",
+        "    if _plain(value):\n        return not",
         "    if False:\n        return not",
     ),
     Probe(
@@ -658,8 +658,64 @@ PROBES: tuple[Probe, ...] = (
         "COL-4",
         "two free parts are given one value",
         "src/kellermap/canonical.py",
-        "            if len(set(chosen.values())) == len(free):",
-        "            if True:",
+        "or (functions and len(set(chosen)) < len(chosen))",
+        "",
+    ),
+    Probe(
+        "COL-4",
+        "the assumptions are not read where the difference is rational",
+        "src/kellermap/canonical.py",
+        "_choices(_free_parts(points, restricted=plain))",
+        "_choices([] if plain else _free_parts(points, restricted=plain))",
+    ),
+    Probe(
+        "COL-4",
+        "two points may differ where one of them is undefined",
+        "src/kellermap/canonical.py",
+        "                _undefined(_put_in(value, chosen)) for value in points",
+        "                False for value in points",
+    ),
+    Probe(
+        "COL-4",
+        "a parameter for which no value is known counts as nonzero",
+        "src/kellermap/canonical.py",
+        "    if value is None or _free_parts([value], restricted=True):",
+        "    if value is None:",
+    ),
+    Probe(
+        "COL-4",
+        "a function is free though the value of its argument is not known",
+        "src/kellermap/canonical.py",
+        "    if functions and len(known) < len(parts):",
+        "    if False:",
+    ),
+    Probe(
+        "COL-4",
+        "two parameters never take the same place of their lists",
+        "src/kellermap/canonical.py",
+        "    for step in (1, 0):",
+        "    for step in (1,):",
+    ),
+    Probe(
+        "COL-8",
+        "a coordinate may have no value under the assumptions",
+        "src/kellermap/collision.py",
+        "            if not has_value(coordinate):",
+        "            if False:",
+    ),
+    Probe(
+        "COL-8",
+        "a coordinate that takes no value counts as undefined",
+        "src/kellermap/canonical.py",
+        "    return not known or not all(",
+        "    return not all(",
+    ),
+    Probe(
+        "COL-8",
+        "a pole that only the normal form shows is not seen",
+        "src/kellermap/canonical.py",
+        "        value = canonical(value)\n    return not agree",
+        "        pass\n    return not agree",
     ),
     Probe(
         "COL-4",

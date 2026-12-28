@@ -361,6 +361,65 @@ def test_COL8_accepts_a_value_that_equals_itself(value: sp.Expr) -> None:  # noq
         Collision(((value,), (value,)), (0,))
 
 
+nought = sp.Symbol("z", zero=True)
+two, too = sp.symbols("a b", even=True, prime=True)
+bit = sp.Symbol("e", integer=True, nonnegative=True, prime=False, composite=False)
+whole = sp.Symbol("n", integer=True)
+unreal = sp.Symbol("v", complex=True, real=False)
+FLAT = PolynomialMap((x, y), (sp.S.Zero, sp.S.Zero))
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        1 / nought,
+        sp.exp(1 / nought),
+        t / nought,
+        1 / (two - 2),
+        1 / (two - too),
+        1 / bit + 1 / (1 - bit),
+        1 / sp.Function("h", zero=True)(t),
+        sp.Symbol("w", infinite=True),
+        1 / ((unreal**2 + sp.I * unreal + 2) * (unreal**2 - 2 * sp.I)),
+        1
+        / ((sp.Symbol("c", composite=True) - 4) * (sp.Symbol("c", composite=True) - 9)),
+    ],
+    ids=str,
+)
+def test_COL8_refuses_a_value_that_the_assumptions_exclude(  # noqa: N802
+    value: sp.Expr,
+) -> None:
+    """The second coordinate tells the points apart, and they were accepted.
+    The last two are defined at values that are not put in, such as 6 for the
+    composite one. The first of them has a pole at ``1 + I`` that only the
+    normal form shows."""
+    with pytest.raises(InvariantError, match=r"\[COL-8\] .* under the assumptions"):
+        Collision.at(FLAT, ((value, 0), (value, 1)))
+    with pytest.raises(InvariantError, match=r"\[COL-8\] .* under the assumptions"):
+        Collision(((0,), (1,)), (value,))
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        1 / (nought + 1),
+        1 / two,
+        1 / bit,
+        1 / sp.Symbol("r", real=True),
+        sp.bell(whole, sp.Symbol("u"), t),
+        sp.Sum(1 / whole**2, (whole, 1, whole)),
+        sp.Symbol("A", commutative=False),
+    ],
+    ids=str,
+)
+def test_COL8_accepts_a_value_that_the_assumptions_allow(  # noqa: N802
+    value: sp.Expr,
+) -> None:
+    """The control. The first four have a value for some choice. No number can
+    be put in the last three, so nothing is known of them."""
+    assert Collision.at(FLAT, ((value, 0), (value, 1))).verify(FLAT) is None
+
+
 def test_COL8_the_same_maps_written_exactly() -> None:  # noqa: N802
     """The control: the exact maps are judged on their images."""
     with pytest.raises(VerificationError, match=r"\[COL-3\]"):
@@ -625,6 +684,42 @@ def test_COL4_goes_on_after_a_value_that_cannot_be_put_in(  # noqa: N802
 def test_COL4_tries_the_next_value_after_one_that_cannot_be_put_in() -> None:  # noqa: N802
     """The totient of 7/3 is a ``TypeError`` of SymPy, and that of 3 is 2."""
     assert len(Collision.at(ZERO, ((sp.totient(t),), (0,)))) == 2
+
+
+@pytest.mark.parametrize(
+    "value", [nought, t * nought, two - 2, two - too, sp.sqrt(3) * (two - 2)], ids=str
+)
+def test_COL4_reads_the_assumptions_of_a_parameter(value: sp.Expr) -> None:  # noqa: N802
+    """The value is zero, so it is one point with its negative. The square map
+    accepted the pair as a collision. A parameter without assumptions is the
+    control, and so is the same value beside one."""
+    square = PolynomialMap((x,), (x**2,))
+
+    with pytest.raises(InvariantError, match=r"\[COL-4\] .* not shown to be distinct"):
+        Collision.at(square, ((value,), (-value,)))
+    assert Collision.at(square, ((t,), (-t,))).verify(square) is None
+    assert Collision.at(ZERO, ((value,), (1,))).verify(ZERO) is None
+
+
+@pytest.mark.parametrize(
+    ("value", "pole", "defined"),
+    [
+        (bit, 1 / (1 - bit), 1 / bit),
+        (sp.KroneckerDelta(t, 3), 1 / (t - 3), 1 / t),
+        (two - 2 + bit, sp.sqrt(2) / (1 - bit), 1 / two),
+    ],
+    ids=str,
+)
+def test_COL4_asks_for_points_where_they_differ(  # noqa: N802
+    value: sp.Expr, pole: sp.Expr, defined: sp.Expr
+) -> None:
+    """The value is not zero at one place only, and the pole is there. The
+    control has a coordinate that is defined there."""
+    for points in (((value, pole), (0, pole)), ((pole, value), (pole, 0))):
+        with pytest.raises(InvariantError, match=r"\[COL-4\] .* both points are def"):
+            Collision.at(FLAT, points)
+    made = Collision.at(FLAT, ((value, defined), (0, defined)))
+    assert made.verify(FLAT) is None
 
 
 def test_COL4_accepts_numbers_of_higher_degree() -> None:  # noqa: N802

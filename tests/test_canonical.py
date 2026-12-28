@@ -547,6 +547,13 @@ u = sp.Symbol("u")
 odd = sp.Symbol("n", odd=True)
 negative = sp.Symbol("m", negative=True)
 two, too = sp.symbols("a b", even=True, prime=True)
+nought = sp.Symbol("z", zero=True)
+composite = sp.Symbol("c", composite=True)
+imaginary = sp.Symbol("j", imaginary=True)
+transcendental = sp.Symbol("s", transcendental=True)
+bit, bat = sp.symbols(
+    "d e", integer=True, nonnegative=True, prime=False, composite=False
+)
 f, g = sp.Function("f"), sp.Function("g")
 ONE = sp.sin(1) ** 2 + sp.cos(1) ** 2
 SMALL = sp.Rational(1, 10**400)
@@ -572,6 +579,14 @@ DIFFERENT = {
     "two parameters": (sp.exp(T), sp.exp(u)),
     "negative parameter": (sp.exp(negative), 1),
     "odd parameter": (sp.sin(sp.pi * odd / 2), 0),
+    "a parameter that is zero, beside one": (nought, 1),
+    "a parameter that is two": (two, 3),
+    "a parameter that is zero or one": (bit, 0),
+    "two that are zero or one": (1 - bit - bat, 0),
+    "an imaginary parameter": (sp.exp(imaginary), 2),
+    "an irrational parameter": (sp.Symbol("i", irrational=True) * T, 0),
+    "a transcendental parameter": (transcendental * T, T),
+    "20 positive parameters": (sum(sp.symbols("p:20", positive=True)), 0),
     "undefined functions": (f(T), g(T)),
     "undefined function": (f(T), f(u)),
 }
@@ -593,6 +608,16 @@ NOT_SHOWN = {
     "two parameters": (sp.exp(T + u), sp.exp(T) * sp.exp(u)),
     "odd parameter": (sp.cos(sp.pi * odd / 2), 0),
     "equal parameters": (f(two), f(too)),
+    "functions of parameters without a known value": (
+        f(sp.Symbol("k", transcendental=True, imaginary=True)),
+        f(sp.Symbol("l", transcendental=True, imaginary=True)),
+    ),
+    "two parameters that are two": (two, too),
+    "a parameter that is zero": (nought, -nought),
+    "a multiple of it": (T * nought, 0),
+    "a surd times a difference": (sp.sqrt(3) * (two - 2), 0),
+    "a function that is zero": (sp.Function("h", zero=True)(T), 0),
+    "a parameter that is infinite": (sp.Symbol("w", infinite=True), 0),
     "undefined function of a number": (f(ONE), f(1)),
 }
 
@@ -619,7 +644,8 @@ def test_a_value_that_differs_can_stay_undecided() -> None:
     """The boundary COL-4 states, and not a defect: these are not zero."""
     assert not differ(sp.erf(1), 0)
     assert not differ(ONE + SMALL, 1)
-    assert not differ(sp.exp(sp.Symbol("j", imaginary=True)), 2)
+    assert not differ(sp.Symbol("j", transcendental=True, imaginary=True), 0)
+    assert not differ((composite - 4) * (composite - 9), 0)
     assert not differ(sp.cbrt(-ONE), -1)
 
 
