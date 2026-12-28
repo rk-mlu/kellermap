@@ -1065,9 +1065,9 @@ refuses a coordinate that holds a `Float`, as an invariant like COL-4. And
 `verify()` refuses a map over an inexact domain or with a `Float` in a
 component, after COL-7 and before COL-1. The components are searched because
 SymPy puts `x + 1.5 sqrt(2)` in `EX`, which counts as exact. The audit's
-patch extended COL-7 and did not search the components. The checker needs no
-new check, since a file cannot hold a `Float`. `docs/errata.md` records the
-defect, which `0.9.0` shipped.
+patch searches the components too, and it extended COL-7 instead. The checker
+needs no new check, since a file cannot hold a `Float`. `docs/errata.md`
+records the defect, which `0.9.0` shipped.
 
 The tests take the three cases of the audit, `x + 10^20` at `0.25` and `0.5`,
 `x + 1` at `1e-30` and `2e-30`, and two `Float`s that round `0.1` over `QQ`.
@@ -1117,17 +1117,17 @@ of the audit is written and read back in `tests/test_certificate.py`. On the
 old code five of the spellings and the round trip failed, and their value
 checks, which are the controls, passed. The sixth, `sqrt(2)` over `sqrt(6)`,
 `sqrt(10)` and `sqrt(15)`, passed on the old code as well. It is there for the
-coprime base, since its radicands share factors. Longer quotients are not written in a test:
-with a root left in the denominator, writing the one with seven roots and `i`
-took more than four minutes, and a probe that leaves it would hold up the
-sweep. Two probes of `scripts/mutation_probe.py` remove the coprime base and
-the exclusion of a square from it. A test of the result of `canonical` did not
-catch them, since a wrong sign change only multiplies by a further factor, and
-only a factor of value zero would change the result. No such case was found.
-Tests of the two helpers catch them. The five probes on `kellermap.canonical`
-were run alone in a copy of the tree against `tests/test_canonical.py`,
-`tests/test_certificate.py` and `tests/test_collision.py`, and all five were
-caught.
+coprime base, since its radicands share factors. Longer quotients are not
+written in a test: with a root left in the denominator, writing the one with
+seven roots and `i` took more than four minutes, and a probe that leaves it
+would hold up the sweep. Two probes of `scripts/mutation_probe.py` remove the
+coprime base and the exclusion of a square from it. A test of the result of
+`canonical` did not catch them, since a wrong sign change only multiplies by a
+further factor, and only a factor of value zero would change the result. No
+such case was found. Tests of the two helpers catch them. The five probes on
+`kellermap.canonical` were run alone in a copy of the tree against
+`tests/test_canonical.py`, `tests/test_certificate.py` and
+`tests/test_collision.py`, and all five were caught.
 
 One boundary is named rather than closed. SymPy takes a large square factor
 out of a radicand only where the rest is a perfect power, so `sqrt(p**2 * q)`
@@ -1206,9 +1206,9 @@ they are about. Two probes were missed for that reason and for a missing case.
 the memory of SymPy before each of these tests.
 
 On the old code 21 of the new cases fail, three of them because
-`square_factors` does not exist there. The checks of the value, the refusal of a long root alone and the comparisons
-by `agree` pass there, and they are the controls. Six probes of
-`scripts/mutation_probe.py` remove the steps.
+`square_factors` does not exist there. The checks of the value, the refusal of
+a long root alone and the comparisons by `agree` pass there, and they are the
+controls. Six probes of `scripts/mutation_probe.py` remove the steps.
 
 One boundary remains, and FMT-5 names it now. A root whose radicand has more
 than 20 digits, alone in its collision, is refused by `dumps`, although FMT-8
@@ -1228,8 +1228,16 @@ The loop skips and does not end at the first sign change without effect, since
 a later one can still have one. `sqrt(6) + sqrt(7) + sqrt(14)` is such a
 denominator. One test records the integers on the way, not a time, and it
 fails on the old code. A second one takes that denominator, and both fail when
-the loop ends early. Two probes of `scripts/mutation_probe.py` hold this. The work for roots that are really
-independent is unchanged: each doubles the degree.
+the loop ends early. Two probes of `scripts/mutation_probe.py` hold this. The
+work for roots that are really independent is unchanged: each doubles the
+degree.
+
+WP 9.3 is done. The paragraph of WP 8.1 said that the patch of the audit of
+`0.10.0rc3` did not search the components of the map. It does, and the
+paragraph says so now. The commit message of WP 8.1 says that the audit's draft
+looked at the domain only. That is wrong as well, and the message stays as it
+is. The reason for COL-8 is not affected: exact arithmetic and the
+characteristic are two obligations.
 
 ## Where the milestone stands
 
@@ -1238,8 +1246,7 @@ All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
 WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
 The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
 The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and all of them are done.
-The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and WP 9.1 and
-WP 9.2 are done.
+The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and all of them are done.
 
 What a reviewer of `0.10.0rc4` should read first. The section "The audit of
 the third candidate", with its table of findings, and the paragraphs of WP 8.1
