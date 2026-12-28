@@ -1215,6 +1215,22 @@ than 20 digits, alone in its collision, is refused by `dumps`, although FMT-8
 may name a field for it. To find the field would take a factorization without
 a limit.
 
+WP 9.2 is done. `_cleared` skips a sign change that leaves the current
+denominator as it is. Before, it multiplied numerator and denominator by the
+denominator itself. The base of the radicands gives one sign change for each
+of its elements, which can be more than there are roots, and the first ones can
+make the denominator rational already. On the four roots of the audit, 14 sign
+changes were applied and three have an effect. The denominator reached 258424
+bits, and it has 127 now. The result was right, so there is no entry in
+`docs/errata.md`, and the code was in no release.
+
+The loop skips and does not end at the first sign change without effect, since
+a later one can still have one. `sqrt(6) + sqrt(7) + sqrt(14)` is such a
+denominator. One test records the integers on the way, not a time, and it
+fails on the old code. A second one takes that denominator, and both fail when
+the loop ends early. Two probes of `scripts/mutation_probe.py` hold this. The work for roots that are really
+independent is unchanged: each doubles the degree.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1222,7 +1238,8 @@ All seven decisions are taken. The audit of `0.10.0rc1` led to WP 6.1 to
 WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
 The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
 The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and all of them are done.
-The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and WP 9.1 is done.
+The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and WP 9.1 and
+WP 9.2 are done.
 
 What a reviewer of `0.10.0rc4` should read first. The section "The audit of
 the third candidate", with its table of findings, and the paragraphs of WP 8.1

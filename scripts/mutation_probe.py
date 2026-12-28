@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 151 probes. That sentence is held against ``PROBES`` by
+The set holds 153 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -1067,6 +1067,20 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap/canonical.py",
         "            if _vanishes(value - root):",
         "            if True:",
+    ),
+    Probe(
+        "FMT-12",
+        "a sign change that changes nothing squares the denominator",
+        "src/kellermap/canonical.py",
+        "        if not changes:\n            continue\n        image",
+        "        image",
+    ),
+    Probe(
+        "FMT-12",
+        "the clearing of a denominator ends at a sign change that changes nothing",
+        "src/kellermap/canonical.py",
+        "        if not changes:\n            continue\n        image",
+        "        if not changes:\n            break\n        image",
     ),
     Probe(
         "FMT-12",

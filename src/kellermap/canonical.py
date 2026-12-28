@@ -282,10 +282,22 @@ def _cleared(expression: sp.Expr) -> sp.Expr:
     automorphism of a base element ``b`` changes the sign of ``sqrt(n)``
     where ``b`` divides ``n`` an odd number of times. A base element that is
     a square changes no sign and is left out.
+
+    An automorphism that fixes the current denominator is skipped. There can
+    be more of them than square roots, since a base element belongs to a
+    prime factor and not to a root, and the ones before can have fixed the
+    denominator already. Until work package 9.2 of milestone 0.10 the
+    denominator was multiplied by itself for each of these. An audit of
+    ``0.10.0rc4`` found a sum of four roots with a denominator of 258424 bits
+    where 127 suffice. The loop goes on after one that is skipped, since a
+    later one can still change a sign.
     """
     numerator, denominator = sp.fraction(expression)
     for flip in _automorphisms(denominator):
-        image = denominator.xreplace(flip(denominator))
+        changes = flip(denominator)
+        if not changes:
+            continue
+        image = denominator.xreplace(changes)
         numerator = sp.expand(numerator * image)
         denominator = sp.expand(denominator * image)
 

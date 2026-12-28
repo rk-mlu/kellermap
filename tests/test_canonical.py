@@ -18,6 +18,7 @@ from kellermap import Collision, PolynomialMap, VerificationError
 from kellermap.canonical import (
     RADICAND_DIGITS,
     _automorphisms,
+    _cleared,
     _coprime_base,
     agree,
     canonical,
@@ -348,6 +349,48 @@ def test_a_square_in_a_radicand_changes_no_sign() -> None:
     assert sorted(_coprime_base([q, p * p * q])) == [q, p * p]
     assert below.xreplace(flip(below)) == -below
     assert canonical(1 / below) == sp.sqrt(q) / (2 * p * q)
+
+
+def test_a_sign_change_that_changes_nothing_is_skipped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The radicands of the audit of ``0.10.0rc4``: four roots, 15 sign
+    changes, and three that change the denominator they meet.
+
+    Each of the others squared the denominator. The result was right, so only
+    the integers on the way show the defect. The audit has the same sum below
+    ``sqrt(2)`` times itself, where 14 sign changes are left.
+    """
+    below = sp.Add(
+        *(sp.sqrt(n) for n in (12010601746, 29910276561, 82313703095, 271975240327))
+    )
+    seen: list[sp.Expr] = []
+    expand = sp.expand
+
+    def recorded(expression: sp.Expr) -> sp.Expr:
+        seen.append(expand(expression))
+        return seen[-1]
+
+    monkeypatch.setattr(sp, "expand", recorded)
+    result = _cleared(1 / below)
+    monkeypatch.undo()
+
+    integers = [int(value) for value in seen if value.is_Integer]
+    assert len(_automorphisms(below)) == 15
+    assert len(seen) == 2 * 3
+    assert [abs(n).bit_length() < 200 for n in integers] == [True]
+    assert sp.expand(result * below) == 1
+
+
+def test_a_sign_change_after_one_that_is_skipped_still_counts() -> None:
+    """The loop may skip and may not end there. Of the three sign changes of
+    this denominator the first and the last change it, and the second does
+    not change what the first has left."""
+    below = sp.sqrt(6) + sp.sqrt(7) + sp.sqrt(14)
+    result = _cleared(1 / below)
+
+    assert not sp.fraction(result)[1].atoms(sp.Pow)
+    assert sp.expand(result * below) == 1
 
 
 @pytest.mark.parametrize(
