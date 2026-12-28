@@ -57,7 +57,8 @@ whenever it is read, and the milestone paragraphs below carry the history.
 `docs/errata.md` records the stale one.
 
 **Milestone `0.10`, open.** The milestone adds one obligation, COL-8, in
-work package 8.1. It carries the `[0.10]` marker and is implemented. Until
+work package 8.1, extended in work package 10.1. It carries the `[0.10]`
+marker and is implemented. Until
 `0.10.0rc3` the milestone added none. It amends ten places, and each
 amendment says so where it stands: CHK-8 no longer counts its chains, "Files
 and the licence rule" allows a certificate file in the tree under a condition,
@@ -394,9 +395,10 @@ removes the case rather than giving the type a second equality.
 
 **COL-8 — Exact values. [0.10]** No coordinate of a point and no coordinate of
 the image contains a `Float`. This is a constructor invariant, like COL-4, and
-the constructor raises `InvariantError`. In `verify()` the domain of `F` is
-exact, `F.ring.domain.is_Exact`, and no component of `F` contains a `Float`.
-That is checked after COL-7 and before COL-1.
+the constructor raises `InvariantError`. The same holds for a coordinate whose
+difference with itself, in the normal form, is not zero. In `verify()` the
+domain of `F` is exact, `F.ring.domain.is_Exact`, and no component of `F`
+contains a `Float`. That is checked after COL-7 and before COL-1.
 
 The reason is COL-3. COL-3 asks that `F` sends every point to the image, and
 a rounded evaluation does not decide that. The map `x + 10^20` sends `0.25` and
@@ -412,6 +414,19 @@ A domain that is exact can still hold a `Float`. SymPy puts `x + 1.5 sqrt(2)`
 in the domain `EX`, and `EX.is_Exact` is true. Therefore `verify()` checks the
 components as well as the domain.
 
+The clause on the difference is about values that are no numbers. SymPy writes
+an infinity as `oo` or `zoo`, an undefined value as `nan`, a range as
+`AccumBounds(0, 1)` and a remainder as `O(t)`, and all of them are expressions.
+COL-4 finds that two points are equal when their differences are zero.
+`oo - oo` is `nan` and `O(t) - O(t)` is `O(t)`, so one such point given twice
+passed as two points. The clause uses the comparison of COL-4 itself: a
+coordinate that does not equal itself cannot be told from another one. It
+needs no list of the values, and it is checked after the normal form, since the
+normal form can show that a denominator is zero. A free parameter equals
+itself and stays allowed. So does an expression such as a sum to infinity
+that SymPy keeps unevaluated: the clause does not decide whether it
+converges. No file can hold one.
+
 The obligation can fail on supplied data. It restricts the input that the
 Python interface accepted before. A file cannot hold a `Float`, because FMT-6
 writes every number exactly. So the checker and the readers of FMT-5 never met
@@ -422,6 +437,11 @@ the defect, and they need no new check. `PolynomialMap` still evaluates at a
 `Collision.at`, `Collision.verify` and `Certificate.verify` accepted the
 collision of `x + 10^20` above, and only the checker refused the file written
 from it. An audit of `0.10.0rc3` found it. `docs/errata.md` records the defect.
+
+*Extended in work package 10.1 of milestone 0.10.* The clause on the difference
+was added. Before, the zero map had a collision at `oo` and `oo`, and
+`Certificate.verify` accepted it. `dumps` refused it under FMT-5. An audit of
+`0.10.0rc5` found it. `docs/errata.md` records the defect.
 
 Coordinates are put into normal form as they enter, so `__eq__` decides
 soundly by `==` and agrees with `__hash__`. That order matters: canonicalizing

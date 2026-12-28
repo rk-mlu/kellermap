@@ -1160,6 +1160,31 @@ refuses a map over an inexact domain or with a `Float` in a component.
 **Worth keeping:** a check of exact equality must not run on rounded values.
 Say which numbers an obligation accepts, not only how it compares them.
 
+## An infinite value was accepted as two points
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** under COL-4, that a
+`Collision` whose points coincide cannot be built.
+
+**True:** a coordinate could be `oo`, `-oo`, `zoo` or `nan`, as a SymPy value
+or as a Python float. COL-4 finds two points equal when their difference is
+zero, and `oo - oo` is `nan`. So `Collision.at` built a collision of the zero
+map at `oo` and `oo`, and `Certificate.verify` accepted it. The same held for
+`AccumBounds(0, 1)`, for `O(t)`, and for a quotient whose denominator is zero
+and is only seen to be zero in the normal form. `dumps` refused every such
+collision under FMT-5, so no file held one. The zero map is not injective. No
+false collision of an injective map was found.
+
+**Found** by the audit of `0.10.0rc5`, at the infinities, at `nan` and at the
+quotient. `0.9.0` has it as well. `AccumBounds` and `O(t)` were found when the
+finding was checked.
+
+**Now:** COL-8 refuses a coordinate whose difference with itself is not zero.
+`tests/test_collision.py` and `tests/test_errors.py` hold the cases, and two
+probes of `scripts/mutation_probe.py` remove the check.
+
+**Worth keeping:** a test for equality that answers "not shown equal" does not
+show that two values differ.
+
 ## The Artin–Schreier example named the wrong map
 
 **Said, by `docs/contracts.md` as released with `0.7.0`, `0.8.0` and `0.9.0`:**

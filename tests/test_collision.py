@@ -302,6 +302,62 @@ def test_COL8_reads_the_domain_where_no_component_shows_a_float() -> None:  # no
         Collision(((0, 0), (1, 0)), (0, 0)).verify(zero)
 
 
+ZERO = PolynomialMap((x,), (sp.S.Zero,))
+t = sp.Symbol("t")
+
+NO_NUMBERS = [
+    sp.oo,
+    -sp.oo,
+    sp.zoo,
+    sp.nan,
+    float("inf"),
+    float("nan"),
+    sp.oo * sp.I,
+    t + sp.oo,
+    sp.AccumBounds(0, 1),
+    sp.sin(sp.oo),
+    sp.Order(t),
+    1 + sp.Order(t),
+]
+
+
+@pytest.mark.parametrize("value", NO_NUMBERS, ids=str)
+def test_COL8_refuses_a_value_that_is_no_number(value: object) -> None:  # noqa: N802
+    """The first refusal is the defect: the zero map had a collision at one
+    point given twice. The other two are the value beside a number and the
+    value in the image, where no point is given twice."""
+    with pytest.raises(InvariantError, match=r"\[COL-8\]"):
+        Collision.at(ZERO, ((value,), (value,)))
+    with pytest.raises(InvariantError, match=r"\[COL-8\]"):
+        Collision(((0,), (value,)), (0,))
+    with pytest.raises(InvariantError, match=r"\[COL-8\]"):
+        Collision(((0,), (1,)), (value,))
+
+
+@pytest.mark.usefixtures("sympy_forgets")
+def test_COL8_reads_the_normal_form() -> None:  # noqa: N802
+    """The denominator is zero, and the quotient does not show it."""
+    p, q = 65537, 65539
+    pole = 1 / (kept(p**2 * q) - p * sp.sqrt(q))
+
+    assert pole - pole == 0
+    with pytest.raises(InvariantError, match=r"\[COL-8\]"):
+        Collision(((pole,), (0,)), (0,))
+
+
+@pytest.mark.parametrize(
+    "value",
+    [t, 1 / (t + 1), sp.I, sp.sqrt(-23), sp.pi, sp.Sum(1 / t**2, (t, 1, sp.oo))],
+    ids=str,
+)
+def test_COL8_accepts_a_value_that_equals_itself(value: sp.Expr) -> None:  # noqa: N802
+    """The control: a parameter, a number, and a sum that SymPy keeps. Given
+    twice, each is one point, and COL-4 refuses it."""
+    assert Collision.at(ZERO, ((0,), (value,))).verify(ZERO) is None
+    with pytest.raises(InvariantError, match=r"\[COL-4\]"):
+        Collision(((value,), (value,)), (0,))
+
+
 def test_COL8_the_same_maps_written_exactly() -> None:  # noqa: N802
     """The control: the exact maps are judged on their images."""
     with pytest.raises(VerificationError, match=r"\[COL-3\]"):

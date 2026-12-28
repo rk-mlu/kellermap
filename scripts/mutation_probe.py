@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 153 probes. That sentence is held against ``PROBES`` by
+The set holds 155 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -632,6 +632,20 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap/collision.py",
         "        component.has(sp.Float) for component in F.components",
         "        False for component in F.components",
+    ),
+    Probe(
+        "COL-8",
+        "a coordinate may be a value that does not equal itself",
+        "src/kellermap/collision.py",
+        "        _reject_undefined((*collected, target))\n",
+        "",
+    ),
+    Probe(
+        "COL-8",
+        "the image may be a value that does not equal itself",
+        "src/kellermap/collision.py",
+        "        _reject_undefined((*collected, target))\n",
+        "        _reject_undefined(collected)\n",
     ),
     Probe(
         "BCW-12",

@@ -90,6 +90,8 @@ class Collision:
             collected = tuple(_replaced(point, changes) for point in collected)
             target = _replaced(target, changes)
 
+        # After the last rewriting, and before the check that relies on it.
+        _reject_undefined((*collected, target))
         _reject_repeated_points(collected)
 
         object.__setattr__(self, "_points", collected)
@@ -392,6 +394,26 @@ def _coerce_point(point: Iterable[sp.Expr]) -> Point:
 def _replaced(point: Point, changes: dict[sp.Expr, sp.Expr]) -> Point:
     """Return the point with each square root written as ``changes`` says."""
     return tuple(canonical(coordinate.xreplace(changes)) for coordinate in point)
+
+
+def _reject_undefined(points: tuple[Point, ...]) -> None:
+    """Raise under COL-8 if a coordinate is no number, such as ``oo``.
+
+    ``_reject_repeated_points`` finds two coordinates equal when their
+    difference is zero. ``oo - oo`` is ``nan``, so a point at ``oo`` given
+    twice passed as two points. An audit of ``0.10.0rc5`` found it. The same
+    comparison is used here, and not a list of such values: ``AccumBounds``
+    and ``O(t)`` do not equal themselves either.
+    """
+    for point in points:
+        for coordinate in point:
+            if not agree(coordinate, coordinate):
+                raise InvariantError(
+                    "COL-8",
+                    f"Coordinate {shown(coordinate)} minus itself is not zero, so "
+                    "it is no number. A collision is a claim about points whose "
+                    "coordinates have a value.",
+                )
 
 
 def _reject_repeated_points(points: tuple[Point, ...]) -> None:

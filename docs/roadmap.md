@@ -1239,6 +1239,51 @@ looked at the domain only. That is wrong as well, and the message stays as it
 is. The reason for COL-8 is not affected: exact arithmetic and the
 characteristic are two obligations.
 
+### The audit of the fifth candidate
+
+`0.10.0rc5` was tagged after WP 9.3. Its audit found the three findings of the
+audit before corrected. It recomputed the rank table, both hulls and the three
+certificate files again, and found no defect in them. It found two defects in
+the Python interface of `Collision`, and it recommended a sixth candidate. A
+third defect was found when the two were checked.
+
+| finding | defect | since |
+| ---: | --- | --- |
+| A | an infinite or undefined value is accepted as a coordinate, and given twice it counts as two points | `0.9.0` |
+| B | a square root that SymPy has not evaluated, such as that of -23, stops the normal form with an `AttributeError` | `0.9.0` |
+| not in the audit | two spellings of one number, such as `sin(1)^2 + cos(1)^2` and `1`, count as two points | `0.9.0` |
+
+`dumps` refuses each collision of the first and the third row, so no file
+holds a false one. The audit came with a patch for A and B. It names four
+values of SymPy for A and the powers of a rational number for B. Checking it
+found inputs of both kinds that it leaves open: `AccumBounds(0, 1)`, `sin(oo)`
+and `O(t)` for A, and the unevaluated roots of `-20 - 3` and of `i^2` for B.
+
+### The packages of the sixth candidate
+
+**WP 10.1** corrects finding A, **WP 10.2** corrects finding B, and
+**WP 10.3** corrects the third defect. The maintainer decided for the last
+that the code changes. The other way was to state the boundary.
+
+WP 10.1 is done. The clause of COL-8 was written first. The constructor of
+`Collision` refuses a coordinate whose difference with itself is not zero. The
+patch of the audit looks for `oo`, `-oo`, `zoo` and `nan` in the coordinate
+instead. That leaves the values above open, and it refuses a convergent sum to
+infinity, which holds the symbol `oo` and equals itself. The check uses
+`agree`, as COL-4 does, so a coordinate that passes it is found equal when it
+is given twice.
+
+There is one check, in the constructor, after the last rewriting of the
+coordinates. `Collision.at` evaluates the map before it reaches the
+constructor, and the evaluation returns such a value without an error.
+
+On the old code 14 new cases fail, in `tests/test_collision.py` and
+`tests/test_errors.py`. The controls pass there: a parameter, a number and a
+sum that SymPy keeps are accepted beside zero, and each is refused under COL-4
+when it is given twice. Two probes of `scripts/mutation_probe.py` remove the
+check and its half for the image. The checker needs no change, since FMT-6
+admits none of these values.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1247,6 +1292,7 @@ WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
 The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
 The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and all of them are done.
 The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and all of them are done.
+The audit of `0.10.0rc5` led to WP 10.1 to WP 10.3, and WP 10.1 is done.
 
 What a reviewer of `0.10.0rc5` should read first. The section "The audit of
 the fourth candidate", with its table of findings, and the paragraphs of
