@@ -69,8 +69,8 @@ with parameters over a map over a base, since work package 6.5 FMT-6 limits
 the number of digits, since work package 6.6 FMT-5 limits the radicand of a
 quadratic field, since work package 7.2 STEP-1 writes a note in place of a
 value too long to write, and since work package 7.3 a paragraph under
-`Collision` says what its normal form is, amended in work packages 8.2 and
-9.1. Work package 9.1 also adds to FMT-5 which square roots `dumps` does not
+`Collision` says what its normal form is, amended in work packages 8.2, 9.1
+and 10.2. Work package 9.1 also adds to FMT-5 which square roots `dumps` does not
 split. Work package 8.3 corrects an example among the reasons for COL-7, which
 changes no obligation.
 
@@ -477,6 +477,13 @@ with it, and it is written `p sqrt(q)` when another coordinate holds
 unequal, and `dumps` refuses such a collision under FMT-5. COL-3 and COL-4 are
 not affected, because they compare two values by their difference, and the
 difference holds the radicands of both.
+
+An expression that SymPy has not evaluated has the normal form of the evaluated
+one. `sqrt(-23)` made with `evaluate=False` is `i sqrt(23)`, and a collision at
+it equals the collision at the evaluated root. *Added in work package 10.2 of
+milestone 0.10.* Before, the constructor stopped at such a root with an
+`AttributeError` of SymPy, which names no obligation. An audit of `0.10.0rc5`
+found it. `docs/errata.md` records the defect.
 
 *The paragraph above was added in work package 9.1 of milestone 0.10.* Before,
 the normal form left the square factors to SymPy, which takes out small ones

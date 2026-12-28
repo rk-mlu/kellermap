@@ -1284,6 +1284,26 @@ when it is given twice. Two probes of `scripts/mutation_probe.py` remove the
 check and its half for the image. The checker needs no change, since FMT-6
 admits none of these values.
 
+WP 10.2 is done. `canonical` builds the whole expression again before it calls
+`sqrtdenest`. This takes the place of the step that WP 9.1 put there, which
+took out the square factors at the same point. That step was for one kind of
+root that changes when it is built again, the root whose radicand was factored
+in the meantime. The step now covers every kind, and the square factors are
+taken out once, at the end.
+
+The patch of the audit evaluates the powers of a rational number with the
+exponent `1/2` or `-1/2` and keeps the step of WP 9.1. A radicand that is an
+unevaluated sum is no rational number yet, so its root stays, and
+`sqrtdenest` stops at it.
+
+On the old code 15 new cases fail, in `tests/test_canonical.py`,
+`tests/test_collision.py` and `tests/test_certificate.py`. The controls are
+unevaluated roots of integers above one, which pass there. Each case of
+`tests/test_canonical.py` also shows that `sqrtdenest` stops at it, so it is
+about the new step. Of the two probes of `scripts/mutation_probe.py`, one takes
+the place of the probe on the step of WP 9.1. The other builds only the whole
+expression again and not its parts.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1292,7 +1312,8 @@ WP 6.6, and all of them are done, with WP 6.1.1, WP 6.1.2 and WP 6.2.1.
 The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
 The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and all of them are done.
 The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and all of them are done.
-The audit of `0.10.0rc5` led to WP 10.1 to WP 10.3, and WP 10.1 is done.
+The audit of `0.10.0rc5` led to WP 10.1 to WP 10.3, and WP 10.1 and
+WP 10.2 are done.
 
 What a reviewer of `0.10.0rc5` should read first. The section "The audit of
 the fourth candidate", with its table of findings, and the paragraphs of

@@ -20,6 +20,7 @@ from kellermap.canonical import (
     _automorphisms,
     _cleared,
     _coprime_base,
+    _rebuilt,
     agree,
     canonical,
     is_zero,
@@ -484,3 +485,51 @@ def test_the_comparison_sees_through_a_square_factor(p: int) -> None:
     assert agree(root, p * sp.sqrt(Q))
     assert not agree(root, -p * sp.sqrt(Q))
     assert not agree(root, (p + 1) * sp.sqrt(Q))
+
+
+# --------------------------------------------------------------------------
+# An expression that SymPy has not evaluated, work package 10.2 of milestone
+# 0.10
+# --------------------------------------------------------------------------
+
+HELD_SUM = sp.Add(-20, -3, evaluate=False)
+
+UNEVALUATED = [
+    pytest.param(kept(-23), sp.sqrt(23) * sp.I, id="-23"),
+    pytest.param(kept(-2), sp.sqrt(2) * sp.I, id="-2"),
+    pytest.param(kept(-1), sp.I, id="-1"),
+    pytest.param(kept(0), sp.S.Zero, id="0"),
+    pytest.param(kept(1), sp.S.One, id="1"),
+    pytest.param(kept(-(P**2) * Q), P * sp.sqrt(Q) * sp.I, id="a square factor"),
+    pytest.param(
+        sp.Pow(HELD_SUM, sp.S.Half, evaluate=False), sp.sqrt(23) * sp.I, id="a sum"
+    ),
+    pytest.param(1 / (1 + kept(-1)), (1 - sp.I) / 2, id="in a denominator"),
+    pytest.param(sp.cos(kept(1)), sp.cos(1), id="in a function"),
+]
+
+
+@pytest.mark.usefixtures("sympy_forgets")
+@pytest.mark.parametrize(("held", "value"), UNEVALUATED)
+def test_an_unevaluated_root_has_the_normal_form_of_its_value(
+    held: sp.Expr, value: sp.Expr
+) -> None:
+    """The last line is the control: ``sqrtdenest`` stops at each of them, so
+    the test is about the step that runs before it."""
+    assert canonical(held) == canonical(value)
+    with pytest.raises(AttributeError):
+        sp.sqrtdenest(held)
+
+
+@pytest.mark.parametrize("radicand", [2, 8, 9])
+def test_an_unevaluated_root_of_an_integer_above_one(radicand: int) -> None:
+    """These never stopped the normal form, and their values stay."""
+    assert canonical(kept(radicand)) == sp.sqrt(radicand)
+
+
+def test_rebuilding_leaves_an_argument_that_is_no_expression() -> None:
+    """The limits of an integral are a tuple. The integrand is built again."""
+    t = sp.Symbol("t")
+    held = sp.Integral(sp.Mul(kept(-1), t, evaluate=False), (t, 0, 1))
+
+    assert _rebuilt(held) == sp.Integral(sp.I * t, (t, 0, 1)) != held

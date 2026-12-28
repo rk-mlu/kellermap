@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 155 probes. That sentence is held against ``PROBES`` by
+The set holds 156 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -1119,10 +1119,17 @@ PROBES: tuple[Probe, ...] = (
     ),
     Probe(
         "FMT-12",
-        "a square factor reaches sqrtdenest",
+        "an unevaluated root reaches sqrtdenest",
         "src/kellermap/canonical.py",
-        "    expression = _extracted(sp.sympify(value))",
+        "    expression = _rebuilt(sp.sympify(value))",
         "    expression = sp.sympify(value)",
+    ),
+    Probe(
+        "FMT-12",
+        "only the whole expression is built again and not its parts",
+        "src/kellermap/canonical.py",
+        "        expression.func(*(_rebuilt(argument) for argument in",
+        "        expression.func(*(argument for argument in",
     ),
     Probe(
         "FMT-12",

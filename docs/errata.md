@@ -1185,6 +1185,34 @@ probes of `scripts/mutation_probe.py` remove the check.
 **Worth keeping:** a test for equality that answers "not shown equal" does not
 show that two values differ.
 
+## A root that SymPy had not evaluated stopped the constructor
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** under COL-4, that
+equality of points is decided by value, so that two spellings of one point are
+one point.
+
+**True:** `sqrt(-23)` made with `evaluate=False` is another spelling of
+`i sqrt(23)`. `Collision` stopped at it with an `AttributeError` that names no
+obligation. The same held for the unevaluated roots of `-2`, `-1`, `0` and `1`,
+for a root whose radicand is an unevaluated sum, and for each of these inside
+a larger expression. `sympify` with `evaluate=False` makes such roots.
+`sqrtdenest` of SymPy builds each part of an expression again and expects that
+a root stays a root. No wrong result was returned.
+
+**Found** by the audit of `0.10.0rc5`, at a root with an integer under it.
+`0.9.0` has it as well. The unevaluated sum was found when the finding was
+checked.
+
+**Now:** the normal form builds the whole expression again before it calls
+`sqrtdenest`. `tests/test_canonical.py`, `tests/test_collision.py` and
+`tests/test_certificate.py` hold the cases, and two probes of
+`scripts/mutation_probe.py` remove the step.
+
+**Worth keeping:** the entry "A collision read back from its file could compare
+unequal" names an `AttributeError` with the same cause. It was corrected there
+for one kind of root. When a library stops at an input, ask what it assumes
+about all inputs, and not only about the one at hand.
+
 ## The Artin–Schreier example named the wrong map
 
 **Said, by `docs/contracts.md` as released with `0.7.0`, `0.8.0` and `0.9.0`:**

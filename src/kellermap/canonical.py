@@ -56,12 +56,15 @@ unequal.
   which kept its spelling.
 
 Since work package 9.1 a third step takes square factors out of a radicand,
-before the others and after them. SymPy leaves ``sqrt(65537**2 * 65539)`` as
-it is.
+after the others. SymPy leaves ``sqrt(65537**2 * 65539)`` as it is.
 
-Each step runs only where the expression holds such a radical, a function, a
-square root in its denominator or a square factor. Everything else takes the
-path of 0.5, unchanged.
+Before all of them the expression is built again, since work package 10.2, so
+that ``sqrtdenest`` meets no part that SymPy has not evaluated. An audit of
+``0.10.0rc5`` found that ``sqrt(-23, evaluate=False)`` stopped it.
+
+Each of the three steps runs only where the expression holds such a radical, a
+function, a square root in its denominator or a square factor. Everything else
+takes the path of 0.5, unchanged.
 
 What the normal form claims is therefore:
 
@@ -151,16 +154,43 @@ def canonical(value: sp.Expr | Any) -> sp.Expr:
     only selects a root of degree one or two, and that root is the normal
     form.
     """
-    # First, and not only for the form: see _extracted on ``sqrtdenest``.
-    expression = _extracted(sp.sympify(value))
+    expression = _rebuilt(sp.sympify(value))
     expression = _rational(sp.sqrtdenest(sp.expand(expression)))
     if not _plain(expression):
         expression = _rational(sp.expand(_reduced(expression)))
     if _plain(expression) and _rooted(sp.fraction(expression)[1]):
         expression = _rational(sp.expand(_cleared(expression)))
 
-    # Again, since a product of two roots can bring a square into a radicand.
+    # Last, since a product of two roots can bring a square into a radicand.
     return _extracted(expression)
+
+
+def _rebuilt(expression: sp.Expr) -> sp.Expr:
+    """Return the expression as SymPy writes it when it is built now.
+
+    ``sqrtdenest`` of SymPy 1.14 builds each part of an expression again. At a
+    square root it expects to get a square root, and it stops with an
+    ``AttributeError`` if it gets something else. There are two ways to that.
+    An expression can be made without evaluation, and then the root of -23
+    becomes ``sqrt(23)*I`` and the root of 1 becomes 1. And SymPy remembers
+    the factorizations it has made: a root it kept as ``sqrt(p**2 * q)``
+    becomes ``p*sqrt(q)`` after the radicand was factored, and ``dumps``
+    factors it. Here every part is built again before ``sqrtdenest`` runs, so
+    building it once more changes nothing.
+
+    Until work package 10.2 of milestone 0.10 the square factors were taken
+    out at this place, which covers the second way only.
+
+    An argument that is no expression, such as the limits of an integral,
+    stays as it is. ``sqrtdenest`` does not enter it either.
+    """
+    if not isinstance(expression, sp.Expr) or not expression.args:
+        return expression
+
+    return cast(
+        sp.Expr,
+        expression.func(*(_rebuilt(argument) for argument in expression.args)),
+    )
 
 
 def square_factors(values: Iterable[sp.Expr]) -> dict[sp.Expr, sp.Expr]:
@@ -169,7 +199,7 @@ def square_factors(values: Iterable[sp.Expr]) -> dict[sp.Expr, sp.Expr]:
 
     The keys are the roots as they stand in ``values``. A root that SymPy
     would write otherwise if it were built now is among them, see
-    ``_extracted``.
+    ``_rebuilt``.
 
     The radicands of all the values are written over one base of pairwise
     coprime integers. A base element that is a square leaves the root, and so
@@ -222,15 +252,7 @@ def _square_part(n: int) -> int:
 
 
 def _extracted(expression: sp.Expr) -> sp.Expr:
-    """Return the expression without the square factors of its radicands.
-
-    SymPy remembers the factorizations it has made. A root it kept as
-    ``sqrt(p**2 * q)`` becomes ``p*sqrt(q)`` when it is built again after the
-    radicand was factored, and ``dumps`` factors it. ``sqrtdenest`` of SymPy
-    1.14 builds the root again, expects a root, and stops with an
-    ``AttributeError``. So ``canonical`` calls this before ``sqrtdenest``.
-    The defect was found in work package 9.1 of milestone 0.10.
-    """
+    """Return the expression without the square factors of its radicands."""
     changes = square_factors([expression])
     if not changes:
         return expression

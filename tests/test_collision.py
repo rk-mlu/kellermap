@@ -549,3 +549,15 @@ def test_the_image_shows_a_square_factor_of_a_point() -> None:
 
     assert long == short
     assert hash(long) == hash(short)
+
+
+@pytest.mark.parametrize("radicand", [-23, -1, 1, 2])
+def test_an_unevaluated_root_gives_the_same_collision(radicand: int) -> None:
+    """The first three stopped the constructor with an ``AttributeError``. The
+    last is the control."""
+    square = PolynomialMap((x,), (x**2,))
+    held, root = kept(radicand), sp.sqrt(radicand)
+
+    made = Collision.at(square, ((held,), (-held,)))
+    assert made == Collision.at(square, ((root,), (-root,)))
+    assert made.image == (radicand,)

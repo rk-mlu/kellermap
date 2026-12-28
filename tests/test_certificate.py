@@ -2022,3 +2022,14 @@ def test_a_long_radicand_alone_is_refused() -> None:
     assert failure.value.obligation == "FMT-5"
     assert failure.value.location == "collision 0"
     assert round_trip(squared((short, 0), (-short, 0))).verify() is None
+
+
+@pytest.mark.parametrize("radicand", [-23, -1, 1, 2])
+def test_an_unevaluated_root_is_written_as_its_value(radicand: int) -> None:
+    """The first three stopped ``Collision`` with an ``AttributeError``. An
+    audit of ``0.10.0rc5`` found it. The last is the control."""
+    held, root = kept(radicand), sp.sqrt(radicand)
+    first, second = squared((held, 0), (-held, 0)), squared((root, 0), (-root, 0))
+
+    assert round_trip(first).verify() is None
+    assert first.dumps() == second.dumps()
