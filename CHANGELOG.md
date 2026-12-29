@@ -5,6 +5,46 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc7
+
+The seventh release candidate. It corrects what the audit of `0.10.0rc6` found,
+and a defect found when the findings were checked. All of them concern the
+Python interface of `Collision`. No file could hold a collision that is refused
+now.
+
+### Corrected
+
+- A parameter that SymPy assumes to be zero, or to have one value only, counted
+  as free, so `z` and `-z` were accepted as two points. COL-4 now reads the
+  assumptions of a parameter. This was shipped with `0.9.0`.
+- A coordinate without a value under the assumptions of its parameters, such as
+  `1/z` where `z` is assumed to be zero, was accepted. COL-8 refuses it. This
+  was shipped with `0.9.0`.
+- A derivative, an integral or a function such as `totient(t)` in a coordinate
+  could stop the constructor with an error from SymPy, depending on the order
+  of the coordinates. The next coordinate is now tried. The defect was new in
+  `0.10.0rc6`.
+
+### Changed
+
+A collision with parameters that carry assumptions can be refused although it
+is in order, since the constructor puts in values from a fixed list. A
+parameter without assumptions is not concerned where the coordinates are
+rational.
+
+`docs/contracts.md` amends COL-4 and extends COL-8. COL-4 now says that a proof
+by intervals assumes that the intervals of `mpmath` are correct, and
+`tests/test_enclosures.py` compares them with exact arithmetic. It also says
+that the assumptions of a parameter are not read in the coefficients of a map.
+No obligation is added.
+
+### Evidence
+
+`docs/roadmap.md` under "The audit of the sixth candidate" has the table of
+findings, and the paragraphs of WP 11.1 to WP 11.3 say what changed and which
+test failed before. `docs/errata.md` has an entry for each defect that `0.9.0`
+has.
+
 ## 0.10.0rc6
 
 The sixth release candidate. It corrects what the audit of `0.10.0rc5` found,
