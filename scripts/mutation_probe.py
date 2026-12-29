@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 180 probes. That sentence is held against ``PROBES`` by
+The set holds 184 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -660,10 +660,31 @@ PROBES: tuple[Probe, ...] = (
     ),
     Probe(
         "COL-4",
-        "two free parts are given one value",
+        "an undefined function has a value of its own at every spelling",
         "src/kellermap/canonical.py",
-        "        if not functions or len(set(chosen)) == len(chosen):",
-        "        if True:",
+        "    number = next(iter(near), fresh)",
+        "    number = fresh",
+    ),
+    Probe(
+        "COL-4",
+        "an undefined function is another one in every coordinate",
+        "src/kellermap/canonical.py",
+        "_put_in(value, chosen, tables)",
+        "_put_in(value, chosen, {})",
+    ),
+    Probe(
+        "COL-4",
+        "one of two possible values of a function is taken",
+        "src/kellermap/canonical.py",
+        "    if len(near) > 1:",
+        "    if False:",
+    ),
+    Probe(
+        "COL-4",
+        "a function takes two numbers of arguments for one",
+        "src/kellermap/canonical.py",
+        "        if len(others) == len(arguments)\n        and not any(",
+        "        if not any(",
     ),
     Probe(
         "COL-4",
@@ -733,8 +754,15 @@ PROBES: tuple[Probe, ...] = (
         "COL-4",
         "combinations are not tried",
         "src/kellermap/canonical.py",
-        "    if math.prod(map(len, lists)) <= COMBINATIONS:",
-        "    if False:",
+        "        if count <= COMBINATIONS:",
+        "        if False:",
+    ),
+    Probe(
+        "COL-4",
+        "combinations are tried only where all parts have few values",
+        "src/kellermap/canonical.py",
+        "    for start, combination in enumerate(",
+        "    for start, combination in () if few != lists else enumerate(",
     ),
     Probe(
         "COL-4",
@@ -752,9 +780,10 @@ PROBES: tuple[Probe, ...] = (
     ),
     Probe(
         "COL-4",
-        "a function is free though the value of its argument is not known",
+        "a function has a value though its argument is not shown to have one",
         "src/kellermap/canonical.py",
-        "    if functions and len(known) < len(parts):",
+        "    if not all(isinstance(a, sp.Expr) and _has_shown_value(a) "
+        "for a in arguments):",
         "    if False:",
     ),
     Probe(
@@ -794,10 +823,10 @@ PROBES: tuple[Probe, ...] = (
     ),
     Probe(
         "COL-4",
-        "an undefined function of any argument is free",
+        "a function under a sum has one value",
         "src/kellermap/canonical.py",
-        "        if all(argument.is_Symbol for argument in applied.args)\n",
-        "",
+        "            if node.free_symbols & _variables(value):",
+        "            if False:",
     ),
     Probe(
         "COL-4",

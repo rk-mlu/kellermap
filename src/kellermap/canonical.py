@@ -515,10 +515,11 @@ def unproved_pair(
     values = list(dict.fromkeys(value for row in rows for value in row))
     unproved = list(combinations(range(len(points)), 2))
     for chosen in _settings(values):
+        tables: Tables = {}
         known = {
             value: number
             for value in values
-            if (number := _put_in(value, chosen)) is not None
+            if (number := _put_in(value, chosen, tables)) is not None
             and _has_shown_value(number)
         }
         unknown = [value for value in values if value not in known]
@@ -552,7 +553,7 @@ def has_value(value: sp.Expr | Any) -> bool:
     if any(part.is_finite is False for part in parts):
         return False
 
-    found = [_put_in(expression, chosen) for chosen in _choices(parts)]
+    found = [_put_in(expression, chosen, {}) for chosen in _choices(parts)]
     known = [number for number in found if number is not None]
     return not known or not all(map(_undefined, known))
 
@@ -578,6 +579,9 @@ PRECISIONS = (64, 256, 1024)
 COMBINATIONS = 256
 """Up to this number, all combinations of the values of the parts are tried."""
 
+Tables = dict[Any, list[tuple[tuple[sp.Expr, ...], sp.Expr]]]
+"""The arguments and the values that each undefined function has at a choice."""
+
 
 def _settings(values: Sequence[sp.Expr]) -> Iterator[dict[sp.Expr, sp.Expr]]:
     """Yield the choices at which the values are looked at together.
@@ -588,7 +592,7 @@ def _settings(values: Sequence[sp.Expr]) -> Iterator[dict[sp.Expr, sp.Expr]]:
     """
     restricted, parts = (_free_parts(values, restricted=r) for r in (True, False))
     for chosen in _choices(restricted):
-        put = [n for value in values if (n := _put_in(value, chosen)) is not None]
+        put = [n for value in values if (n := _put_in(value, chosen, {})) is not None]
         if all(map(_plain, put)) or not any(map(_parameters, put)):
             yield chosen
     if parts != restricted:
@@ -617,18 +621,13 @@ def _entangled(unknown: Sequence[sp.Expr], values: Sequence[sp.Expr]) -> bool:
 def _free_parts(values: Iterable[sp.Expr], *, restricted: bool) -> list[sp.Expr]:
     """Return the free parts of the values, or those with assumptions only.
 
-    A free part is a symbol, or an undefined function of symbols such as
-    ``f(t)``. ``f(1)`` is no free part: its argument can have another
-    spelling.
+    A free part is a symbol, or an undefined function at an argument, such as
+    ``f(t)`` or ``f(3)``. Two of the second kind can be one value, and
+    ``_value_at`` sees to that.
     """
     parts = set()
     for value in values:
-        parts |= value.free_symbols
-        parts |= {
-            applied
-            for applied in value.atoms(AppliedUndef)
-            if all(argument.is_Symbol for argument in applied.args)
-        }
+        parts |= value.free_symbols | value.atoms(AppliedUndef)
 
     return sorted(
         (part for part in parts if not restricted or _restricted(part)),
@@ -648,24 +647,17 @@ def _choices(parts: Sequence[sp.Expr]) -> Iterator[dict[sp.Expr, sp.Expr]]:
     zero for an odd ``n``, and its value at 2 says nothing. A part for which
     no value is known is left out of the choice.
 
-    Where undefined functions are among the parts, different parts are given
-    different values. Then ``f(t)`` and ``f(u)`` are taken at different
-    arguments and are independent.
-
     The parts take different places of their lists first. Then they take the
     same place, for ``1 - a - b`` where ``a`` and ``b`` can be 0 and 1 only.
     At last all combinations are tried where they are few, since one choice
-    has to serve all points.
+    has to serve all points. Where they are not few, that is done for the parts
+    with the shortest lists, and the others go on taking different places.
     """
     allowed = {
         part: [value for value in SAMPLES if check_assumptions(value, part)]
         for part in parts
     }
     known = [part for part in parts if allowed[part]]
-    functions = any(not part.is_Symbol for part in parts)
-    if functions and len(known) < len(parts):
-        return
-
     lists = [allowed[part] for part in known]
     places = [
         tuple(
@@ -675,29 +667,49 @@ def _choices(parts: Sequence[sp.Expr]) -> Iterator[dict[sp.Expr, sp.Expr]]:
         for step in (1, 0)
         for start in range(len(SAMPLES))
     ]
-    if math.prod(map(len, lists)) <= COMBINATIONS:
-        places.extend(product(*lists))
+    few, count = [], 1
+    for position in sorted(range(len(lists)), key=lambda p: len(lists[p])):
+        count *= len(lists[position])
+        if count <= COMBINATIONS:
+            few.append(position)
+    for start, combination in enumerate(product(*(lists[p] for p in few))):
+        taken = dict(zip(few, combination, strict=True))
+        places.append(
+            tuple(
+                taken.get(position, values[(start + position) % len(values)])
+                for position, values in enumerate(lists)
+            )
+        )
     for chosen in dict.fromkeys(places):
-        if not functions or len(set(chosen)) == len(chosen):
-            yield dict(zip(known, chosen, strict=True))
+        yield dict(zip(known, chosen, strict=True))
 
 
-def _put_in(value: sp.Expr, chosen: dict[sp.Expr, sp.Expr]) -> sp.Expr | None:
-    """Return the value at the choice, or ``None`` if SymPy refuses it.
+def _put_in(
+    value: sp.Expr, chosen: dict[sp.Expr, sp.Expr], tables: Tables
+) -> sp.Expr | None:
+    """Return the value at the choice, or ``None`` if it cannot be put in.
 
     It is ``nan`` if a part of the value has no value there. SymPy writes
     ``exp(1/(1 + 1/s))`` at zero as 1, although ``1/s`` has none.
 
     A number in place of the variable of a derivative or an integral is a
     ``ValueError``, and ``totient(7/3)`` is a ``TypeError``. Such a refusal
-    counts before a part without a value, whichever comes first.
+    counts before a part without a value, whichever comes first. An undefined
+    function that is given no value at its argument is a refusal as well.
+
+    ``tables`` holds the values of the undefined functions. It is filled here,
+    and it has to be the same one for all values at one choice.
     """
-    without = []
+    without: list[sp.Expr] = []
 
     def built(node: Any) -> Any:
-        if node in chosen:
-            return chosen[node]
+        if node.is_Symbol:
+            return chosen.get(node, node)
         args = [built(argument) for argument in node.args]
+        if isinstance(node, AppliedUndef) and node in chosen and not without:
+            if node.free_symbols & _variables(value):
+                raise ArithmeticError("The argument is not one value.")
+            return _value_at(args, chosen[node], tables.setdefault(node.func, []))
         if all(new is old for new, old in zip(args, node.args, strict=True)):
             return node
         made = node.func(*args)
@@ -710,6 +722,46 @@ def _put_in(value: sp.Expr, chosen: dict[sp.Expr, sp.Expr]) -> sp.Expr | None:
     except (ArithmeticError, NotImplementedError, TypeError, ValueError):
         return None
     return sp.nan if without else cast(sp.Expr, number)
+
+
+def _variables(value: sp.Expr) -> set[Any]:
+    """Return the symbols over which something is differentiated, integrated or
+    summed in the value."""
+    return {
+        variable
+        for node in sp.preorder_traversal(value)
+        for variable in getattr(node, "variables", ())
+    }
+
+
+def _value_at(
+    arguments: Sequence[Any],
+    fresh: sp.Expr,
+    table: list[tuple[tuple[sp.Expr, ...], sp.Expr]],
+) -> sp.Expr:
+    """Return the value of an undefined function at the arguments.
+
+    It is ``fresh`` where the arguments are shown to differ from all in the
+    table. Otherwise it is the value of those they may be equal to. If these
+    have two values, the arguments cannot be equal to both, and it is not known
+    to which. The table then stays the table of a function: arguments with
+    different values are always shown to differ.
+    """
+    if not all(isinstance(a, sp.Expr) and _has_shown_value(a) for a in arguments):
+        raise ArithmeticError("An argument is not shown to have a value.")
+
+    near = {
+        number: None
+        for others, number in table
+        if len(others) == len(arguments)
+        and not any(_nonzero(a - b) for a, b in zip(arguments, others, strict=True))
+    }
+    if len(near) > 1:
+        raise ArithmeticError("Two values are possible.")
+
+    number = next(iter(near), fresh)
+    table.append((tuple(arguments), number))
+    return number
 
 
 def _undefined(value: sp.Expr) -> bool:

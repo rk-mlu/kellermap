@@ -1410,3 +1410,24 @@ is proved to have a value and every two points are proved to differ.
 
 **Worth keeping:** a value that was not seen to be missing is not a value that
 was shown. The proof has to carry both statements.
+
+## A function had two values at one argument
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** of `Collision`:
+"Distinct points of `k^n` sharing one image."
+
+**True:** `Certificate.verify` accepted points that differ only where an
+undefined function would need two values at one argument. Let `d` be `1` at
+`t = 3` and `0` elsewhere, as a Kronecker delta. The points
+`(d, 1/(f(t) - f(3)))` and `(0, 1/(f(t) - f(3)))` differ at `t = 3` only, and
+there the second coordinate has a pole, whatever `f` is. `dumps` refused each
+of these, so no file held one.
+
+**Found** by the audit of `0.10.0rc7`. `0.9.0` has it as well.
+
+**Now:** COL-4 gives a function one value at one argument, and different values
+only at arguments that are shown to differ. `tests/test_collision.py` holds the
+cases.
+
+**Worth keeping:** `f(t)` and `f(3)` are two expressions and need not be two
+values.

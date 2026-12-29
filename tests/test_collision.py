@@ -757,6 +757,85 @@ def test_COL4_asks_for_a_proof_that_a_coordinate_has_a_value(  # noqa: N802
     assert made.verify(FLAT) is None
 
 
+f = sp.Function("f")
+above_one = 1 + sp.Rational(1, 10**400)
+diverges = sp.Sum(1 / k ** (2 - bit), (k, 1, sp.oo))
+quintic = sp.Poly(k**5 - k - 1, k)
+
+ONE_VALUE_OF_A_FUNCTION = {
+    "the case of the audit": (
+        (only_three, 1 / (f(t) - f(3))),
+        (0, 1 / (f(t) - f(3))),
+    ),
+    "the same argument": ((bit, 1 / (f(bit) - f(1))), (0, 1 / (f(bit) - f(1)))),
+    "a multiple": ((bit, 1 / (f(2 * bit) - f(2))), (0, 1 / (f(2 * bit) - f(2)))),
+    "two spellings": ((bit, 1 / (f(bit) - f(ONE))), (0, 1 / (f(bit) - f(ONE)))),
+    "a function of a function": (
+        (bit, 1 / (f(f(bit)) - f(f(1)))),
+        (0, 1 / (f(f(bit)) - f(f(1)))),
+    ),
+    "two arguments": (
+        (bit, 1 / (f(bit, 1) - f(1, bit))),
+        (0, 1 / (f(bit, 1) - f(1, bit))),
+    ),
+    "without a parameter": ((f(ONE),), (f(1),)),
+    "beside a value that is near": ((f(above_one), f(1)), (f(above_one), f(ONE))),
+    "an argument without a value": ((bit, f(diverges)), (0, f(diverges))),
+    "a function under a sum": (
+        (sp.RootSum(quintic, sp.Lambda(k, f(k**5 - k)), auto=False),),
+        (5 * f(1),),
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "points", ONE_VALUE_OF_A_FUNCTION.values(), ids=ONE_VALUE_OF_A_FUNCTION
+)
+def test_COL4_gives_a_function_one_value_at_one_argument(  # noqa: N802
+    points: tuple[tuple[sp.Expr, ...], ...],
+) -> None:
+    """Each pair differs only where ``f`` has two values at one argument, or
+    where a coordinate has no value."""
+    zero = ZERO if len(points[0]) == 1 else FLAT
+    for order in permutations(points):
+        with pytest.raises(InvariantError, match=r"\[COL-4\] .* not shown to be"):
+            Collision.at(zero, order)
+
+
+positive_function = sp.Function("h", positive=True)
+
+
+@pytest.mark.parametrize(
+    "points",
+    [
+        ((f(2),), (f(3),), (f(4),)),
+        ((f(t),), (f(1 + t),), (f(2 * t),)),
+        ((f(t),), (f(f(t)),)),
+        ((f(2),), (f(2, 3),)),
+        ((f(sp.exp(1)),), (f(sp.pi),)),
+        ((positive_function(t),), (positive_function(u),), (0,)),
+        ((1 / (f(bit) - f(0)),), (0,)),
+        ((sp.exp(1 / (f(t) - f(3))),), (0,)),
+    ],
+    ids=str,
+)
+def test_COL4_gives_a_function_values_at_other_arguments(  # noqa: N802
+    points: tuple[tuple[sp.Expr], ...],
+) -> None:
+    """The control of the test before. Work package 12.1 refused all of these
+    but the sixth."""
+    assert Collision.at(ZERO, points).verify(ZERO) is None
+
+
+def test_COL8_reads_the_assumptions_of_a_function_at_a_number() -> None:  # noqa: N802
+    """The control: a function that is positive has no zero."""
+    nothing = sp.Function("z", zero=True)
+    with pytest.raises(InvariantError, match=r"\[COL-8\]"):
+        Collision(((1 / nothing(3), 0), (1 / nothing(3), 1)), (0, 0))
+    value = 1 / positive_function(3)
+    assert len(Collision(((value, 0), (value, 1)), (0, 0))) == 2
+
+
 bits = sp.symbols("e:3", integer=True, nonnegative=True, prime=False, composite=False)
 total = bits[0] + bits[1]
 
@@ -778,6 +857,16 @@ def test_COL4_asks_for_one_choice_for_all_points(  # noqa: N802
             Collision.at(ZERO, order)
     for pair in combinations(points, 2):
         assert Collision.at(ZERO, pair).verify(ZERO) is None
+
+
+def test_COL4_tries_the_combinations_of_few_values_beside_a_function() -> None:  # noqa: N802
+    """The product is not zero at one of eight combinations. The two other parts
+    have many values each."""
+    value = bits[0] * bits[1] * (1 - bits[2]) * sp.exp(f(t))
+
+    assert len(Collision(((value,), (0,)), (0,))) == 2
+    with pytest.raises(InvariantError, match=r"\[COL-4\]"):
+        Collision(((value * bits[2],), (0,)), (0,))
 
 
 def test_COL4_reads_the_third_point_and_the_image() -> None:  # noqa: N802

@@ -71,7 +71,7 @@ quadratic field, since work package 7.2 STEP-1 writes a note in place of a
 value too long to write, and since work package 7.3 a paragraph under
 `Collision` says what its normal form is, amended in work packages 8.2, 9.1
 and 10.2, and since work package 10.3 COL-4 asks for a proof that two points
-are distinct, amended in work packages 11.1 to 11.3 and 12.1. Work package 9.1 also
+are distinct, amended in work packages 11.1 to 11.3, 12.1 and 12.2. Work package 9.1 also
 adds to FMT-5 which square roots `dumps` does not split. Work package 8.3 corrects an example among the reasons for COL-7, which
 changes no obligation.
 
@@ -354,9 +354,17 @@ A parameter with assumptions stands for the values that satisfy them, and that
 can be one value only. So it is always given such a value. A parameter that is
 assumed to be zero is not a second point beside `0`. A parameter without
 assumptions is an indeterminate. It is given no value if every coordinate is
-then of the first kind. Otherwise it is given one as well. An undefined
-function of parameters, such as `f(t)`, counts as a parameter. One of another
-argument, such as `f(3)`, is not shown to have a value.
+then of the first kind. Otherwise it is given one as well.
+
+An undefined function, such as `f`, counts as a parameter. It stands for every
+function that satisfies what is assumed of it. At the choice it is given a value
+at each argument where it occurs. Two arguments get different values only if
+they are shown to differ. Otherwise they get one value, since a function has one
+value at one argument. So `f(t)` and `f(3)` are one value at `t = 3`, also where
+`3` is written as `2 + sin(1)^2 + cos(1)^2`. The function is given no value in
+three cases: an argument is not shown to have a value, an argument is not shown
+to differ from two others that have different values, or the argument holds a
+variable of a derivative, an integral or a sum around it.
 
 A value counts as shown only if every part of the coordinate has one.
 `exp(1/(1 + 1/s))` has none at `s = 0`, though SymPy returns `1` there. A
@@ -427,6 +435,12 @@ points with `s` above were accepted, and so were `0`, `1` and `e`. An audit of
 `0.10.0rc7` found the first and the third case. It proposed a common domain
 with a choice for each pair. The maintainer decided for one choice.
 `docs/errata.md` records the defects.
+
+*Amended in work package 12.2 of milestone 0.10.* The paragraph on undefined
+functions was added. Before work package 12.1, `f(t)` and `f(3)` were given two
+values at `t = 3`, so `1/(f(t) - f(3))` counted as defined there. An audit of
+`0.10.0rc7` found it, and `docs/errata.md` records the defect. Work package 12.1
+gave `f(3)` no value at all, which also refused `f(2)` and `f(3)` as two points.
 
 **COL-5 — The collision holds no map.** The same points are a collision of
 every map that identifies them, and a reduction verifies them against each map
@@ -534,11 +548,11 @@ converges. No file can hold one.
 
 The clause on the assumptions is about a coordinate such as `1/z`, where `z` is
 assumed to be zero. The parameters with assumptions are given the values of
-COL-4 that satisfy them. The coordinate is refused if it is undefined, as the
-clause on the difference says, at every one of these values that can be put in.
-It is also refused if a parameter is assumed to be infinite. If no value can be
-put in, nothing is known, and this clause allows the coordinate. COL-4 still asks
-more of it if it shares a parameter with another coordinate. The values come
+COL-4 that satisfy them, and so are the undefined functions with assumptions.
+The coordinate is refused if it is undefined, as the clause on the difference
+says, at every one of these values that can be put in. It is also refused if a
+parameter is assumed to be infinite. If no value can be put in, nothing is
+known, and this clause allows the coordinate. COL-4 still asks more of it if it shares a parameter with another coordinate. The values come
 from a fixed list. So `1/((c - 4)(c - 9))` is refused for a composite `c`, though it
 has a value at `6`. A parameter without assumptions is an indeterminate, and
 the clause gives it no value.

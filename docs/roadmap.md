@@ -1477,6 +1477,23 @@ coordinate. `0.10.0rc7` accepted these. A reference in exact arithmetic was
 compared with the constructor on random collisions whose parameters are `0` or
 `1`. No collision was accepted that the reference refuses.
 
+WP 12.2 is done. The paragraph on undefined functions in COL-4 was written
+first. At a choice, `_value_at` keeps a table for each undefined function, with
+its arguments and values. Two arguments get different values only if they are
+shown to differ, so the table is always the table of a function. `f(t)` and
+`f(3)` have one value at `t = 3`, and `f(2)`, `f(3)` and `f(2t)` are accepted
+as points again. The assumptions of a function are read at every argument now,
+so COL-8 refuses `1/z(3)` for a function `z` that is zero.
+
+A formula with free coefficients was tried first as the value of a function.
+The table replaced it, because a formula rarely satisfies an assumption such as
+odd. The functions bring more parts that need a value, so all combinations are
+tried for the parts with the fewest values, whatever the others are. The
+comparison with the reference in exact arithmetic was repeated on random
+collisions with undefined functions, and again none was accepted that the
+reference refuses. Every random collision that WP 12.1 accepts was accepted
+again.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1488,7 +1505,7 @@ The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and all of them are done.
 The audit of `0.10.0rc5` led to WP 10.1 to WP 10.3, and all of them are
 done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and all of
 them are done. The audit of `0.10.0rc7` led to WP 12.1 and WP 12.2, and
-WP 12.1 is done.
+both are done.
 
 What a reviewer of `0.10.0rc7` should read first. The section "The audit of
 the sixth candidate", with its table of findings, and the paragraphs of WP 11.1
