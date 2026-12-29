@@ -71,7 +71,7 @@ quadratic field, since work package 7.2 STEP-1 writes a note in place of a
 value too long to write, and since work package 7.3 a paragraph under
 `Collision` says what its normal form is, amended in work packages 8.2, 9.1
 and 10.2, and since work package 10.3 COL-4 asks for a proof that two points
-are distinct, amended in work packages 11.1 and 11.2. Work package 9.1 also
+are distinct, amended in work packages 11.1 to 11.3. Work package 9.1 also
 adds to FMT-5 which square roots `dumps` does not split. Work package 8.3 corrects an example among the reasons for COL-7, which
 changes no obligation.
 
@@ -348,6 +348,12 @@ only. So it is given such a value in a difference of the first kind as well,
 and the difference has to be nonzero there. A parameter that is assumed to be
 zero is not a second point beside `0`.
 
+The assumptions are read in the coordinates only. In the coefficients of a map
+a parameter is an indeterminate, whatever is assumed of it. The map `x^2/z` is
+a map over `k(z)`, also if `z` is assumed to be zero, and what is verified is a
+statement over `k(z)`. This is the usual reading of a polynomial whose
+coefficients depend on a parameter.
+
 A value that is given to the parameters is given to them in all coordinates of
 both points. It gives no proof if one of these coordinates is seen to have no
 value there, in the sense of COL-8. Let `e` be `0` or `1`. The points
@@ -363,8 +369,18 @@ where the points differ only in a coordinate with another function, such as
 `erf(1)` beside `0` or a sum to infinity, or where the difference is not zero
 but too small for 1024 bits. Such a value is still allowed as a coordinate if
 another coordinate shows that the points are distinct. A file holds only
-numbers of the first kind, so nothing changes for a file. The proof rests on
-the interval arithmetic of `mpmath`.
+numbers of the first kind, so nothing changes for a file.
+
+A proof of the second kind rests on an assumption about other software: the
+interval that `mpmath` computes holds the value. For a root held as `CRootOf`
+the same is assumed of the rational bounds that SymPy gives. This page does not
+prove either. `mpmath` 1.3 breaks the assumption for the logarithm, by about
+one unit in the last place, and therefore each result of a function is widened
+by 1024 units. No bound for the error of `mpmath` at every argument is known
+here. `tests/test_enclosures.py` compares the intervals at fixed points with a
+reference in exact arithmetic that uses nothing of `mpmath`. It is part of the
+suite, so it runs with every version of `mpmath` the suite runs with. A proof
+of the first kind does not use `mpmath`.
 
 *Amended in work package 10.3 of milestone 0.10.* Before, two points passed
 when the normal form did not find them equal. `sin(1)^2 + cos(1)^2` and `1`
@@ -382,6 +398,11 @@ value of a parameter were added. Before, a parameter with assumptions counted
 as an indeterminate in a difference of the first kind, and `z` and `-z` passed
 as two points where `z` is assumed to be zero. An audit of `0.10.0rc6` found
 it. `docs/errata.md` records the defect.
+
+*Amended in work package 11.3 of milestone 0.10.* The paragraph on `mpmath` was
+one sentence, which did not say that this is an assumption. An audit of
+`0.10.0rc6` recommended to say it. The paragraph on the coefficients of a map
+was added. No code changed.
 
 **COL-5 — The collision holds no map.** The same points are a collision of
 every map that identifies them, and a reduction verifies them against each map
@@ -560,11 +581,11 @@ milestone 0.10.* Before, the constructor stopped at such a root with an
 `AttributeError` of SymPy, which names no obligation. An audit of `0.10.0rc5`
 found it. `docs/errata.md` records the defect.
 
-*The paragraph above was added in work package 9.1 of milestone 0.10.* Before,
-the normal form left the square factors to SymPy, which takes out small ones
-and keeps a large one. `sqrt(p^2 q)` with `p = 65537` and `q = 65539` was
-written to a file over `QQ(sqrt(q))` and read back as `p sqrt(q)`, and the two
-collisions compared unequal. Multiplied by `10^100` it was refused under FMT-5,
+*The paragraph on the square factors of a radicand was added in work package
+9.1 of milestone 0.10.* Before, the normal form left them to SymPy, which takes
+out small ones and keeps a large one. `sqrt(p^2 q)` with `p = 65537` and
+`q = 65539` was written to a file over `QQ(sqrt(q))` and read back as
+`p sqrt(q)`, and the two collisions compared unequal. Multiplied by `10^100` it was refused under FMT-5,
 though `p sqrt(q)` with the same factor was written. An audit of `0.10.0rc4`
 found it. FMT-8 and FMT-12 are unchanged, and the code was changed to follow
 them.

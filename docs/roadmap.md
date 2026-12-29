@@ -1407,6 +1407,26 @@ decides nothing.
 Eight probes of `scripts/mutation_probe.py` are new. Three older probes were
 adapted to the new code.
 
+WP 11.3 is done, and no code of the library changed. The reference of finding C
+now names the paragraph it speaks of. COL-4 says that a proof by intervals
+assumes that the interval `mpmath` computes holds the value. The audit
+recommended to name the assumption and to repeat the comparison when `mpmath`
+changes. It compared the intervals with a library that is not a dependency
+here. `tests/test_enclosures.py` does it with a reference of its own, which
+uses integers only and has a bound for its error. The logarithm, `pi` and the
+roots are checked by the inverse function.
+
+The reference finds the defect of `mpmath` that WP 10.3 describes. Without the
+widening the logarithm misses the value at some of the fixed points, and the
+exponential function at none. At the 67 precisions from 60 to 258 bits that
+were tried, one unit in the last place was enough at every point. The library
+adds 1024 units, and a test asks that 64 are enough. This is evidence and not a
+proof.
+
+The maintainer decided to say one more thing in COL-4. The assumptions of a
+parameter are read in a coordinate and not in the coefficients of a map, where
+a parameter is an indeterminate.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1416,8 +1436,8 @@ The audit of `0.10.0rc2` led to WP 7.1 to WP 7.4, and all of them are done.
 The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and all of them are done.
 The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and all of them are done.
 The audit of `0.10.0rc5` led to WP 10.1 to WP 10.3, and all of them are
-done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and WP 11.1 and
-WP 11.2 are done.
+done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and all of
+them are done.
 
 What a reviewer of `0.10.0rc6` should read first. The section "The audit of
 the fifth candidate", with its table of findings, and the paragraphs of
