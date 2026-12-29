@@ -1385,3 +1385,28 @@ does not name it. `0.9.0` has it as well.
 parameters that was put in. `tests/test_collision.py` holds the cases.
 
 **Worth keeping:** an expression that equals itself need not have a value.
+
+## Points were accepted that have no common value
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** of `Collision`:
+"Distinct points of `k^n` sharing one image."
+
+**True:** where parameters carry assumptions, `Certificate.verify` accepted
+points for which no value of the parameters gives such a collision. Let `e` be
+`0` or `1`. The points `(e, totient(1 - e))` and `(0, totient(1 - e))` differ at
+`e = 1` only, where the totient of `0` is not defined. With two such parameters
+and their sum `s`, the three points `1/s`, `1/(s - 1)` and `1/(s - 2)` were
+accepted, and at each of the three values of `s` one of them has a pole. The
+points `0`, `1` and `e` were accepted as three, and they are never more than
+two. A parameter without assumptions gave the first case as well, beside a
+Kronecker delta. `dumps` refused each of these, so no file held one.
+
+**Found** by the audit of `0.10.0rc7`, except for `0`, `1` and `e`, which it
+names and does not count as a defect. `0.9.0` has all of it.
+
+**Now:** COL-4 asks for one choice of the parameters at which every coordinate
+is proved to have a value and every two points are proved to differ.
+`tests/test_collision.py` holds the cases.
+
+**Worth keeping:** a value that was not seen to be missing is not a value that
+was shown. The proof has to carry both statements.

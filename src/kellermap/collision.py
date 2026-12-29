@@ -25,7 +25,7 @@ from typing import Any
 
 import sympy as sp
 
-from .canonical import agree, canonical, distinct, has_value, square_factors
+from .canonical import agree, canonical, has_value, square_factors, unproved_pair
 from .errors import InvariantError, VerificationError, shown
 from .polynomial_map import PolynomialMap
 
@@ -92,7 +92,7 @@ class Collision:
 
         # After the last rewriting, and before the check that relies on it.
         _reject_undefined((*collected, target))
-        _reject_repeated_points(collected)
+        _reject_repeated_points(collected, target)
 
         object.__setattr__(self, "_points", collected)
         object.__setattr__(self, "_image", target)
@@ -426,8 +426,8 @@ def _reject_undefined(points: tuple[Point, ...]) -> None:
                 )
 
 
-def _reject_repeated_points(points: tuple[Point, ...]) -> None:
-    """Raise if two points are not shown to be distinct.
+def _reject_repeated_points(points: tuple[Point, ...], image: Point) -> None:
+    """Raise if the points are not shown to be distinct.
 
     Compared coordinate by coordinate and by value rather than by tuple
     equality: two points may be written differently and still be the same
@@ -437,22 +437,21 @@ def _reject_repeated_points(points: tuple[Point, ...]) -> None:
     Until work package 10.3 of milestone 0.10 two points passed if they were
     not found equal, and ``sin(1)**2 + cos(1)**2`` and ``1`` passed as two.
     """
-    for first in range(len(points)):
-        for second in range(first + 1, len(points)):
-            pairs = list(zip(points[first], points[second], strict=True))
-            if distinct(points[first], points[second]):
-                continue
-            if all(agree(a, b) for a, b in pairs):
-                raise InvariantError(
-                    "COL-4",
-                    f"Points {first} and {second} are equal; a collision needs "
-                    "distinct points.",
-                )
-            raise InvariantError(
-                "COL-4",
-                f"Points {first} and {second} are not shown to be distinct: "
-                f"{shown(points[first])} and {shown(points[second])}. A "
-                "collision needs distinct points, and no coordinate has a "
-                "difference that is proved not to be zero at a value where "
-                "both points are defined.",
-            )
+    pair = unproved_pair(points, image)
+    if pair is None:
+        return
+
+    first, second = pair
+    if all(agree(a, b) for a, b in zip(points[first], points[second], strict=True)):
+        raise InvariantError(
+            "COL-4",
+            f"Points {first} and {second} are equal; a collision needs "
+            "distinct points.",
+        )
+    raise InvariantError(
+        "COL-4",
+        f"Points {first} and {second} are not shown to be distinct: "
+        f"{shown(points[first])} and {shown(points[second])}. A collision "
+        "needs one choice of its parameters at which every coordinate is "
+        "proved to have a value and every two points are proved to differ.",
+    )

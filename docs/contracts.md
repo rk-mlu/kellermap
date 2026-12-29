@@ -71,7 +71,7 @@ quadratic field, since work package 7.2 STEP-1 writes a note in place of a
 value too long to write, and since work package 7.3 a paragraph under
 `Collision` says what its normal form is, amended in work packages 8.2, 9.1
 and 10.2, and since work package 10.3 COL-4 asks for a proof that two points
-are distinct, amended in work packages 11.1 to 11.3. Work package 9.1 also
+are distinct, amended in work packages 11.1 to 11.3 and 12.1. Work package 9.1 also
 adds to FMT-5 which square roots `dumps` does not split. Work package 8.3 corrects an example among the reasons for COL-7, which
 changes no obligation.
 
@@ -325,28 +325,49 @@ by value, so two spellings of one point are one point — over `k(T)`,
 `(T^2 - 1)/(T - 1)` and `T + 1` are the same coordinate and the pair is
 refused.
 
-Two points are distinct if the difference in some coordinate is proved not to
-be zero. If no coordinate gives such a proof, the constructor refuses the
-points, also when it does not find them equal. There are two kinds of proof.
+The constructor asks for one choice of values for the parameters. At this
+choice every coordinate of every point and of the image has to be shown to have
+a value, and every two points have to be shown to differ in some coordinate. If
+no such choice is found, the constructor refuses the points, also when it does
+not find them equal. There are two ways to show it.
 
-- A difference written with rationals, `i`, parameters and square roots of
-  integers is decided by the normal form.
-- For any other difference, interval arithmetic computes a rectangle of the
-  complex plane that holds the value. If zero is outside of it, the value is
+- A coordinate written with rationals, `i`, parameters and square roots of
+  integers has a value if the normal form shows no denominator that is zero.
+  The normal form also decides whether a difference of two such values is zero.
+- For any other coordinate, interval arithmetic computes a rectangle of the
+  complex plane that holds the value. If the rectangle is bounded, there is a
+  value. If the rectangle of a difference does not hold zero, the difference is
   not zero. This covers sums, products, powers, `pi`, `e`, the exponential
   function, the logarithm, the trigonometric and the hyperbolic functions, and
-  a root of a polynomial that SymPy holds as `CRootOf`. A parameter is given a
-  value that satisfies what is assumed of it. A function that is not zero at
-  one value is not the zero function. An undefined function of parameters,
-  such as `f(t)`, counts as a parameter. A value that cannot be put in, such
-  as a number for the variable of a derivative, gives no proof, and the next
-  value or the next coordinate is tried.
+  a root of a polynomial that SymPy holds as `CRootOf`.
 
-A parameter without assumptions is an indeterminate. A parameter with
-assumptions stands for the values that satisfy them, and that can be one value
-only. So it is given such a value in a difference of the first kind as well,
-and the difference has to be nonzero there. A parameter that is assumed to be
-zero is not a second point beside `0`.
+It is one choice for the whole collision. So a collision of three points says
+that at some value of its parameters there are three points with one image. Let
+`e` be `0` or `1`. The points `(e, 1/(1 - e))` and `(0, 1/(1 - e))` differ only
+at `e = 1`, and there they are no points. The points `0`, `1` and `e` are never
+three points, though no two of them are equal as functions of `e`. Let `s` be
+the sum of two such parameters. The points `1/s`, `1/(s - 1)` and `1/(s - 2)`
+are never defined at once, though every two of them are defined somewhere. All
+of these are refused.
+
+A parameter with assumptions stands for the values that satisfy them, and that
+can be one value only. So it is always given such a value. A parameter that is
+assumed to be zero is not a second point beside `0`. A parameter without
+assumptions is an indeterminate. It is given no value if every coordinate is
+then of the first kind. Otherwise it is given one as well. An undefined
+function of parameters, such as `f(t)`, counts as a parameter. One of another
+argument, such as `f(3)`, is not shown to have a value.
+
+A value counts as shown only if every part of the coordinate has one.
+`exp(1/(1 + 1/s))` has none at `s = 0`, though SymPy returns `1` there. A
+coordinate for which SymPy refuses the value of a parameter, such as a number
+for the variable of a derivative, is not shown to have a value at that choice.
+
+There is one exception. A coordinate that is not shown to have a value is
+allowed if it shares no parameter with any other coordinate. Examples are
+`erf(1)` and a sum to infinity. Nothing is known of it here, and COL-8 says what
+is refused. It proves nothing, so another coordinate has to tell the points
+apart. The same expression in several points counts as one coordinate here.
 
 The assumptions are read in the coordinates only. In the coefficients of a map
 a parameter is an indeterminate, whatever is assumed of it. The map `x^2/z` is
@@ -354,33 +375,26 @@ a map over `k(z)`, also if `z` is assumed to be zero, and what is verified is a
 statement over `k(z)`. This is the usual reading of a polynomial whose
 coefficients depend on a parameter.
 
-A value that is given to the parameters is given to them in all coordinates of
-both points. It gives no proof if one of these coordinates is seen to have no
-value there, in the sense of COL-8. Let `e` be `0` or `1`. The points
-`(e, 1/(1 - e))` and `(0, 1/(1 - e))` differ only at `e = 1`, and there they
-are no points.
+The values come from a fixed list, `SAMPLES` in `kellermap.canonical`. So
+points can be refused although they are distinct. That holds where they differ
+only at other values, or only in a coordinate with another function, such as
+`erf(1)` beside `0`. It holds where a coordinate with another function shares
+its parameter, such as an integral over `t` beside the coordinate `t`. And it
+holds where a difference is not zero but too small for 1024 bits. A collision
+without parameters that is written in the first way is decided. So is one whose
+parameters carry no assumptions. A file holds only such collisions, so nothing
+changes for a file.
 
-The values come from a fixed list, `SAMPLES` in `kellermap.canonical`. A pair
-is refused if it differs only at other values, or if no value of the list
-satisfies the assumptions of a parameter in the difference.
-
-A pair can therefore be refused although its points are distinct. That holds
-where the points differ only in a coordinate with another function, such as
-`erf(1)` beside `0` or a sum to infinity, or where the difference is not zero
-but too small for 1024 bits. Such a value is still allowed as a coordinate if
-another coordinate shows that the points are distinct. A file holds only
-numbers of the first kind, so nothing changes for a file.
-
-A proof of the second kind rests on an assumption about other software: the
-interval that `mpmath` computes holds the value. For a root held as `CRootOf`
-the same is assumed of the rational bounds that SymPy gives. This page does not
-prove either. `mpmath` 1.3 breaks the assumption for the logarithm, by about
-one unit in the last place, and therefore each result of a function is widened
-by 1024 units. No bound for the error of `mpmath` at every argument is known
-here. `tests/test_enclosures.py` compares the intervals at fixed points with a
+The second way rests on an assumption about other software: the interval that
+`mpmath` computes holds the value. For a root held as `CRootOf` the same is
+assumed of the rational bounds that SymPy gives. This page does not prove
+either. `mpmath` 1.3 breaks the assumption for the logarithm, by about one unit
+in the last place, and therefore each result of a function is widened by 1024
+units. No bound for the error of `mpmath` at every argument is known here.
+`tests/test_enclosures.py` compares the intervals at fixed points with a
 reference in exact arithmetic that uses nothing of `mpmath`. It is part of the
-suite, so it runs with every version of `mpmath` the suite runs with. A proof
-of the first kind does not use `mpmath`.
+suite, so it runs with every version of `mpmath` the suite runs with. The first
+way does not use `mpmath`.
 
 *Amended in work package 10.3 of milestone 0.10.* Before, two points passed
 when the normal form did not find them equal. `sin(1)^2 + cos(1)^2` and `1`
@@ -403,6 +417,16 @@ it. `docs/errata.md` records the defect.
 one sentence, which did not say that this is an assumption. An audit of
 `0.10.0rc6` recommended to say it. The paragraph on the coefficients of a map
 was added. No code changed.
+
+*Amended in work package 12.1 of milestone 0.10.* Before, every pair of points
+had a choice of its own, and a coordinate counted unless it was seen to have no
+value. So points were accepted that differ only where another coordinate has no
+value: beside `e` and `0` as above, `divisor_sigma(1 - e)`, which SymPy refuses
+to evaluate at `1`, and `erf(1/(1 - e))`, which it leaves unevaluated. The three
+points with `s` above were accepted, and so were `0`, `1` and `e`. An audit of
+`0.10.0rc7` found the first and the third case. It proposed a common domain
+with a choice for each pair. The maintainer decided for one choice.
+`docs/errata.md` records the defects.
 
 **COL-5 — The collision holds no map.** The same points are a collision of
 every map that identifies them, and a reduction verifies them against each map
@@ -513,8 +537,9 @@ assumed to be zero. The parameters with assumptions are given the values of
 COL-4 that satisfy them. The coordinate is refused if it is undefined, as the
 clause on the difference says, at every one of these values that can be put in.
 It is also refused if a parameter is assumed to be infinite. If no value can be
-put in, nothing is known, and the coordinate is allowed. The values come from a
-fixed list. So `1/((c - 4)(c - 9))` is refused for a composite `c`, though it
+put in, nothing is known, and this clause allows the coordinate. COL-4 still asks
+more of it if it shares a parameter with another coordinate. The values come
+from a fixed list. So `1/((c - 4)(c - 9))` is refused for a composite `c`, though it
 has a value at `6`. A parameter without assumptions is an indeterminate, and
 the clause gives it no value.
 

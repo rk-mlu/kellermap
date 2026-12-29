@@ -126,6 +126,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Iterator, Sequence
 from functools import lru_cache
+from itertools import combinations, product
 from typing import Any, cast
 
 import sympy as sp
@@ -494,35 +495,48 @@ def differ(left: sp.Expr | Any, right: sp.Expr | Any) -> bool:
     ``agree`` is not the opposite: two spellings of one number for which the
     normal form finds no common one do not agree, and they do not differ.
     """
-    return distinct((left,), (right,))
+    return unproved_pair([(left,), (right,)], ()) is None
 
 
-def distinct(first: Sequence[sp.Expr | Any], second: Sequence[sp.Expr | Any]) -> bool:
-    """Return whether the two points are shown to be different, for COL-4.
+def unproved_pair(
+    points: Sequence[Sequence[sp.Expr | Any]], image: Sequence[sp.Expr | Any]
+) -> tuple[int, int] | None:
+    """Return two points not shown to be distinct, for COL-4, or ``None``.
 
-    A difference written with rationals, ``I``, symbols and square roots of
-    integers is decided by the normal form. For any other the proof is a
-    number: an interval that holds the value and not zero. A difference with
-    symbols is not zero if its value is not zero for one choice of them.
+    ``None`` is a proof for the whole collision: there is one choice of the
+    parameters at which every coordinate is shown to have a value and every two
+    points are shown to differ.
 
-    A symbol with assumptions is given a value in the first case as well,
-    since it can have one value only. And a choice counts only if no
-    coordinate of the two points is seen to be undefined there. The points
-    have to be points where they differ.
+    Until work package 12.1 of milestone 0.10 each pair had its own choice, and
+    a coordinate counted unless it was seen to be undefined. Three audits found
+    points that were accepted and differ only where one of them is undefined.
     """
-    points = [sp.sympify(value) for value in (*first, *second)]
-    for left, right in zip(first, second, strict=True):
-        difference = sp.sympify(left) - sp.sympify(right)
-        plain = _plain(difference)
-        if plain and is_zero(difference):
+    rows = [[sp.sympify(value) for value in point] for point in (*points, image)]
+    values = list(dict.fromkeys(value for row in rows for value in row))
+    unproved = list(combinations(range(len(points)), 2))
+    for chosen in _settings(values):
+        known = {
+            value: number
+            for value in values
+            if (number := _put_in(value, chosen)) is not None
+            and _has_shown_value(number)
+        }
+        unknown = [value for value in values if value not in known]
+        if _entangled(unknown, values):
             continue
-        for chosen in _choices(_free_parts(points, restricted=plain)):
-            if _nonzero(_put_in(difference, chosen)) and not any(
-                _undefined(_put_in(value, chosen)) for value in points
-            ):
-                return True
+        left = [
+            pair
+            for pair in combinations(range(len(points)), 2)
+            if not any(
+                a in known and b in known and _nonzero(known[a] - known[b])
+                for a, b in zip(*(rows[index] for index in pair), strict=True)
+            )
+        ]
+        if not left:
+            return None
+        unproved = min(unproved, left, key=len)
 
-    return False
+    return unproved[0]
 
 
 def has_value(value: sp.Expr | Any) -> bool:
@@ -552,14 +566,52 @@ SAMPLES = (
     *(sp.I, -2 * sp.I, 1 + sp.I),
     *(sp.sqrt(2), -sp.sqrt(3), sp.pi, -sp.pi),
 )
-"""The values ``distinct`` gives to a symbol.
+"""The values ``unproved_pair`` gives to a symbol.
 
 The first two lines are enough for a symbol without assumptions. The others
 are for a symbol that can have few values, or none that is rational.
 """
 
 PRECISIONS = (64, 256, 1024)
-"""The precisions of the interval arithmetic of ``distinct``, in bits."""
+"""The precisions of the interval arithmetic of ``unproved_pair``, in bits."""
+
+COMBINATIONS = 256
+"""Up to this number, all combinations of the values of the parts are tried."""
+
+
+def _settings(values: Sequence[sp.Expr]) -> Iterator[dict[sp.Expr, sp.Expr]]:
+    """Yield the choices at which the values are looked at together.
+
+    First the symbols without assumptions stay as they are. That is enough
+    where every value is then decided by the normal form, or is a number.
+    Otherwise every part is given a value.
+    """
+    restricted, parts = (_free_parts(values, restricted=r) for r in (True, False))
+    for chosen in _choices(restricted):
+        put = [n for value in values if (n := _put_in(value, chosen)) is not None]
+        if all(map(_plain, put)) or not any(map(_parameters, put)):
+            yield chosen
+    if parts != restricted:
+        yield from _choices(parts)
+
+
+def _parameters(value: sp.Expr) -> set[Any]:
+    """Return the symbols and the undefined functions of the value."""
+    return {*value.free_symbols, *(a.func for a in value.atoms(AppliedUndef))}
+
+
+def _entangled(unknown: Sequence[sp.Expr], values: Sequence[sp.Expr]) -> bool:
+    """Return whether an unknown value shares a parameter with another value.
+
+    If it shares none, its parameters can be chosen on their own, and it says
+    nothing about the others.
+    """
+    return any(
+        _parameters(one) & _parameters(other)
+        for one in unknown
+        for other in values
+        if one != other
+    )
 
 
 def _free_parts(values: Iterable[sp.Expr], *, restricted: bool) -> list[sp.Expr]:
@@ -602,6 +654,8 @@ def _choices(parts: Sequence[sp.Expr]) -> Iterator[dict[sp.Expr, sp.Expr]]:
 
     The parts take different places of their lists first. Then they take the
     same place, for ``1 - a - b`` where ``a`` and ``b`` can be 0 and 1 only.
+    At last all combinations are tried where they are few, since one choice
+    has to serve all points.
     """
     allowed = {
         part: [value for value in SAMPLES if check_assumptions(value, part)]
@@ -612,67 +666,92 @@ def _choices(parts: Sequence[sp.Expr]) -> Iterator[dict[sp.Expr, sp.Expr]]:
     if functions and len(known) < len(parts):
         return
 
-    seen = set()
-    for step in (1, 0):
-        for start in range(len(SAMPLES)):
-            chosen = tuple(
-                allowed[part][(start + step * position) % len(allowed[part])]
-                for position, part in enumerate(known)
-            )
-            if chosen in seen or (functions and len(set(chosen)) < len(chosen)):
-                continue
-            seen.add(chosen)
+    lists = [allowed[part] for part in known]
+    places = [
+        tuple(
+            values[(start + step * position) % len(values)]
+            for position, values in enumerate(lists)
+        )
+        for step in (1, 0)
+        for start in range(len(SAMPLES))
+    ]
+    if math.prod(map(len, lists)) <= COMBINATIONS:
+        places.extend(product(*lists))
+    for chosen in dict.fromkeys(places):
+        if not functions or len(set(chosen)) == len(chosen):
             yield dict(zip(known, chosen, strict=True))
 
 
 def _put_in(value: sp.Expr, chosen: dict[sp.Expr, sp.Expr]) -> sp.Expr | None:
     """Return the value at the choice, or ``None`` if SymPy refuses it.
 
-    ``xreplace`` also writes a number in place of the variable of a derivative
-    or an integral, which is a ``ValueError``, and ``totient(7/3)`` is a
-    ``TypeError``.
+    It is ``nan`` if a part of the value has no value there. SymPy writes
+    ``exp(1/(1 + 1/s))`` at zero as 1, although ``1/s`` has none.
+
+    A number in place of the variable of a derivative or an integral is a
+    ``ValueError``, and ``totient(7/3)`` is a ``TypeError``. Such a refusal
+    counts before a part without a value, whichever comes first.
     """
+    without = []
+
+    def built(node: Any) -> Any:
+        if node in chosen:
+            return chosen[node]
+        args = [built(argument) for argument in node.args]
+        if all(new is old for new, old in zip(args, node.args, strict=True)):
+            return node
+        made = node.func(*args)
+        if isinstance(made, sp.Expr) and made - made != 0:
+            without.append(made)
+        return made
+
     try:
-        return cast(sp.Expr, value.xreplace(chosen))
+        number = built(value)
     except (ArithmeticError, NotImplementedError, TypeError, ValueError):
         return None
+    return sp.nan if without else cast(sp.Expr, number)
 
 
-def _undefined(value: sp.Expr | None) -> bool:
+def _undefined(value: sp.Expr) -> bool:
     """Return whether the value is seen to be undefined, such as ``oo``.
 
     ``oo - oo`` is ``nan``, so such a value does not equal itself. The normal
     form can show that a denominator is zero, and it is taken where it is
     cheap.
     """
-    if value is None:
-        return False
     if _plain(value):
         value = canonical(value)
     return not agree(value, value)
 
 
-def _nonzero(value: sp.Expr | None) -> bool:
-    """Return whether the value is shown not to be zero.
+def _has_shown_value(value: sp.Expr) -> bool:
+    """Return whether the value is shown to be a number, or a rational
+    function of symbols without assumptions.
 
     A part with assumptions that is still there has no known value, so
     nothing is shown.
     """
-    if value is None or _free_parts([value], restricted=True):
+    if _free_parts([value], restricted=True):
         return False
+    if _plain(value):
+        return not _undefined(value)
+    return any(True for _ in _rectangles(value))
+
+
+def _nonzero(value: sp.Expr) -> bool:
+    """Return whether the difference of two shown values is shown not to be
+    zero."""
     if _plain(value):
         return not is_zero(value)
     return any(
-        number is not None and _apart_from_zero(number)
-        for number in (
-            _put_in(value, chosen)
-            for chosen in _choices(_free_parts([value], restricted=False))
-        )
+        part.a > 0 or part.b < 0
+        for rectangle in _rectangles(value)
+        for part in (rectangle.real, rectangle.imag)
     )
 
 
-def _apart_from_zero(number: sp.Expr) -> bool:
-    """Return whether interval arithmetic shows that the number is not zero."""
+def _rectangles(number: sp.Expr) -> Iterator[Any]:
+    """Yield bounded rectangles that hold the number, one for a precision."""
     for precision in PRECISIONS:
         context = MPIntervalContext()
         context.prec = precision
@@ -680,10 +759,11 @@ def _apart_from_zero(number: sp.Expr) -> bool:
             value = _enclosure(number, context)
         except (ArithmeticError, NotImplementedError):
             continue
-        if any(part.a > 0 or part.b < 0 for part in (value.real, value.imag)):
-            return True
-
-    return False
+        if all(
+            -context.inf < part.a and part.b < context.inf
+            for part in (value.real, value.imag)
+        ):
+            yield value
 
 
 def _enclosure(number: sp.Expr, context: Any) -> Any:

@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 172 probes. That sentence is held against ``PROBES`` by
+The set holds 180 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -637,8 +637,12 @@ PROBES: tuple[Probe, ...] = (
         "COL-4",
         "two points that are not found equal pass as distinct",
         "src/kellermap/collision.py",
-        "            if distinct(points[first], points[second]):",
-        "            if not all(agree(a, b) for a, b in pairs):",
+        "    if pair is None:\n        return\n\n    first, second = pair\n",
+        "    if pair is None:\n"
+        "        return\n\n"
+        "    first, second = pair\n"
+        "    if not all(map(agree, points[first], points[second])):\n"
+        "        return\n",
     ),
     Probe(
         "COL-4",
@@ -658,29 +662,93 @@ PROBES: tuple[Probe, ...] = (
         "COL-4",
         "two free parts are given one value",
         "src/kellermap/canonical.py",
-        "or (functions and len(set(chosen)) < len(chosen))",
-        "",
+        "        if not functions or len(set(chosen)) == len(chosen):",
+        "        if True:",
     ),
     Probe(
         "COL-4",
         "the assumptions are not read where the difference is rational",
         "src/kellermap/canonical.py",
-        "_choices(_free_parts(points, restricted=plain))",
-        "_choices([] if plain else _free_parts(points, restricted=plain))",
+        "    for chosen in _choices(restricted):",
+        "    for chosen in _choices([]):",
     ),
     Probe(
         "COL-4",
         "two points may differ where one of them is undefined",
         "src/kellermap/canonical.py",
-        "                _undefined(_put_in(value, chosen)) for value in points",
-        "                False for value in points",
+        "        if _entangled(unknown, values):",
+        "        if False:",
+    ),
+    Probe(
+        "COL-4",
+        "a coordinate that shares no parameter has to have a shown value",
+        "src/kellermap/canonical.py",
+        "        if _entangled(unknown, values):",
+        "        if unknown:",
+    ),
+    Probe(
+        "COL-4",
+        "a coordinate has a value unless it is seen to have none",
+        "src/kellermap/canonical.py",
+        "    return any(True for _ in _rectangles(value))",
+        "    return not _undefined(value)",
+    ),
+    Probe(
+        "COL-4",
+        "an unbounded rectangle shows a value",
+        "src/kellermap/canonical.py",
+        "            -context.inf < part.a and part.b < context.inf",
+        "            True",
+    ),
+    Probe(
+        "COL-4",
+        "a part of a coordinate may have no value",
+        "src/kellermap/canonical.py",
+        "            without.append(made)",
+        "            pass",
+    ),
+    Probe(
+        "COL-4",
+        "a point may be undefined where the others differ",
+        "src/kellermap/collision.py",
+        "    pair = unproved_pair(points, image)",
+        "    pair = next(\n"
+        "        (\n"
+        "            (i, j)\n"
+        "            for j in range(len(points))\n"
+        "            for i in range(j)\n"
+        "            if unproved_pair((points[i], points[j]), image)\n"
+        "        ),\n"
+        "        None,\n"
+        "    )",
+    ),
+    Probe(
+        "COL-4",
+        "the image may be undefined where the points differ",
+        "src/kellermap/collision.py",
+        "    pair = unproved_pair(points, image)",
+        "    pair = unproved_pair(points, ())",
+    ),
+    Probe(
+        "COL-4",
+        "combinations are not tried",
+        "src/kellermap/canonical.py",
+        "    if math.prod(map(len, lists)) <= COMBINATIONS:",
+        "    if False:",
+    ),
+    Probe(
+        "COL-4",
+        "a parameter without assumptions is always given a value",
+        "src/kellermap/canonical.py",
+        "        if all(map(_plain, put)) or not any(map(_parameters, put)):",
+        "        if not any(map(_parameters, put)):",
     ),
     Probe(
         "COL-4",
         "a parameter for which no value is known counts as nonzero",
         "src/kellermap/canonical.py",
-        "    if value is None or _free_parts([value], restricted=True):",
-        "    if value is None:",
+        "    if _free_parts([value], restricted=True):",
+        "    if False:",
     ),
     Probe(
         "COL-4",
@@ -693,8 +761,8 @@ PROBES: tuple[Probe, ...] = (
         "COL-4",
         "two parameters never take the same place of their lists",
         "src/kellermap/canonical.py",
-        "    for step in (1, 0):",
-        "    for step in (1,):",
+        "        for step in (1, 0)",
+        "        for step in (1,)",
     ),
     Probe(
         "COL-8",

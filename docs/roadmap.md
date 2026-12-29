@@ -1427,6 +1427,56 @@ The maintainer decided to say one more thing in COL-4. The assumptions of a
 parameter are read in a coordinate and not in the coefficients of a map, where
 a parameter is an indeterminate.
 
+### The audit of the seventh candidate
+
+`0.10.0rc7` was tagged after WP 11.3. Its audit found the corrections of the
+seventh candidate in order, and it recomputed the rank table, both hulls, the
+three certificate files and the intervals of `mpmath` without a defect. It
+found three defects in the proof that COL-4 asks for, and it recommended an
+eighth candidate. All three were confirmed, and `0.9.0` accepts the same points.
+
+| finding | defect | since |
+| ---: | --- | --- |
+| A | a coordinate whose value SymPy refuses to compute counts as defined, so two points can differ only where they are undefined | `0.9.0` |
+| B | `f(t)` and `f(3)` are given different values at `t = 3`, so a pole disappears | `0.9.0` |
+| C | each pair of points has a domain of its own, so three points can be accepted that are never defined at once | `0.9.0` |
+
+None of these concerns a file, since `dumps` refuses each of the points. The
+audit came with a patch, and it is not taken. It corrects the reported cases
+and keeps the principle that led to the last three audits: a coordinate counts
+unless it is seen to be undefined. So it still accepts `e` beside `0`, for `e`
+in `0` and `1`, with the second coordinate `erf(1/(1 - e))` in both points.
+
+The maintainer decided for the opposite principle. There has to be one choice
+of the parameters for the whole collision at which every coordinate is proved
+to have a value and all points are proved to differ. The audit recommended a
+choice for each pair on a common domain. The difference is a case such as `0`,
+`1` and `e`, which are distinct in pairs and never three points.
+
+### The packages of the eighth candidate
+
+**WP 12.1** corrects findings A and C. **WP 12.2** corrects finding B and gives
+an undefined function a real function as its value.
+
+WP 12.1 is done. COL-4 was rewritten first. `unproved_pair` in
+`kellermap.canonical` replaces `distinct`. It reads all points and the image at
+once, and `_has_shown_value` asks for a proof that a coordinate has a value: the
+normal form, or a bounded rectangle from interval arithmetic. `_put_in` builds
+a coordinate from its parts and notices a part without a value. A coordinate
+that is not shown to have a value is allowed only if it shares no parameter
+with another one.
+
+One choice has to serve all points now, so a fixed list of choices fails more
+often. Where there are few combinations of the values, all of them are tried.
+
+WP 12.1 already refuses the points of finding B, because `f(3)` is not shown to
+have a value. It also refuses points with such a function that are in order,
+and WP 12.2 is to accept them again. Points are refused for good where an
+unevaluated derivative or integral shares its parameter with another
+coordinate. `0.10.0rc7` accepted these. A reference in exact arithmetic was
+compared with the constructor on random collisions whose parameters are `0` or
+`1`. No collision was accepted that the reference refuses.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1437,7 +1487,8 @@ The audit of `0.10.0rc3` led to WP 8.1 to WP 8.3, and all of them are done.
 The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and all of them are done.
 The audit of `0.10.0rc5` led to WP 10.1 to WP 10.3, and all of them are
 done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and all of
-them are done.
+them are done. The audit of `0.10.0rc7` led to WP 12.1 and WP 12.2, and
+WP 12.1 is done.
 
 What a reviewer of `0.10.0rc7` should read first. The section "The audit of
 the sixth candidate", with its table of findings, and the paragraphs of WP 11.1

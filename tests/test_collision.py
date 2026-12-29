@@ -9,10 +9,13 @@ The regression part at the end works with Alpoege's counterexample, so that the
 type is exercised once on the object it exists for.
 """
 
+from itertools import combinations, permutations
+
 import pytest
 import sympy as sp
 
 from kellermap import Collision, InvariantError, PolynomialMap, VerificationError
+from kellermap.canonical import COMBINATIONS, SAMPLES
 
 from .roots import kept
 
@@ -716,10 +719,113 @@ def test_COL4_asks_for_points_where_they_differ(  # noqa: N802
     """The value is not zero at one place only, and the pole is there. The
     control has a coordinate that is defined there."""
     for points in (((value, pole), (0, pole)), ((pole, value), (pole, 0))):
-        with pytest.raises(InvariantError, match=r"\[COL-4\] .* both points are def"):
+        with pytest.raises(InvariantError, match=r"\[COL-4\] .* one choice of its"):
             Collision.at(FLAT, points)
     made = Collision.at(FLAT, ((value, defined), (0, defined)))
     assert made.verify(FLAT) is None
+
+
+u, k = sp.symbols("u k")
+only_three = sp.KroneckerDelta(t, 3)
+
+NOT_SHOWN_AT_THE_CHOICE = [
+    (bit, sp.divisor_sigma(1 - bit)),
+    (bit, sp.totient(1 - bit)),
+    (bit, sp.erf(1 / (1 - bit))),
+    (bit, sp.exp(1 / (1 + 1 / (1 - bit)))),
+    (bit, sp.Function("g")(1 / (1 - bit))),
+    (bit, sp.Derivative(sp.exp(bit), bit, evaluate=False) / (1 - bit)),
+    (bit, sp.Integral(1 / (k - bit), (k, 1, 2))),
+    (bit, sp.Sum(1 / k ** (2 - bit), (k, 1, sp.oo))),
+    (bit, 1 / (bit - ONE)),
+    (only_three, 1 / (t - 2 - ONE)),
+    (t, sp.Integral(sp.exp(t), t)),
+]
+
+
+@pytest.mark.parametrize(("value", "other"), NOT_SHOWN_AT_THE_CHOICE, ids=str)
+def test_COL4_asks_for_a_proof_that_a_coordinate_has_a_value(  # noqa: N802
+    value: sp.Expr, other: sp.Expr
+) -> None:
+    """The first nine are undefined where the points differ, and the tenth as
+    well. The last is defined there, and nothing here shows it. The control has
+    a difference that shares no parameter with the coordinate."""
+    for points in (((value, other), (0, other)), ((other, value), (other, 0))):
+        with pytest.raises(InvariantError, match=r"\[COL-4\] .* one choice of its"):
+            Collision.at(FLAT, points)
+    made = Collision.at(FLAT, ((u, other), (0, other)))
+    assert made.verify(FLAT) is None
+
+
+bits = sp.symbols("e:3", integer=True, nonnegative=True, prime=False, composite=False)
+total = bits[0] + bits[1]
+
+
+@pytest.mark.parametrize(
+    "points",
+    [
+        ((1 / total,), (1 / (total - 1),), (1 / (total - 2),)),
+        ((0,), (1,), (bit,)),
+    ],
+    ids=["no common domain", "never three points"],
+)
+def test_COL4_asks_for_one_choice_for_all_points(  # noqa: N802
+    points: tuple[tuple[sp.Expr], ...],
+) -> None:
+    """The control: every two of the points are a collision."""
+    for order in permutations(points):
+        with pytest.raises(InvariantError, match=r"\[COL-4\] .* one choice of its"):
+            Collision.at(ZERO, order)
+    for pair in combinations(points, 2):
+        assert Collision.at(ZERO, pair).verify(ZERO) is None
+
+
+def test_COL4_reads_the_third_point_and_the_image() -> None:  # noqa: N802
+    """The first two points differ at 1 only. There the third point, or the
+    image, has no value. The control has its pole at 0."""
+    for pole, accepted in ((1 / (1 - bit), False), (1 / bit, True)):
+        for points, image in (
+            (((0, 0), (bit, 0), (2, pole)), (0, 0)),
+            (((0, 0), (bit, 0)), (0, pole)),
+        ):
+            if accepted:
+                assert len(Collision(points, image)) == len(points)
+                continue
+            with pytest.raises(InvariantError, match=r"\[COL-4\] Points 0 and 1"):
+                Collision(points, image)
+
+
+def test_COL4_tries_all_combinations_where_they_are_few() -> None:  # noqa: N802
+    """The product is not zero at 0, 0, 1 only."""
+    first, second, third = bits
+    value = (1 - first) * (1 - second) * third
+
+    assert len(Collision(((value,), (0,)), (0,))) == 2
+
+
+def test_COL4_gives_many_parameters_one_value() -> None:  # noqa: N802
+    """The product is not zero only where all are 1, and there are too many
+    parameters to try all combinations."""
+    many = sp.symbols(
+        "e:10", integer=True, nonnegative=True, prime=False, composite=False
+    )
+    assert 2 ** len(many) > COMBINATIONS
+    assert len(Collision(((sp.prod(many),), (0,)), (0,))) == 2
+
+
+def test_COL4_gives_no_value_where_the_normal_form_decides(  # noqa: N802
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The product is zero at every value of a list that is cut short here.
+    Beside a coordinate that interval arithmetic has to read, it is given such
+    a value."""
+    short = SAMPLES[:3]
+    monkeypatch.setattr("kellermap.canonical.SAMPLES", short)
+    value = sp.prod([t - sample for sample in short])
+
+    assert len(Collision(((value, 1 / t), (0, 1 / t)), (0, 0))) == 2
+    with pytest.raises(InvariantError, match=r"\[COL-4\]"):
+        Collision(((value, sp.exp(t)), (0, sp.exp(t))), (0, 0))
 
 
 def test_COL4_accepts_numbers_of_higher_degree() -> None:  # noqa: N802
