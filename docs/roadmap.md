@@ -1540,6 +1540,14 @@ another coordinate. Five tests that came with the audits of `0.10.0rc6` and
 assumptions stays. COL-4 would refuse the same coordinates, but COL-8 says that
 they have no value.
 
+WP 13.3 is done. The first plan was to take the `ZeroDivisionError` of finding C
+only. A search over random expressions then found a `RecursionError`, a
+`TypeError` and a `ValueError` of SymPy as well, in the normal form and in the
+comparison. So there is one rule for every error: nothing is shown, and the
+constructor refuses the points under COL-4, or `verify()` raises under COL-3.
+SymPy also stops when it writes such an expression, and the message has a note
+in its place. The same search finds no error without an obligation now.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1551,8 +1559,8 @@ The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and all of them are done.
 The audit of `0.10.0rc5` led to WP 10.1 to WP 10.3, and all of them are
 done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and all of
 them are done. The audit of `0.10.0rc7` led to WP 12.1 and WP 12.2, and
-both are done. The audit of `0.10.0rc8` led to WP 13.1 to WP 13.3, and WP 13.1
-and WP 13.2 are done.
+both are done. The audit of `0.10.0rc8` led to WP 13.1 to WP 13.3, and all of
+them are done.
 
 What a reviewer of `0.10.0rc8` should read first. The section "The audit of
 the seventh candidate", with its table of findings, and the paragraphs of

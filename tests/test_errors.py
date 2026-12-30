@@ -40,7 +40,7 @@ from kellermap import (
 )
 from kellermap.bcw import BCWStep, HomogenizationStep, UnipotentStep
 from kellermap.bcw.step import Carried, Fresh
-from kellermap.errors import TOO_LONG, shown
+from kellermap.errors import NOT_WRITTEN, TOO_LONG, shown
 
 x, y, u, v, a, b, c, d = sp.symbols("x y u v a b c d")
 
@@ -398,6 +398,16 @@ def test_a_message_that_writes_a_determinant_is_found() -> None:
 def test_shown_writes_what_python_can_write() -> None:
     assert shown(sp.Integer(10) ** 4) == "10000"
     assert shown("x", repr) == "'x'"
+
+
+def test_shown_writes_a_note_for_a_value_sympy_cannot_write() -> None:
+    """SymPy computes the terms of a sum to write them in order."""
+    one = sp.sin(1) ** 2 + sp.cos(1) ** 2
+    value = sp.log(1 / sp.log(one)) + sp.Symbol("t")
+
+    with pytest.raises(ZeroDivisionError):
+        str(value)
+    assert shown(value) == NOT_WRITTEN
 
 
 def test_shown_writes_a_note_for_a_value_python_cannot_write() -> None:

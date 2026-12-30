@@ -1475,3 +1475,25 @@ refuses coordinates such as `erf(1)`, which have a value that it cannot show.
 
 **Worth keeping:** an exception for what is not known also lets through what is
 wrong.
+
+## An error of SymPy stopped the constructor
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** under COL-4: "the
+constructor raises `ValueError`." The module `kellermap.errors` says that the
+exception of a constructor carries the identifier of its obligation.
+
+**True:** SymPy can stop with an error while it computes a normal form. At the
+coordinate `log(1/log(a)) + t` with `a = sin(1)^2 + cos(1)^2` it divides by
+zero, and the constructor of `Collision` ended with that `ZeroDivisionError`. No
+collision was accepted, but the failure named no obligation. The same holds for
+other errors, such as a `RecursionError`.
+
+**Found** when the findings of the audit of `0.10.0rc8` were checked. The audit
+does not name it. `0.9.0` has it as well.
+
+**Now:** the constructor refuses the points under COL-4, and `verify()` raises
+under COL-3. The error of SymPy is the cause of the exception.
+`tests/test_collision.py` holds the cases.
+
+**Worth keeping:** a list of the errors that another library raises is never
+complete.

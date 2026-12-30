@@ -71,8 +71,8 @@ quadratic field, since work package 7.2 STEP-1 writes a note in place of a
 value too long to write, and since work package 7.3 a paragraph under
 `Collision` says what its normal form is, amended in work packages 8.2, 9.1
 and 10.2, and since work package 10.3 COL-4 asks for a proof that two points
-are distinct, amended in work packages 11.1 to 11.3, 12.1, 12.2, 13.1
-and 13.2. Work package 9.1 also
+are distinct, amended in work packages 11.1 to 11.3, 12.1, 12.2
+and 13.1 to 13.3. Work package 9.1 also
 adds to FMT-5 which square roots `dumps` does not split. Work package 8.3 corrects an example among the reasons for COL-7, which
 changes no obligation.
 
@@ -315,7 +315,8 @@ in the normal form of `kellermap.canonical`: over `k(T)` a correct image
 coordinate may arrive written as `(T^2 - 1)/(T - 1)`, and rejecting it would be
 a false negative. The evaluation itself happens in the coefficient domain
 wherever the point lies in it, and by substitution otherwise; COL-7 confines
-the two to the case where they agree.
+the two to the case where they agree. If SymPy stops with an error on the way,
+the image is not shown to be the image, and `verify()` raises under COL-3.
 
 **COL-4 — Distinctness is a constructor invariant, not an obligation.** A
 `Collision` whose points coincide cannot be built; the constructor raises
@@ -383,6 +384,13 @@ others. So `erf(1)` and a sum to infinity are refused as coordinates, even if
 another coordinate tells the points apart. The constructor does not say that
 they have no value. It says that nothing here shows one. Such a coordinate can
 have none at all: `totient(e(1 - e))` has no value for `e` in `0` and `1`.
+
+SymPy can stop with an error while it computes a normal form or a comparison.
+Then nothing is shown, and the constructor refuses the points under COL-4,
+whatever the error is. An example is the coordinate `log(1/log(a)) + t` with `a`
+as above. The message names the type of the error, and the error itself is the
+cause of the exception. An argument that is no point, such as a text that SymPy
+cannot read, is a `TypeError` as before.
 
 The assumptions are read in the coordinates only. In the coefficients of a map
 a parameter is an indeterminate, whatever is assumed of it. The map `x^2/z` is
@@ -462,6 +470,11 @@ with another one. The constructor therefore accepted `totient(e(1 - e))` beside
 not exist. An audit of `0.10.0rc8` found it. It proposed to keep the exception
 and to ask for the proof in `Certificate.verify`. The maintainer decided for one
 rule. `docs/errata.md` records the defect.
+
+*Amended in work package 13.3 of milestone 0.10.* The paragraph on an error of
+SymPy was added, here and in COL-3. Before, the constructor stopped with that
+error, which names no obligation. It was found when the findings of an audit of
+`0.10.0rc8` were checked. `docs/errata.md` records the defect.
 
 **COL-5 — The collision holds no map.** The same points are a collision of
 every map that identifies them, and a reduction verifies them against each map
@@ -793,8 +806,9 @@ would collapse six distinct obligations into one bit; an audit needs to know
 *which* one failed.
 
 A message that would write a value with more digits than Python converts to
-decimal text writes a note in its place. The failure keeps its obligation and
-its place. The same holds for the message of an `InvariantError`. The limit of
+decimal text writes a note in its place. So does a message that would write an
+expression at which SymPy stops with an error. The failure keeps its obligation
+and its place. The same holds for the message of an `InvariantError`. The limit of
 the process is not changed.
 
 *Added in work package 7.2 of milestone 0.10.* Before, such a value made the

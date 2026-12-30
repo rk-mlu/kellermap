@@ -795,6 +795,57 @@ def test_COL4_accepts_a_coordinate_beside_another_one(value: sp.Expr) -> None:  
     assert Collision.at(FLAT, ((0, value), (1, value))).verify(FLAT) is None
 
 
+stops = sp.log(1 / sp.log(ONE)) + t
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda: Collision(((stops,), (1,)), (0,)),
+        lambda: Collision(((0,), (1,)), (stops,)),
+        lambda: Collision.at(ZERO, ((stops,), (1,))),
+        lambda: Collision(((0,), (1,)), (0,)).with_image((stops,)),
+        lambda: Collision(((0,), (1,)), (0,)).extended(((stops,), (1,)), (0,)),
+    ],
+    ids=["point", "image", "at", "with_image", "extended"],
+)
+def test_COL4_refuses_a_value_at_which_sympy_stops(  # noqa: N802
+    build: Callable[[], Collision],
+) -> None:
+    """Each raised a ``ZeroDivisionError``. The control is the same expression
+    with another number in it."""
+    with pytest.raises(InvariantError, match=r"\[COL-4\] .* ZeroDivisionError") as held:
+        build()
+    assert isinstance(held.value.__cause__, ZeroDivisionError)
+
+    fine = sp.log(1 / sp.log(ONE + 1)) + t
+    assert Collision.at(ZERO, ((fine,), (1,))).verify(ZERO) is None
+
+
+@pytest.mark.parametrize(
+    "error", [RecursionError, TypeError, ValueError, AttributeError, KeyError]
+)
+def test_an_error_of_sympy_in_a_comparison_names_an_obligation(
+    monkeypatch: pytest.MonkeyPatch, error: type[Exception]
+) -> None:
+    """The error is made here, since the ones of SymPy depend on its version.
+    COL-4 has the comparison of the points, and COL-3 that of the images."""
+
+    def raises(*_: object) -> bool:
+        raise error("from SymPy")
+
+    made = Collision(((0,), (1,)), (0,))
+    with monkeypatch.context() as patched:
+        patched.setattr("kellermap.collision.agree", raises)
+        with pytest.raises(VerificationError, match=rf"\[COL-3\] .*{error.__name__}"):
+            made.verify(ZERO)
+    with monkeypatch.context() as patched:
+        patched.setattr("kellermap.collision.unproved_pair", raises)
+        with pytest.raises(InvariantError, match=rf"\[COL-4\] .*{error.__name__}"):
+            Collision(((0,), (1,)), (0,))
+    assert made.verify(ZERO) is None
+
+
 above_one = 1 + sp.Rational(1, 10**400)
 diverges = sp.Sum(1 / k ** (2 - bit), (k, 1, sp.oo))
 quintic = sp.Poly(k**5 - k - 1, k)

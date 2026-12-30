@@ -102,11 +102,12 @@ class InvariantError(ValueError):
 
 
 TOO_LONG = "(a value with more digits than Python writes)"
+NOT_WRITTEN = "(a value that SymPy cannot write)"
 """What a message writes in place of a value it cannot write, STEP-1."""
 
 
 def shown(value: object, write: Callable[[object], str] = str) -> str:
-    """Return ``write(value)``, or ``TOO_LONG`` where Python cannot write it.
+    """Return ``write(value)``, or a note where it cannot be written.
 
     Python limits the conversion of an integer to decimal text and raises
     ``ValueError`` beyond the limit. A message of this package
@@ -115,8 +116,14 @@ def shown(value: object, write: Callable[[object], str] = str) -> str:
     STEP-1 asks. Before work package 7.2 of milestone 0.10 the message itself
     raised, and the failure named no obligation. An audit of ``0.10.0rc2``
     found it at COL-3.
+
+    SymPy sorts the terms of a sum when it writes one, and it computes them for
+    that. It stops at ``log(1/log(sin(1)**2 + cos(1)**2)) + t`` with a
+    ``ZeroDivisionError``. Whatever it raises, the note takes its place.
     """
     try:
         return write(value)
     except ValueError:
         return TOO_LONG
+    except Exception:  # noqa: BLE001 - a message must not replace the failure
+        return NOT_WRITTEN

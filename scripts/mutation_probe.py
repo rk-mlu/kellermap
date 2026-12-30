@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 186 probes. That sentence is held against ``PROBES`` by
+The set holds 190 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -702,6 +702,34 @@ PROBES: tuple[Probe, ...] = (
     ),
     Probe(
         "COL-4",
+        "an error of SymPy in the normal form names no obligation",
+        "src/kellermap/collision.py",
+        "            coordinates.append(canonical(value))\n        except Exception",
+        "            coordinates.append(canonical(value))\n        except KeyError",
+    ),
+    Probe(
+        "COL-4",
+        "an error of SymPy in the comparison names no obligation",
+        "src/kellermap/collision.py",
+        "        except InvariantError:\n            raise\n        except Exception",
+        "        except InvariantError:\n            raise\n        except KeyError",
+    ),
+    Probe(
+        "COL-3",
+        "an error of SymPy at an image names no obligation",
+        "src/kellermap/collision.py",
+        "            except Exception as error:",
+        "            except KeyError as error:",
+    ),
+    Probe(
+        "STEP-1",
+        "a message fails at a value that SymPy cannot write",
+        "src/kellermap/errors.py",
+        "    except Exception:  # noqa: BLE001 - a message",
+        "    except TypeError:  # noqa: BLE001 - a message",
+    ),
+    Probe(
+        "COL-4",
         "the message does not name a coordinate without a shown value",
         "src/kellermap/collision.py",
         "    if unshown is not None:",
@@ -860,15 +888,15 @@ PROBES: tuple[Probe, ...] = (
         "COL-8",
         "a coordinate may be a value that does not equal itself",
         "src/kellermap/collision.py",
-        "        _reject_undefined((*collected, target))\n",
+        "    _reject_undefined((*points, image))\n",
         "",
     ),
     Probe(
         "COL-8",
         "the image may be a value that does not equal itself",
         "src/kellermap/collision.py",
-        "        _reject_undefined((*collected, target))\n",
-        "        _reject_undefined(collected)\n",
+        "    _reject_undefined((*points, image))\n",
+        "    _reject_undefined(points)\n",
     ),
     Probe(
         "BCW-12",
@@ -1365,8 +1393,8 @@ PROBES: tuple[Probe, ...] = (
         "FMT-12",
         "a coordinate does not see the radicands of the others",
         "src/kellermap/collision.py",
-        "        if changes:\n            collected",
-        "        if False:\n            collected",
+        "    if changes:\n        points",
+        "    if False:\n        points",
     ),
     Probe(
         "DSC-1",

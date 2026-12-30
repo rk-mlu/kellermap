@@ -91,15 +91,14 @@ class Collision:
         if not target:
             raise InvariantError("COL-1", "A collision needs at least one coordinate.")
 
-        # One coordinate can show a square factor in the radicand of another.
-        changes = square_factors(v for point in (*collected, target) for v in point)
-        if changes:
-            collected = tuple(_replaced(point, changes) for point in collected)
-            target = _replaced(target, changes)
-
-        # After the last rewriting, and before the check that relies on it.
-        _reject_undefined((*collected, target))
-        _reject_repeated_points(collected, target)
+        try:
+            collected, target = _checked(collected, target)
+        except InvariantError:
+            raise
+        except Exception as error:  # noqa: BLE001 - nothing is shown then
+            raise InvariantError(
+                "COL-4", _stopped(error, "the points were compared")
+            ) from error
 
         object.__setattr__(self, "_points", collected)
         object.__setattr__(self, "_image", target)
@@ -188,14 +187,20 @@ class Collision:
                 )
 
         for position, point in enumerate(self._points):
-            value = F(*point)
-            deviating = [
-                index
-                for index, (left, right) in enumerate(
-                    zip(value, self._image, strict=True)
-                )
-                if not agree(left, right)
-            ]
+            try:
+                value = F(*point)
+                deviating = [
+                    index
+                    for index, (left, right) in enumerate(
+                        zip(value, self._image, strict=True)
+                    )
+                    if not agree(left, right)
+                ]
+            except Exception as error:  # noqa: BLE001 - nothing is shown then
+                raise VerificationError(
+                    "COL-3",
+                    _stopped(error, f"the image of point {position} was compared"),
+                ) from error
             if deviating:
                 raise VerificationError(
                     "COL-3",
@@ -393,9 +398,46 @@ def _coerce_point(point: Iterable[sp.Expr]) -> Point:
                 "exactly, for instance as a Rational.",
             )
 
-        coordinates.append(canonical(value))
+        try:
+            coordinates.append(canonical(value))
+        except Exception as error:  # noqa: BLE001 - nothing is shown then
+            raise InvariantError(
+                "COL-4",
+                _stopped(error, f"the normal form of {shown(value)} was computed"),
+            ) from error
 
     return tuple(coordinates)
+
+
+def _stopped(error: Exception, when: str) -> str:
+    """Return the message for an error of SymPy.
+
+    Every type of error is taken. SymPy has raised ``ZeroDivisionError``,
+    ``RecursionError``, ``TypeError``, ``ValueError`` and ``AttributeError``
+    here, and no list of them would be complete. A refusal is right in each
+    case, since the proof that COL-3 or COL-4 asks for was not found.
+    """
+    return (
+        f"SymPy stopped with {type(error).__name__} while {when}, so nothing is shown."
+    )
+
+
+def _checked(
+    points: tuple[Point, ...], image: Point
+) -> tuple[tuple[Point, ...], Point]:
+    """Return the points and the image as they are held, or raise under COL-4
+    or COL-8."""
+    # One coordinate can show a square factor in the radicand of another.
+    changes = square_factors(v for point in (*points, image) for v in point)
+    if changes:
+        points = tuple(_replaced(point, changes) for point in points)
+        image = _replaced(image, changes)
+
+    # After the last rewriting, and before the check that relies on it.
+    _reject_undefined((*points, image))
+    _reject_repeated_points(points, image)
+
+    return points, image
 
 
 def _replaced(point: Point, changes: dict[sp.Expr, sp.Expr]) -> Point:
