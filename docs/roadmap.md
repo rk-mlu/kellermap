@@ -1536,9 +1536,9 @@ to have one, the message of COL-4 now names it. Refused for good are a
 coordinate such as `erf(1)`, a derivative, an integral or a sum that SymPy
 keeps, and a parameter that does not commute. `0.10.0rc8` accepted these beside
 another coordinate. Five tests that came with the audits of `0.10.0rc6` and
-`0.10.0rc7` ask for the old answer, and they fail now as intended. The clause of COL-8 on
-assumptions stays. COL-4 would refuse the same coordinates, but COL-8 says that
-they have no value.
+`0.10.0rc7` ask for the old answer, and they fail now as intended. The clause
+of COL-8 on assumptions stays. COL-4 would refuse the same coordinates, but
+COL-8 says that they have no value.
 
 WP 13.3 is done. The first plan was to take the `ZeroDivisionError` of finding C
 only. A search over random expressions then found a `RecursionError`, a
@@ -1562,27 +1562,30 @@ them are done. The audit of `0.10.0rc7` led to WP 12.1 and WP 12.2, and
 both are done. The audit of `0.10.0rc8` led to WP 13.1 to WP 13.3, and all of
 them are done.
 
-What a reviewer of `0.10.0rc8` should read first. The section "The audit of
-the seventh candidate", with its table of findings, and the paragraphs of
-WP 12.1 and WP 12.2, which say what changed. Then COL-4 in `docs/contracts.md`,
-which was rewritten. Neither package takes the patch of the audit, and COL-4 is
-stricter than the audit recommended. Then `unproved_pair`, `_settings`,
-`_put_in`, `_value_at` and `_has_shown_value` in `kellermap.canonical`. The
-question for them is whether a value or a difference can count as shown that
-is not. The entries of `docs/errata.md` are "Points were accepted that have no
-common value" and "A function had two values at one argument".
+What a reviewer of `0.10.0rc9` should read first. The section "The audit of
+the eighth candidate", with its table of findings, and the paragraphs of
+WP 13.1 to WP 13.3, which say what changed. Then COL-4 in `docs/contracts.md`.
+WP 13.2 goes further than the audit proposed, and WP 13.3 corrects a defect
+that the audit does not name. Then `_put_in`, `_shown_values`,
+`without_shown_value` and `_enclosure` in `kellermap.canonical`, and `_checked`
+and `_stopped` in `kellermap.collision`. There are two questions for them. Can
+a value or a difference still count as shown that is not? And can taking every
+error of SymPy hide a defect of this library? The entries of `docs/errata.md`
+are "A factor that is zero hid a pole", "A coordinate without any value was
+accepted beside another one" and "An error of SymPy stopped the constructor".
 
-What a reviewer of `0.10.0rc7` was asked to read first is still the way into
-the corrections before: the section "The audit of the sixth candidate" with
-WP 11.1 to WP 11.3, COL-8 with `has_value` in `kellermap.canonical`, and the
-entries "A parameter assumed to be zero gave two points" and "A coordinate
-without a value was accepted". `tests/test_enclosures.py` is the evidence for
-what COL-4 assumes of `mpmath`. Before that stand "The audit of the fifth
-candidate" with WP 10.1 to WP 10.3, "The audit of the fourth candidate" with
-WP 9.1 to WP 9.3, "The audit of the third candidate" with WP 8.1 to WP 8.3, and
-"The audit of the second candidate" with WP 7.1 to WP 7.4. The rest of the
-milestone starts at the section "The audits", WP 6.1 to WP 6.6, and the
-argument for `n + r + 1` under WP 5.
+What a reviewer of `0.10.0rc8` was asked to read first is still the way into
+the corrections before: the section "The audit of the seventh candidate" with
+WP 12.1 and WP 12.2, `unproved_pair`, `_settings` and `_value_at` in
+`kellermap.canonical`, and the entries "Points were accepted that have no
+common value" and "A function had two values at one argument".
+`tests/test_enclosures.py` is the evidence for what COL-4 assumes of `mpmath`.
+Before that stand "The audit of the sixth candidate" with WP 11.1 to WP 11.3,
+"The audit of the fifth candidate" with WP 10.1 to WP 10.3, "The audit of the
+fourth candidate" with WP 9.1 to WP 9.3, "The audit of the third candidate"
+with WP 8.1 to WP 8.3, and "The audit of the second candidate" with WP 7.1 to
+WP 7.4. The rest of the milestone starts at the section "The audits", WP 6.1 to
+WP 6.6, and the argument for `n + r + 1` under WP 5.
 
 The literature was checked again for WP 2 when this milestone was planned, on
 the day `0.10.0rc1` was cut. It was searched again on 25 December 2026, when
@@ -1590,13 +1593,14 @@ the day `0.10.0rc1` was cut. It was searched again on 25 December 2026, when
 `0.10.0rc4` was cut on 27 December 2026 and rests on the search of the day
 before. It was searched again on 28 December 2026, when `0.10.0rc5` was cut,
 and `0.10.0rc6` was cut on the same day. `0.10.0rc7` was cut on 29 December
-2026 and `0.10.0rc8` on 30 December 2026, and both rest on the search of
-28 December. Nothing found changes a table of `docs/references.md`.
+2026, and `0.10.0rc8` and `0.10.0rc9` on 30 December 2026. All three rest on
+the search of 28 December. Nothing found changes a table of
+`docs/references.md`.
 
 `0.10.0rc1` was tagged after WP 5, `0.10.0rc2` after WP 6.6, `0.10.0rc3`
 after WP 7.4, `0.10.0rc4` after WP 8.3, `0.10.0rc5` after WP 9.3,
-`0.10.0rc6` after WP 10.3, `0.10.0rc7` after WP 11.3, and `0.10.0rc8` after
-WP 12.2.
+`0.10.0rc6` after WP 10.3, `0.10.0rc7` after WP 11.3, `0.10.0rc8` after
+WP 12.2, and `0.10.0rc9` after WP 13.3.
 
 ---
 

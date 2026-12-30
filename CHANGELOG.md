@@ -5,6 +5,42 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc9
+
+The ninth release candidate. It corrects what the audit of `0.10.0rc8` found,
+and a defect found when the findings were checked. All of them concern the
+Python interface of `Collision` and were shipped with `0.9.0`. No file could
+hold a collision that is refused now.
+
+### Corrected
+
+- A part of a coordinate that has no value could disappear when SymPy
+  multiplied it by zero. So `(1 - e)/(e - a)^2` was accepted as different from
+  `1`, where `a` is `sin(1)^2 + cos(1)^2` and `e` is `0` or `1`. COL-4 now asks
+  for a value of every part before SymPy puts the parts together.
+- A coordinate that has no value at any choice of its parameters, such as
+  `totient(e(1 - e))`, was accepted beside a coordinate that tells the points
+  apart.
+- An error of SymPy in the normal form or in a comparison stopped the
+  constructor or `verify()` without naming an obligation. It is now a failure
+  of COL-4 or COL-3, with the error of SymPy as its cause.
+
+### Changed
+
+COL-4 asks for a proof that every coordinate has a value, also for one that
+shares no parameter with the others. So a coordinate such as `erf(1)`, a
+derivative, an integral or a sum that SymPy keeps, or a parameter that does not
+commute is refused, also beside other coordinates. The message names the
+coordinate.
+
+`docs/contracts.md` amends COL-3, COL-4 and STEP-1. No obligation is added.
+
+### Evidence
+
+`docs/roadmap.md` under "The audit of the eighth candidate" has the table of
+findings, and the paragraphs of WP 13.1 to WP 13.3 say what changed.
+`docs/errata.md` has an entry for each defect.
+
 ## 0.10.0rc8
 
 The eighth release candidate. It corrects what the audit of `0.10.0rc7` found.
