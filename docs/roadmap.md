@@ -1507,26 +1507,26 @@ done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and all of
 them are done. The audit of `0.10.0rc7` led to WP 12.1 and WP 12.2, and
 both are done.
 
-What a reviewer of `0.10.0rc7` should read first. The section "The audit of
-the sixth candidate", with its table of findings, and the paragraphs of WP 11.1
-to WP 11.3, which say what changed and which test failed before. Then COL-4 and
-COL-8 in `docs/contracts.md`. WP 11.2 deserves the closest look. It does not
-take the patch of the audit, and its first draft accepted two points that
-differ only where they are undefined. Then `distinct`, `has_value` and
-`_choices` in `kellermap.canonical`, and two entries of `docs/errata.md`: "A
-parameter assumed to be zero gave two points" and "A coordinate without a value
-was accepted". `tests/test_enclosures.py` is the evidence for what COL-4
-assumes of `mpmath`.
+What a reviewer of `0.10.0rc8` should read first. The section "The audit of
+the seventh candidate", with its table of findings, and the paragraphs of
+WP 12.1 and WP 12.2, which say what changed. Then COL-4 in `docs/contracts.md`,
+which was rewritten. Neither package takes the patch of the audit, and COL-4 is
+stricter than the audit recommended. Then `unproved_pair`, `_settings`,
+`_put_in`, `_value_at` and `_has_shown_value` in `kellermap.canonical`. The
+question for them is whether a value or a difference can count as shown that
+is not. The entries of `docs/errata.md` are "Points were accepted that have no
+common value" and "A function had two values at one argument".
 
-What a reviewer of `0.10.0rc6` was asked to read first is still the way into
-the corrections before: the section "The audit of the fifth candidate" with
-WP 10.1 to WP 10.3, `_enclosure` in `kellermap.canonical`, and the entries "An
-infinite value was accepted as two points", "A root that SymPy had not
-evaluated stopped the constructor" and "Two spellings of one number were
-accepted as two points". Before that stand "The audit of the fourth candidate"
-with WP 9.1 to WP 9.3, "The audit of the third candidate" with WP 8.1 to
-WP 8.3, and "The audit of the second candidate" with WP 7.1 to WP 7.4. The rest
-of the milestone starts at the section "The audits", WP 6.1 to WP 6.6, and the
+What a reviewer of `0.10.0rc7` was asked to read first is still the way into
+the corrections before: the section "The audit of the sixth candidate" with
+WP 11.1 to WP 11.3, COL-8 with `has_value` in `kellermap.canonical`, and the
+entries "A parameter assumed to be zero gave two points" and "A coordinate
+without a value was accepted". `tests/test_enclosures.py` is the evidence for
+what COL-4 assumes of `mpmath`. Before that stand "The audit of the fifth
+candidate" with WP 10.1 to WP 10.3, "The audit of the fourth candidate" with
+WP 9.1 to WP 9.3, "The audit of the third candidate" with WP 8.1 to WP 8.3, and
+"The audit of the second candidate" with WP 7.1 to WP 7.4. The rest of the
+milestone starts at the section "The audits", WP 6.1 to WP 6.6, and the
 argument for `n + r + 1` under WP 5.
 
 The literature was checked again for WP 2 when this milestone was planned, on
@@ -1535,12 +1535,13 @@ the day `0.10.0rc1` was cut. It was searched again on 25 December 2026, when
 `0.10.0rc4` was cut on 27 December 2026 and rests on the search of the day
 before. It was searched again on 28 December 2026, when `0.10.0rc5` was cut,
 and `0.10.0rc6` was cut on the same day. `0.10.0rc7` was cut on 29 December
-2026 and rests on the search of the day before. Nothing found changes a table
-of `docs/references.md`.
+2026 and `0.10.0rc8` on 30 December 2026, and both rest on the search of
+28 December. Nothing found changes a table of `docs/references.md`.
 
 `0.10.0rc1` was tagged after WP 5, `0.10.0rc2` after WP 6.6, `0.10.0rc3`
 after WP 7.4, `0.10.0rc4` after WP 8.3, `0.10.0rc5` after WP 9.3,
-`0.10.0rc6` after WP 10.3, and `0.10.0rc7` after WP 11.3.
+`0.10.0rc6` after WP 10.3, `0.10.0rc7` after WP 11.3, and `0.10.0rc8` after
+WP 12.2.
 
 ---
 

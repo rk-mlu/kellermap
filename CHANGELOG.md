@@ -5,6 +5,42 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc8
+
+The eighth release candidate. It corrects what the audit of `0.10.0rc7` found.
+All of it concerns the Python interface of `Collision` and was shipped with
+`0.9.0`. No file could hold a collision that is refused now.
+
+### Corrected
+
+- Points were accepted that differ only where one of their coordinates has no
+  value, such as `e` and `0` beside `totient(1 - e)`, where `e` is `0` or `1`.
+- Three points were accepted that are never defined at one choice of the
+  parameters, since each pair of points was looked at alone.
+- An undefined function could have two values at one argument, so
+  `1/(f(t) - f(3))` counted as defined at `t = 3`.
+
+### Changed
+
+COL-4 asks for one choice of the parameters for the whole collision. At this
+choice every coordinate has to be shown to have a value, and every two points
+have to be shown to differ. So `0`, `1` and `e` are refused as three points,
+though no two of them are equal as functions of `e`.
+
+A collision that is in order can be refused where a coordinate holds an
+unevaluated derivative or integral, or a function such as `erf`, and shares a
+parameter with another coordinate. Points such as `f(2)` and `f(3)`, for an
+undefined function `f`, are accepted now.
+
+`docs/contracts.md` amends COL-4 and says under COL-8 that the assumptions of
+an undefined function are read. No obligation is added.
+
+### Evidence
+
+`docs/roadmap.md` under "The audit of the seventh candidate" has the table of
+findings, and the paragraphs of WP 12.1 and WP 12.2 say what changed.
+`docs/errata.md` has two entries for the defects, which `0.9.0` has.
+
 ## 0.10.0rc7
 
 The seventh release candidate. It corrects what the audit of `0.10.0rc6` found,
