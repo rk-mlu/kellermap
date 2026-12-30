@@ -9,13 +9,14 @@ The regression part at the end works with Alpoege's counterexample, so that the
 type is exercised once on the object it exists for.
 """
 
+from collections.abc import Callable
 from itertools import combinations, permutations
 
 import pytest
 import sympy as sp
 
 from kellermap import Collision, InvariantError, PolynomialMap, VerificationError
-from kellermap.canonical import COMBINATIONS, SAMPLES
+from kellermap.canonical import COMBINATIONS, SAMPLES, _put_in
 
 from .roots import kept
 
@@ -834,6 +835,75 @@ def test_COL8_reads_the_assumptions_of_a_function_at_a_number() -> None:  # noqa
         Collision(((1 / nothing(3), 0), (1 / nothing(3), 1)), (0, 0))
     value = 1 / positive_function(3)
     assert len(Collision(((value, 0), (value, 1)), (0, 0))) == 2
+
+
+ANOTHER_ONE = 1 + sp.log(6) - sp.log(2) - sp.log(3)
+
+
+@pytest.mark.parametrize("one", [ONE, ANOTHER_ONE], ids=["trigonometric", "log"])
+@pytest.mark.parametrize(
+    "write",
+    [
+        lambda pole: pole,
+        lambda pole: sp.exp(pole),
+        lambda pole: f(pole),
+        lambda pole: 1 + 2 * pole,
+    ],
+    ids=["pole", "exp", "function", "sum"],
+)
+def test_COL4_sees_a_pole_beside_a_factor_that_is_zero(  # noqa: N802
+    one: sp.Expr, write: Callable[[sp.Expr], sp.Expr]
+) -> None:
+    """At 1 the first factor is zero, and SymPy does not see that the second
+    has no value. The controls: a pole that is near, and points that differ
+    at 0 as well."""
+    pole = write((1 - bit) / (bit - one) ** 2)
+    beside = write((1 - bit) / (bit - one - sp.Rational(1, 10**20)) ** 2)
+
+    with pytest.raises(InvariantError, match=r"\[COL-4\]"):
+        Collision.at(FLAT, ((bit, pole), (0, pole)))
+    for points in (((bit, beside), (0, beside)), ((1 - bit, pole), (0, pole))):
+        assert Collision.at(FLAT, points).verify(FLAT) is None
+
+
+@pytest.mark.parametrize(
+    "points",
+    [
+        (((1 - bit) / (bit - ONE) ** 2,), (1,)),
+        ((only_three, (t - 3) / (t - 2 - ONE) ** 2), (0, (t - 3) / (t - 2 - ONE) ** 2)),
+        ((bit, (1 - bit) * sp.log(bit - ONE)), (0, (1 - bit) * sp.log(bit - ONE))),
+        (
+            (bit, (1 - bit) * sp.sin(1 / (bit - ONE))),
+            (0, (1 - bit) * sp.sin(1 / (bit - ONE))),
+        ),
+    ],
+    ids=["one coordinate", "no assumptions", "logarithm", "sine"],
+)
+def test_COL4_refuses_a_point_with_a_hidden_pole(  # noqa: N802
+    points: tuple[tuple[sp.Expr, ...], ...],
+) -> None:
+    """The first is the smallest case of the audit: the coordinate is 1 at 0,
+    and it has a pole at 1."""
+    with pytest.raises(InvariantError, match=r"\[COL-4\]"):
+        Collision.at(ZERO if len(points[0]) == 1 else FLAT, points)
+
+
+def test_COL8_sees_a_part_without_a_value() -> None:  # noqa: N802
+    """SymPy writes the inverse of an infinite logarithm as zero."""
+    for value in (1 / sp.log(bit * (1 - bit)), sp.exp(1 / sp.log(bit * (1 - bit)))):
+        with pytest.raises(InvariantError, match=r"\[COL-8\]"):
+            Collision(((0,), (1,)), (value,))
+    assert len(Collision(((0,), (1,)), (1 / sp.log(bit + 2),))) == 2
+
+
+def test_a_function_under_a_sum_is_not_one_value() -> None:
+    """``_put_in`` refuses it on its own, also where COL-4 would refuse the
+    whole sum. The control takes the function out of the sum."""
+    call = f(k)
+    value = sp.RootSum(quintic, sp.Lambda(k, call), auto=False)
+
+    assert _put_in(value, {call: sp.S.One}, {}) is None
+    assert _put_in(call, {call: sp.S.One}, {}) == 1
 
 
 bits = sp.symbols("e:3", integer=True, nonnegative=True, prime=False, composite=False)

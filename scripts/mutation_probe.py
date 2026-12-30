@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 184 probes. That sentence is held against ``PROBES`` by
+The set holds 186 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -669,8 +669,8 @@ PROBES: tuple[Probe, ...] = (
         "COL-4",
         "an undefined function is another one in every coordinate",
         "src/kellermap/canonical.py",
-        "_put_in(value, chosen, tables)",
-        "_put_in(value, chosen, {})",
+        "_put_in(value, chosen, tables, proved=True)",
+        "_put_in(value, chosen, {}, proved=True)",
     ),
     Probe(
         "COL-4",
@@ -716,10 +716,24 @@ PROBES: tuple[Probe, ...] = (
     ),
     Probe(
         "COL-4",
+        "a factor that is zero hides a part that is not shown to have a value",
+        "src/kellermap/canonical.py",
+        "        if proved and not all(",
+        "        if False and not all(",
+    ),
+    Probe(
+        "COL-4",
+        "only the last rectangle has to be bounded",
+        "src/kellermap/canonical.py",
+        "        return _enclosure(argument, context)",
+        "        return _rectangle(argument, context)",
+    ),
+    Probe(
+        "COL-4",
         "an unbounded rectangle shows a value",
         "src/kellermap/canonical.py",
-        "            -context.inf < part.a and part.b < context.inf",
-        "            True",
+        "        -context.inf < part.a and part.b < context.inf",
+        "        True",
     ),
     Probe(
         "COL-4",

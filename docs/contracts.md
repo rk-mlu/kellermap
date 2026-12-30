@@ -71,7 +71,7 @@ quadratic field, since work package 7.2 STEP-1 writes a note in place of a
 value too long to write, and since work package 7.3 a paragraph under
 `Collision` says what its normal form is, amended in work packages 8.2, 9.1
 and 10.2, and since work package 10.3 COL-4 asks for a proof that two points
-are distinct, amended in work packages 11.1 to 11.3, 12.1 and 12.2. Work package 9.1 also
+are distinct, amended in work packages 11.1 to 11.3, 12.1, 12.2 and 13.1. Work package 9.1 also
 adds to FMT-5 which square roots `dumps` does not split. Work package 8.3 corrects an example among the reasons for COL-7, which
 changes no obligation.
 
@@ -367,9 +367,15 @@ to differ from two others that have different values, or the argument holds a
 variable of a derivative, an integral or a sum around it.
 
 A value counts as shown only if every part of the coordinate has one.
-`exp(1/(1 + 1/s))` has none at `s = 0`, though SymPy returns `1` there. A
-coordinate for which SymPy refuses the value of a parameter, such as a number
-for the variable of a derivative, is not shown to have a value at that choice.
+`exp(1/(1 + 1/s))` has none at `s = 0`, though SymPy returns `1` there. So each
+part is checked before SymPy puts it together with the others. Let `a` be
+`sin(1)^2 + cos(1)^2`, which is `1`. At `e = 1` the coordinate
+`(1 - e)/(e - a)^2` is a product of `0` and a quotient without a value, and
+SymPy returns `0` for the product. In interval arithmetic the rectangle of every
+part has to be bounded. The parts are those of the normal form, which is what
+the collision holds. A coordinate for which SymPy refuses the value of a
+parameter, such as a number for the variable of a derivative, is not shown to
+have a value at that choice.
 
 There is one exception. A coordinate that is not shown to have a value is
 allowed if it shares no parameter with any other coordinate. Examples are
@@ -441,6 +447,12 @@ functions was added. Before work package 12.1, `f(t)` and `f(3)` were given two
 values at `t = 3`, so `1/(f(t) - f(3))` counted as defined there. An audit of
 `0.10.0rc7` found it, and `docs/errata.md` records the defect. Work package 12.1
 gave `f(3)` no value at all, which also refused `f(2)` and `f(3)` as two points.
+
+*Amended in work package 13.1 of milestone 0.10.* The sentences on when a part
+is checked were added. Before, the code checked the value that SymPy returned,
+and the point `(1 - e)/(e - a)^2` was accepted as different from `1`. For `e` in
+`0` and `1` it is `1` at `0` and has a pole at `1`. An audit of `0.10.0rc8` found
+it. `docs/errata.md` records the defect.
 
 **COL-5 — The collision holds no map.** The same points are a collision of
 every map that identifies them, and a reduction verifies them against each map

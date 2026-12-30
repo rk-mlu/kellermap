@@ -681,6 +681,26 @@ def test_a_rectangle_holds_the_number() -> None:
     assert all(lower < value < upper for value in inside)
 
 
+def test_the_rectangle_of_every_part_is_bounded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A rectangle for a root that ends at zero stands in here. Its inverse has
+    no lower bound, and the exponential function of that is bounded."""
+    root = sp.CRootOf(x**5 - x - 1, 0)
+
+    def held(upper: int) -> None:
+        monkeypatch.setattr(
+            "kellermap.canonical._root_enclosure",
+            lambda number, context: context.mpc(context.mpf([-2, upper]), 0),
+        )
+
+    held(-1)
+    assert _enclosure(sp.exp(1 / root), _context(64)).real.b < 1
+    held(0)
+    with pytest.raises(ArithmeticError):
+        _enclosure(sp.exp(1 / root), _context(64))
+
+
 def _ratio(point: object) -> tuple[int, int]:
     """Return a point interval as a quotient of two integers."""
     from mpmath.libmp import to_rational

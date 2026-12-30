@@ -1431,3 +1431,24 @@ cases.
 
 **Worth keeping:** `f(t)` and `f(3)` are two expressions and need not be two
 values.
+
+## A factor that is zero hid a pole
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** of `Collision`:
+"Distinct points of `k^n` sharing one image."
+
+**True:** `Certificate.verify` accepted points that are equal wherever both have
+a value. Let `a` be `sin(1)^2 + cos(1)^2`, which is `1`, and let `e` be `0` or
+`1`. The coordinate `(1 - e)/(e - a)^2` is `1` at `e = 0` and has a pole at
+`e = 1`. It was accepted as different from `1`. SymPy does not see that the
+denominator is zero at `e = 1`, and it writes the product with the factor zero
+as zero. The same held without assumptions, for `(t - 3)/(t - 2 - a)^2` beside
+a Kronecker delta. `dumps` refused each of these, so no file held one.
+
+**Found** by the audit of `0.10.0rc8`. `0.9.0` has it as well.
+
+**Now:** COL-4 asks for a value of every part before SymPy puts the parts
+together. `tests/test_collision.py` holds the cases.
+
+**Worth keeping:** a simplification can remove the part that had no value. What
+is checked after it is another expression.

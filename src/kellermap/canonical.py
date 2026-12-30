@@ -519,7 +519,7 @@ def unproved_pair(
         known = {
             value: number
             for value in values
-            if (number := _put_in(value, chosen, tables)) is not None
+            if (number := _put_in(value, chosen, tables, proved=True)) is not None
             and _has_shown_value(number)
         }
         unknown = [value for value in values if value not in known]
@@ -685,7 +685,11 @@ def _choices(parts: Sequence[sp.Expr]) -> Iterator[dict[sp.Expr, sp.Expr]]:
 
 
 def _put_in(
-    value: sp.Expr, chosen: dict[sp.Expr, sp.Expr], tables: Tables
+    value: sp.Expr,
+    chosen: dict[sp.Expr, sp.Expr],
+    tables: Tables,
+    *,
+    proved: bool = False,
 ) -> sp.Expr | None:
     """Return the value at the choice, or ``None`` if it cannot be put in.
 
@@ -699,6 +703,12 @@ def _put_in(
 
     ``tables`` holds the values of the undefined functions. It is filled here,
     and it has to be the same one for all values at one choice.
+
+    With ``proved`` every part has to be shown to have a value before SymPy
+    puts it together with the others, and anything else is a refusal. Zero
+    times a quotient is zero for SymPy, also where the quotient has no value
+    and SymPy does not see that. COL-4 asks for this. COL-8 does not, since a
+    part that is not shown to have a value need not be undefined.
     """
     without: list[sp.Expr] = []
 
@@ -712,6 +722,10 @@ def _put_in(
             return _value_at(args, chosen[node], tables.setdefault(node.func, []))
         if all(new is old for new, old in zip(args, node.args, strict=True)):
             return node
+        if proved and not all(
+            _has_shown_value(a) for a in args if isinstance(a, sp.Expr)
+        ):
+            raise ArithmeticError("A part is not shown to have a value.")
         made = node.func(*args)
         if isinstance(made, sp.Expr) and made - made != 0:
             without.append(made)
@@ -803,23 +817,34 @@ def _nonzero(value: sp.Expr) -> bool:
 
 
 def _rectangles(number: sp.Expr) -> Iterator[Any]:
-    """Yield bounded rectangles that hold the number, one for a precision."""
+    """Yield rectangles that hold the number, one for a precision."""
     for precision in PRECISIONS:
         context = MPIntervalContext()
         context.prec = precision
         try:
-            value = _enclosure(number, context)
+            yield _enclosure(number, context)
         except (ArithmeticError, NotImplementedError):
             continue
-        if all(
-            -context.inf < part.a and part.b < context.inf
-            for part in (value.real, value.imag)
-        ):
-            yield value
 
 
 def _enclosure(number: sp.Expr, context: Any) -> Any:
-    """Return a rectangle of the complex plane that holds the number.
+    """Return a bounded rectangle of the complex plane that holds the number.
+
+    The rectangle of every part has to be bounded, and not only the last one.
+    The exponential function takes an interval without a lower bound to a
+    bounded one, and a pole in its argument would be lost.
+    """
+    value = _rectangle(number, context)
+    if all(
+        -context.inf < part.a and part.b < context.inf
+        for part in (value.real, value.imag)
+    ):
+        return value
+    raise ArithmeticError("The rectangle is not bounded.")
+
+
+def _rectangle(number: sp.Expr, context: Any) -> Any:
+    """Return a rectangle that holds the number, from those of its parts.
 
     ``evalf`` of SymPy is not used, not even with ``strict=True``. It takes a
     function such as ``erf`` as correct to the last digit, whatever its

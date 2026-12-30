@@ -1494,6 +1494,41 @@ collisions with undefined functions, and again none was accepted that the
 reference refuses. Every random collision that WP 12.1 accepts was accepted
 again.
 
+### The audit of the eighth candidate
+
+`0.10.0rc8` was tagged after WP 12.2. Its audit found the corrections of the
+eighth candidate in order, and it recomputed the rank table, both hulls, the
+three certificate files and the intervals of `mpmath` without a defect. It
+found one defect and one open question in COL-4, and it recommended a ninth
+candidate. Both were confirmed, and a small defect was found with them.
+`0.9.0` has all three.
+
+| finding | defect | since |
+| ---: | --- | --- |
+| A | SymPy writes zero times a part without a value as zero, so a pole can disappear | `0.9.0` |
+| B | COL-4 allows a coordinate that is not shown to have a value if it shares no parameter with another one, and such a coordinate can have no value at all | `0.9.0` |
+| C | SymPy can stop with a `ZeroDivisionError` in the normal form, so the constructor names no obligation | `0.9.0` |
+
+The audit does not name C. None of these concerns a file, since `dumps` refuses
+each of the points. For B the audit proposed to ask for the missing proof in
+`Certificate.verify` only. The maintainer decided to remove the exception from
+COL-4, so that there is one rule for every coordinate.
+
+### The packages of the ninth candidate
+
+**WP 13.1** corrects finding A, **WP 13.2** finding B, and **WP 13.3**
+finding C.
+
+WP 13.1 is done. COL-4 said before that every part of a coordinate needs a
+value, and the code did not do it. `_put_in` now checks each part before SymPy
+puts it together with the others. The patch of the audit does the same, and the
+code follows it here. It goes one step further in the intervals: `_enclosure`
+asks for a bounded rectangle of every part and not of the last one only. No
+coordinate is known for which this makes a difference, so the test uses a
+rectangle made for it. A reference in exact arithmetic was compared with the
+constructor on random collisions with hidden poles. It found the defect in
+`0.10.0rc8`, and none after the correction.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1505,7 +1540,8 @@ The audit of `0.10.0rc4` led to WP 9.1 to WP 9.3, and all of them are done.
 The audit of `0.10.0rc5` led to WP 10.1 to WP 10.3, and all of them are
 done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and all of
 them are done. The audit of `0.10.0rc7` led to WP 12.1 and WP 12.2, and
-both are done.
+both are done. The audit of `0.10.0rc8` led to WP 13.1 to WP 13.3, and WP 13.1
+is done.
 
 What a reviewer of `0.10.0rc8` should read first. The section "The audit of
 the seventh candidate", with its table of findings, and the paragraphs of
