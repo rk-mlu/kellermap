@@ -1529,6 +1529,17 @@ rectangle made for it. A reference in exact arithmetic was compared with the
 constructor on random collisions with hidden poles. It found the defect in
 `0.10.0rc8`, and none after the correction.
 
+WP 13.2 is done. The exception is gone from COL-4, and with it `_entangled` from
+`kellermap.canonical`. Every coordinate of the points and of the image needs a
+proof that it has a value, at one choice for all. If a coordinate is never shown
+to have one, the message of COL-4 now names it. Refused for good are a
+coordinate such as `erf(1)`, a derivative, an integral or a sum that SymPy
+keeps, and a parameter that does not commute. `0.10.0rc8` accepted these beside
+another coordinate. Five tests that came with the audits of `0.10.0rc6` and
+`0.10.0rc7` ask for the old answer, and they fail now as intended. The clause of COL-8 on
+assumptions stays. COL-4 would refuse the same coordinates, but COL-8 says that
+they have no value.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1541,7 +1552,7 @@ The audit of `0.10.0rc5` led to WP 10.1 to WP 10.3, and all of them are
 done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and all of
 them are done. The audit of `0.10.0rc7` led to WP 12.1 and WP 12.2, and
 both are done. The audit of `0.10.0rc8` led to WP 13.1 to WP 13.3, and WP 13.1
-is done.
+and WP 13.2 are done.
 
 What a reviewer of `0.10.0rc8` should read first. The section "The audit of
 the seventh candidate", with its table of findings, and the paragraphs of

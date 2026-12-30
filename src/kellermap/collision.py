@@ -25,7 +25,14 @@ from typing import Any
 
 import sympy as sp
 
-from .canonical import agree, canonical, has_value, square_factors, unproved_pair
+from .canonical import (
+    agree,
+    canonical,
+    has_value,
+    square_factors,
+    unproved_pair,
+    without_shown_value,
+)
 from .errors import InvariantError, VerificationError, shown
 from .polynomial_map import PolynomialMap
 
@@ -436,6 +443,8 @@ def _reject_repeated_points(points: tuple[Point, ...], image: Point) -> None:
 
     Until work package 10.3 of milestone 0.10 two points passed if they were
     not found equal, and ``sin(1)**2 + cos(1)**2`` and ``1`` passed as two.
+    Until work package 13.2 a coordinate that shares no parameter with another
+    one needed no proof that it has a value.
     """
     pair = unproved_pair(points, image)
     if pair is None:
@@ -447,6 +456,13 @@ def _reject_repeated_points(points: tuple[Point, ...], image: Point) -> None:
             "COL-4",
             f"Points {first} and {second} are equal; a collision needs "
             "distinct points.",
+        )
+    unshown = without_shown_value(value for row in (*points, image) for value in row)
+    if unshown is not None:
+        raise InvariantError(
+            "COL-4",
+            f"Coordinate {shown(unshown)} is not shown to have a value. A "
+            "collision needs a proof that each of its coordinates has one.",
         )
     raise InvariantError(
         "COL-4",

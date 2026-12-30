@@ -352,13 +352,12 @@ def test_COL8_reads_the_normal_form() -> None:  # noqa: N802
 
 @pytest.mark.parametrize(
     "value",
-    [t, 1 / (t + 1), sp.I, sp.sqrt(-23), sp.pi, UNDECIDED],
+    [t, 1 / (t + 1), sp.I, sp.sqrt(-23), sp.pi],
     ids=str,
 )
 def test_COL8_accepts_a_value_that_equals_itself(value: sp.Expr) -> None:  # noqa: N802
-    """The control: a parameter, a number, and a sum that SymPy keeps. Given
-    twice, each is one point, and COL-4 refuses it. The second coordinate tells
-    the points apart, since COL-4 has no proof that the sum is not zero."""
+    """The control: a parameter and a number. Given twice, each is one point,
+    and COL-4 refuses it. The second coordinate tells the points apart."""
     flat = PolynomialMap((x, y), (sp.S.Zero, sp.S.Zero))
     assert Collision.at(flat, ((value, 0), (value, 1))).verify(flat) is None
     with pytest.raises(InvariantError, match=r"\[COL-4\]"):
@@ -411,16 +410,13 @@ def test_COL8_refuses_a_value_that_the_assumptions_exclude(  # noqa: N802
         1 / bit,
         1 / sp.Symbol("r", real=True),
         sp.bell(whole, sp.Symbol("u"), t),
-        sp.Sum(1 / whole**2, (whole, 1, whole)),
-        sp.Symbol("A", commutative=False),
     ],
     ids=str,
 )
 def test_COL8_accepts_a_value_that_the_assumptions_allow(  # noqa: N802
     value: sp.Expr,
 ) -> None:
-    """The control. The first four have a value for some choice. No number can
-    be put in the last three, so nothing is known of them."""
+    """The control. Each has a value for some choice."""
     assert Collision.at(FLAT, ((value, 0), (value, 1))).verify(FLAT) is None
 
 
@@ -643,15 +639,14 @@ ONE = sp.sin(1) ** 2 + sp.cos(1) ** 2
         (sp.log(6), sp.log(2) + sp.log(3)),
         (sp.exp(sp.I), sp.cos(1) + sp.I * sp.sin(1)),
         (sp.sin(t) ** 2 + sp.cos(t) ** 2, 1),
-        (UNDECIDED, 0),
     ],
     ids=str,
 )
 def test_COL4_refuses_points_not_shown_distinct(  # noqa: N802
     left: sp.Expr, right: sp.Expr
 ) -> None:
-    """The first four are one point in two spellings. The last is two points,
-    and nothing here proves it. The control adds a coordinate that does."""
+    """Each pair is one point in two spellings. The control adds a coordinate
+    that tells the points apart."""
     with pytest.raises(InvariantError, match=r"\[COL-4\] .* not shown to be distinct"):
         Collision.at(ZERO, ((left,), (right,)))
     assert len(Collision([(left, 0), (right, 1)], (0, 0))) == 2
@@ -672,17 +667,14 @@ def test_COL4_finds_the_pair_among_three_points() -> None:  # noqa: N802
     ],
     ids=str,
 )
-def test_COL4_goes_on_after_a_value_that_cannot_be_put_in(  # noqa: N802
+def test_COL4_names_a_value_that_cannot_be_put_in(  # noqa: N802
     value: sp.Expr,
 ) -> None:
-    """In ``0.10.0rc6`` the order of the coordinates decided. The second order
-    is the control, which passed."""
-    flat = PolynomialMap((x, y), (sp.S.Zero, sp.S.Zero))
-
+    """In ``0.10.0rc6`` the first order stopped with an error of SymPy, and the
+    second was accepted. The two have one answer."""
     for points in (((value, 0), (0, 1)), ((0, value), (1, 0))):
-        assert Collision.at(flat, points).verify(flat) is None
-    with pytest.raises(InvariantError, match=r"\[COL-4\] .* not shown to be distinct"):
-        Collision.at(ZERO, ((value,), (0,)))
+        with pytest.raises(InvariantError, match=r"\[COL-4\] Coordinate .* to have a"):
+            Collision.at(FLAT, points)
 
 
 def test_COL4_tries_the_next_value_after_one_that_cannot_be_put_in() -> None:  # noqa: N802
@@ -732,15 +724,10 @@ only_three = sp.KroneckerDelta(t, 3)
 NOT_SHOWN_AT_THE_CHOICE = [
     (bit, sp.divisor_sigma(1 - bit)),
     (bit, sp.totient(1 - bit)),
-    (bit, sp.erf(1 / (1 - bit))),
     (bit, sp.exp(1 / (1 + 1 / (1 - bit)))),
     (bit, sp.Function("g")(1 / (1 - bit))),
-    (bit, sp.Derivative(sp.exp(bit), bit, evaluate=False) / (1 - bit)),
-    (bit, sp.Integral(1 / (k - bit), (k, 1, 2))),
-    (bit, sp.Sum(1 / k ** (2 - bit), (k, 1, sp.oo))),
     (bit, 1 / (bit - ONE)),
     (only_three, 1 / (t - 2 - ONE)),
-    (t, sp.Integral(sp.exp(t), t)),
 ]
 
 
@@ -748,9 +735,9 @@ NOT_SHOWN_AT_THE_CHOICE = [
 def test_COL4_asks_for_a_proof_that_a_coordinate_has_a_value(  # noqa: N802
     value: sp.Expr, other: sp.Expr
 ) -> None:
-    """The first nine are undefined where the points differ, and the tenth as
-    well. The last is defined there, and nothing here shows it. The control has
-    a difference that shares no parameter with the coordinate."""
+    """Each is undefined where the points differ. The control has a difference
+    that shares no parameter with the coordinate, and each coordinate has a
+    value somewhere."""
     for points in (((value, other), (0, other)), ((other, value), (other, 0))):
         with pytest.raises(InvariantError, match=r"\[COL-4\] .* one choice of its"):
             Collision.at(FLAT, points)
@@ -759,6 +746,55 @@ def test_COL4_asks_for_a_proof_that_a_coordinate_has_a_value(  # noqa: N802
 
 
 f = sp.Function("f")
+
+NEVER_SHOWN = {
+    "the case of the audit": sp.totient(bit * (1 - bit)),
+    "a function at one argument": 1 / (f(1) - f(ONE)),
+    "a parameter that is zero": 1 / (1 + nought - ONE),
+    "an error function": sp.erf(1),
+    "an error function with a pole": sp.erf(1 / (1 - bit)),
+    "a derivative": sp.Derivative(sp.exp(bit), bit, evaluate=False) / (1 - bit),
+    "an integral": sp.Integral(1 / (k - bit), (k, 1, 2)),
+    "an integral without limits": sp.Integral(sp.exp(t), t),
+    "a sum": sp.Sum(1 / k ** (2 - bit), (k, 1, sp.oo)),
+    "a sum to infinity": UNDECIDED,
+    "a sum over its own limit": sp.Sum(1 / whole**2, (whole, 1, whole)),
+    "a parameter that does not commute": sp.Symbol("A", commutative=False),
+}
+
+
+@pytest.mark.parametrize("value", NEVER_SHOWN.values(), ids=NEVER_SHOWN)
+def test_COL4_refuses_a_coordinate_that_is_not_shown_to_have_a_value(  # noqa: N802
+    value: sp.Expr,
+) -> None:
+    """The other coordinate tells the points apart, and it shares no parameter
+    with this one. The first three have no value at all. The message names the
+    coordinate, in a point and in the image."""
+    for points, image in (
+        (((0, value), (1, value)), (0, 0)),
+        (((value, u), (value, 0)), (0, 0)),
+        (((0, 0), (1, 0)), (0, value)),
+    ):
+        with pytest.raises(InvariantError, match=r"\[COL-4\] Coordinate .* to have a"):
+            Collision(points, image)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        sp.totient(bit + 1),
+        1 / (f(1) - f(2)),
+        1 / (2 + nought - ONE),
+        sp.exp(1),
+        sp.Symbol("i", irrational=True),
+    ],
+    ids=str,
+)
+def test_COL4_accepts_a_coordinate_beside_another_one(value: sp.Expr) -> None:  # noqa: N802
+    """The control of the test before."""
+    assert Collision.at(FLAT, ((0, value), (1, value))).verify(FLAT) is None
+
+
 above_one = 1 + sp.Rational(1, 10**400)
 diverges = sp.Sum(1 / k ** (2 - bit), (k, 1, sp.oo))
 quintic = sp.Poly(k**5 - k - 1, k)
@@ -799,7 +835,7 @@ def test_COL4_gives_a_function_one_value_at_one_argument(  # noqa: N802
     where a coordinate has no value."""
     zero = ZERO if len(points[0]) == 1 else FLAT
     for order in permutations(points):
-        with pytest.raises(InvariantError, match=r"\[COL-4\] .* not shown to be"):
+        with pytest.raises(InvariantError, match=r"\[COL-4\] .* not shown to"):
             Collision.at(zero, order)
 
 

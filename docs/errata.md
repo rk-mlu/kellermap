@@ -1452,3 +1452,26 @@ together. `tests/test_collision.py` holds the cases.
 
 **Worth keeping:** a simplification can remove the part that had no value. What
 is checked after it is another expression.
+
+## A coordinate without any value was accepted beside another one
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** under `Collision`,
+that a collision is stated about points of `k^n`.
+
+**True:** `Certificate.verify` accepted a coordinate that has no value at any
+choice of its parameters, if another coordinate tells the points apart. Let `e`
+be `0` or `1`. `totient(e(1 - e))` is the totient of `0` in both cases, which is
+not defined. Beside `0` and `1` it was accepted as a coordinate of two points.
+The same held for `1/(f(1) - f(a))` with `a = sin(1)^2 + cos(1)^2`. `dumps`
+refused each of these, so no file held one.
+
+**Found** by the audit of `0.10.0rc8`. `0.9.0` has it as well. The
+candidates of `0.10.0` refused some of these coordinates, and COL-4 of
+`0.10.0rc8` allowed the others by an exception.
+
+**Now:** COL-4 asks for a proof that every coordinate has a value. So it also
+refuses coordinates such as `erf(1)`, which have a value that it cannot show.
+`tests/test_collision.py` holds the cases.
+
+**Worth keeping:** an exception for what is not known also lets through what is
+wrong.

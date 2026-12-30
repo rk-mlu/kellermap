@@ -515,21 +515,14 @@ def unproved_pair(
     values = list(dict.fromkeys(value for row in rows for value in row))
     unproved = list(combinations(range(len(points)), 2))
     for chosen in _settings(values):
-        tables: Tables = {}
-        known = {
-            value: number
-            for value in values
-            if (number := _put_in(value, chosen, tables, proved=True)) is not None
-            and _has_shown_value(number)
-        }
-        unknown = [value for value in values if value not in known]
-        if _entangled(unknown, values):
+        known = _shown_values(values, chosen)
+        if len(known) < len(values):
             continue
         left = [
             pair
             for pair in combinations(range(len(points)), 2)
             if not any(
-                a in known and b in known and _nonzero(known[a] - known[b])
+                _nonzero(known[a] - known[b])
                 for a, b in zip(*(rows[index] for index in pair), strict=True)
             )
         ]
@@ -538,6 +531,19 @@ def unproved_pair(
         unproved = min(unproved, left, key=len)
 
     return unproved[0]
+
+
+def without_shown_value(values: Iterable[sp.Expr | Any]) -> sp.Expr | None:
+    """Return a value that no choice shows to be one, or ``None``.
+
+    COL-4 refuses such a coordinate whatever stands beside it. This is for the
+    message, so that it names the coordinate and not two points.
+    """
+    for value in map(sp.sympify, values):
+        if not any(_shown_values([value], chosen) for chosen in _settings([value])):
+            return cast(sp.Expr, value)
+
+    return None
 
 
 def has_value(value: sp.Expr | Any) -> bool:
@@ -604,18 +610,17 @@ def _parameters(value: sp.Expr) -> set[Any]:
     return {*value.free_symbols, *(a.func for a in value.atoms(AppliedUndef))}
 
 
-def _entangled(unknown: Sequence[sp.Expr], values: Sequence[sp.Expr]) -> bool:
-    """Return whether an unknown value shares a parameter with another value.
-
-    If it shares none, its parameters can be chosen on their own, and it says
-    nothing about the others.
-    """
-    return any(
-        _parameters(one) & _parameters(other)
-        for one in unknown
-        for other in values
-        if one != other
-    )
+def _shown_values(
+    values: Iterable[sp.Expr], chosen: dict[sp.Expr, sp.Expr]
+) -> dict[sp.Expr, sp.Expr]:
+    """Return what the values are at the choice, for those shown to have one."""
+    tables: Tables = {}
+    return {
+        value: number
+        for value in values
+        if (number := _put_in(value, chosen, tables, proved=True)) is not None
+        and _has_shown_value(number)
+    }
 
 
 def _free_parts(values: Iterable[sp.Expr], *, restricted: bool) -> list[sp.Expr]:

@@ -71,7 +71,8 @@ quadratic field, since work package 7.2 STEP-1 writes a note in place of a
 value too long to write, and since work package 7.3 a paragraph under
 `Collision` says what its normal form is, amended in work packages 8.2, 9.1
 and 10.2, and since work package 10.3 COL-4 asks for a proof that two points
-are distinct, amended in work packages 11.1 to 11.3, 12.1, 12.2 and 13.1. Work package 9.1 also
+are distinct, amended in work packages 11.1 to 11.3, 12.1, 12.2, 13.1
+and 13.2. Work package 9.1 also
 adds to FMT-5 which square roots `dumps` does not split. Work package 8.3 corrects an example among the reasons for COL-7, which
 changes no obligation.
 
@@ -377,11 +378,11 @@ the collision holds. A coordinate for which SymPy refuses the value of a
 parameter, such as a number for the variable of a derivative, is not shown to
 have a value at that choice.
 
-There is one exception. A coordinate that is not shown to have a value is
-allowed if it shares no parameter with any other coordinate. Examples are
-`erf(1)` and a sum to infinity. Nothing is known of it here, and COL-8 says what
-is refused. It proves nothing, so another coordinate has to tell the points
-apart. The same expression in several points counts as one coordinate here.
+This holds for every coordinate, also for one that shares no parameter with the
+others. So `erf(1)` and a sum to infinity are refused as coordinates, even if
+another coordinate tells the points apart. The constructor does not say that
+they have no value. It says that nothing here shows one. Such a coordinate can
+have none at all: `totient(e(1 - e))` has no value for `e` in `0` and `1`.
 
 The assumptions are read in the coordinates only. In the coefficients of a map
 a parameter is an indeterminate, whatever is assumed of it. The map `x^2/z` is
@@ -391,9 +392,9 @@ coefficients depend on a parameter.
 
 The values come from a fixed list, `SAMPLES` in `kellermap.canonical`. So
 points can be refused although they are distinct. That holds where they differ
-only at other values, or only in a coordinate with another function, such as
-`erf(1)` beside `0`. It holds where a coordinate with another function shares
-its parameter, such as an integral over `t` beside the coordinate `t`. And it
+only at other values. It holds for a coordinate with another function, such as
+`erf(1)`, and for a derivative, an integral or a sum that SymPy keeps. It holds
+for a parameter with assumptions that no value of the list satisfies. And it
 holds where a difference is not zero but too small for 1024 bits. A collision
 without parameters that is written in the first way is decided. So is one whose
 parameters carry no assumptions. A file holds only such collisions, so nothing
@@ -453,6 +454,14 @@ is checked were added. Before, the code checked the value that SymPy returned,
 and the point `(1 - e)/(e - a)^2` was accepted as different from `1`. For `e` in
 `0` and `1` it is `1` at `0` and has a pole at `1`. An audit of `0.10.0rc8` found
 it. `docs/errata.md` records the defect.
+
+*Amended in work package 13.2 of milestone 0.10.* An exception was removed. It
+allowed a coordinate that is not shown to have a value if it shared no parameter
+with another one. The constructor therefore accepted `totient(e(1 - e))` beside
+`0` and `1`, and `Certificate.verify` confirmed a collision at points that do
+not exist. An audit of `0.10.0rc8` found it. It proposed to keep the exception
+and to ask for the proof in `Certificate.verify`. The maintainer decided for one
+rule. `docs/errata.md` records the defect.
 
 **COL-5 — The collision holds no map.** The same points are a collision of
 every map that identifies them, and a reduction verifies them against each map
@@ -554,9 +563,10 @@ passed as two points. The clause uses the comparison of COL-4 itself: a
 coordinate that does not equal itself cannot be told from another one. It
 needs no list of the values, and it is checked after the normal form, since the
 normal form can show that a denominator is zero. A free parameter equals
-itself and stays allowed. So does an expression such as a sum to infinity
-that SymPy keeps unevaluated: the clause does not decide whether it
-converges. No file can hold one.
+itself and stays allowed. The clause also passes an expression such as a sum to
+infinity that SymPy keeps unevaluated, since it does not decide whether the sum
+converges. COL-4 refuses it, because nothing there shows that it has a value.
+No file can hold one.
 
 The clause on the assumptions is about a coordinate such as `1/z`, where `z` is
 assumed to be zero. The parameters with assumptions are given the values of
@@ -564,10 +574,12 @@ COL-4 that satisfy them, and so are the undefined functions with assumptions.
 The coordinate is refused if it is undefined, as the clause on the difference
 says, at every one of these values that can be put in. It is also refused if a
 parameter is assumed to be infinite. If no value can be put in, nothing is
-known, and this clause allows the coordinate. COL-4 still asks more of it if it shares a parameter with another coordinate. The values come
-from a fixed list. So `1/((c - 4)(c - 9))` is refused for a composite `c`, though it
-has a value at `6`. A parameter without assumptions is an indeterminate, and
-the clause gives it no value.
+known, and this clause passes the coordinate. COL-4 then refuses it. What this
+clause refuses, COL-4 would refuse as well. The clause stays because it says
+more: that the coordinate has no value, and not only that none was shown. The
+values come from a fixed list. So `1/((c - 4)(c - 9))` is refused for a
+composite `c`, though it has a value at `6`. A parameter without assumptions is
+an indeterminate, and the clause gives it no value.
 
 The obligation can fail on supplied data. It restricts the input that the
 Python interface accepted before. A file cannot hold a `Float`, because FMT-6
