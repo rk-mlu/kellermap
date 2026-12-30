@@ -5,6 +5,35 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc10
+
+The tenth release candidate. It corrects what the audit of `0.10.0rc9` found.
+Both findings concern the errors that `Collision` raises, and neither concerns
+which collisions are accepted.
+
+### Corrected
+
+- `Collision.at` could stop with an error of SymPy that names no obligation,
+  when it evaluated the map at the first point. It now raises a
+  `VerificationError` under COL-3, with that error as its cause. This was
+  shipped with `0.9.0`.
+- The message for an error in a computation said that SymPy had stopped, also
+  if the error came from this library. It now names the type of the error and
+  what was computed.
+
+### Changed
+
+`Collision.at` refuses a first point with the wrong number of coordinates under
+COL-1. The exception is an `InvariantError`, which is a `ValueError` as before.
+
+`docs/contracts.md` amends COL-3 and COL-4. No obligation is added.
+
+### Evidence
+
+`docs/roadmap.md` under "The audit of the ninth candidate" has the table of
+findings, and the paragraphs of WP 14.1 say what changed. `docs/errata.md` names
+the first defect in the entry "An error of SymPy stopped the constructor".
+
 ## 0.10.0rc9
 
 The ninth release candidate. It corrects what the audit of `0.10.0rc8` found,
