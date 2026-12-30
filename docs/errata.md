@@ -1486,13 +1486,18 @@ exception of a constructor carries the identifier of its obligation.
 coordinate `log(1/log(a)) + t` with `a = sin(1)^2 + cos(1)^2` it divides by
 zero, and the constructor of `Collision` ended with that `ZeroDivisionError`. No
 collision was accepted, but the failure named no obligation. The same holds for
-other errors, such as a `RecursionError`.
+other errors, such as a `RecursionError`. `Collision.at` has the defect at a
+second place. It evaluates the map at the first point before the constructor
+runs. For the map `x + sqrt(2)` and the points `1/log(a)` and `0` that
+evaluation divides by zero.
 
 **Found** when the findings of the audit of `0.10.0rc8` were checked. The audit
-does not name it. `0.9.0` has it as well.
+does not name it. The second place was missed then, and the audit of `0.10.0rc9`
+found it. `0.9.0` has both.
 
-**Now:** the constructor refuses the points under COL-4, and `verify()` raises
-under COL-3. The error of SymPy is the cause of the exception.
+**Now:** the constructor refuses the points under COL-4. `verify()` raises under
+COL-3, and so does `at()` at the first point. The error of SymPy is the cause of
+the exception.
 `tests/test_collision.py` holds the cases.
 
 **Worth keeping:** a list of the errors that another library raises is never

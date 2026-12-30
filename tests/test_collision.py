@@ -846,6 +846,56 @@ def test_an_error_of_sympy_in_a_comparison_names_an_obligation(
     assert made.verify(ZERO) is None
 
 
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)], ids=["pole first", "pole last"])
+@pytest.mark.parametrize("power", [1, 2])
+def test_at_names_an_obligation_for_a_pole_in_each_order(
+    order: tuple[int, int], power: int
+) -> None:
+    """The domain of the map is ``EX``. SymPy 1.14 divides by zero when it adds
+    the constant term to a pole at the first point."""
+    F = PolynomialMap((x,), (x**power + sp.sqrt(2),))
+    points = ((1 / sp.log(ONE),), (0,))
+
+    with pytest.raises((InvariantError, VerificationError)) as held:
+        Collision.at(F, tuple(points[place] for place in order))
+    assert held.value.obligation in ("COL-3", "COL-4")
+
+    square = PolynomialMap((x,), (x**2 + sp.sqrt(2),))
+    assert Collision.at(square, ((1,), (-1,))).image == (1 + sp.sqrt(2),)
+
+
+@pytest.mark.parametrize("error", [ZeroDivisionError, RecursionError, KeyError])
+def test_at_names_COL3_for_an_error_at_the_first_point(  # noqa: N802
+    monkeypatch: pytest.MonkeyPatch, error: type[Exception]
+) -> None:
+    """The error is made here and does not come from SymPy, so the message must
+    not say so."""
+    cause = error("made here")
+
+    def raises(*_: object) -> None:
+        raise cause
+
+    with monkeypatch.context() as patched:
+        patched.setattr(PolynomialMap, "__call__", raises)
+        with pytest.raises(
+            VerificationError, match=rf"\[COL-3\] .*{error.__name__}"
+        ) as held:
+            Collision.at(SQUARE, POINTS)
+    assert held.value.__cause__ is cause
+    assert "SymPy" not in str(held.value)
+    assert Collision.at(SQUARE, POINTS).image == IMAGE
+
+
+@pytest.mark.parametrize("points", [((0,), (1,)), ((), ()), ((0, 1, 2), (1, 1, 2))])
+def test_at_names_COL1_for_a_wrong_dimension(  # noqa: N802
+    points: tuple[tuple[int, ...], ...],
+) -> None:
+    """It stays a ``ValueError``, which it was before it named an obligation."""
+    with pytest.raises(InvariantError, match=r"\[COL-1\] Point 0 has dimension"):
+        Collision.at(SQUARE, points)
+    assert issubclass(InvariantError, ValueError)
+
+
 above_one = 1 + sp.Rational(1, 10**400)
 diverges = sp.Sum(1 / k ** (2 - bit), (k, 1, sp.oo))
 quintic = sp.Poly(k**5 - k - 1, k)

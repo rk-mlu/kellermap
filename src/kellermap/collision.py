@@ -119,7 +119,22 @@ class Collision:
         if not collected:
             raise ValueError("A collision needs at least two points; got none.")
 
-        image = tuple(F(*collected[0]))
+        first = collected[0]
+        if len(first) != F.dimension:
+            raise InvariantError(
+                "COL-1",
+                f"Point 0 has dimension {shown(len(first))}, "
+                f"the map has dimension {shown(F.dimension)}.",
+            )
+
+        # Before the constructor, so a point without a value is not refused yet.
+        try:
+            image = tuple(F(*first))
+        except Exception as error:  # noqa: BLE001 - there is no image then
+            raise VerificationError(
+                "COL-3", _stopped(error, "the image of point 0 was computed")
+            ) from error
+
         collision = cls(collected, image)
         collision.verify(F)
 
@@ -410,15 +425,19 @@ def _coerce_point(point: Iterable[sp.Expr]) -> Point:
 
 
 def _stopped(error: Exception, when: str) -> str:
-    """Return the message for an error of SymPy.
+    """Return the message for an error in a computation.
 
     Every type of error is taken. SymPy has raised ``ZeroDivisionError``,
     ``RecursionError``, ``TypeError``, ``ValueError`` and ``AttributeError``
     here, and no list of them would be complete. A refusal is right in each
     case, since the proof that COL-3 or COL-4 asks for was not found.
+
+    The message does not name SymPy. A mistake in this library would end here
+    too, and the traceback of the cause says where the error comes from.
     """
     return (
-        f"SymPy stopped with {type(error).__name__} while {when}, so nothing is shown."
+        f"An error of type {type(error).__name__} occurred while {when}, so "
+        "nothing is shown."
     )
 
 

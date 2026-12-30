@@ -71,8 +71,8 @@ quadratic field, since work package 7.2 STEP-1 writes a note in place of a
 value too long to write, and since work package 7.3 a paragraph under
 `Collision` says what its normal form is, amended in work packages 8.2, 9.1
 and 10.2, and since work package 10.3 COL-4 asks for a proof that two points
-are distinct, amended in work packages 11.1 to 11.3, 12.1, 12.2
-and 13.1 to 13.3. Work package 9.1 also
+are distinct, amended in work packages 11.1 to 11.3, 12.1, 12.2,
+13.1 to 13.3 and 14.1. Work package 9.1 also
 adds to FMT-5 which square roots `dumps` does not split. Work package 8.3 corrects an example among the reasons for COL-7, which
 changes no obligation.
 
@@ -315,8 +315,12 @@ in the normal form of `kellermap.canonical`: over `k(T)` a correct image
 coordinate may arrive written as `(T^2 - 1)/(T - 1)`, and rejecting it would be
 a false negative. The evaluation itself happens in the coefficient domain
 wherever the point lies in it, and by substitution otherwise; COL-7 confines
-the two to the case where they agree. If SymPy stops with an error on the way,
-the image is not shown to be the image, and `verify()` raises under COL-3.
+the two to the case where they agree. If the evaluation or the comparison stops
+with an error, the image is not shown to be the image, and `verify()` raises
+under COL-3. `Collision.at()` evaluates the map at the first point before there
+is a collision. If that stops with an error, `at()` raises a `VerificationError`
+under COL-3 as well. If the first point has the wrong number of coordinates,
+`at()` raises an `InvariantError` under COL-1 before it evaluates.
 
 **COL-4 — Distinctness is a constructor invariant, not an obligation.** A
 `Collision` whose points coincide cannot be built; the constructor raises
@@ -388,8 +392,10 @@ have none at all: `totient(e(1 - e))` has no value for `e` in `0` and `1`.
 SymPy can stop with an error while it computes a normal form or a comparison.
 Then nothing is shown, and the constructor refuses the points under COL-4,
 whatever the error is. An example is the coordinate `log(1/log(a)) + t` with `a`
-as above. The message names the type of the error, and the error itself is the
-cause of the exception. An argument that is no point, such as a text that SymPy
+as above. The message names the type of the error and what was computed, and the
+error itself is the cause of the exception. The message does not say where the
+error comes from, since a mistake in this library would be reported in the same
+way. An argument that is no point, such as a text that SymPy
 cannot read, is a `TypeError` as before.
 
 The assumptions are read in the coordinates only. In the coefficients of a map
@@ -475,6 +481,11 @@ rule. `docs/errata.md` records the defect.
 SymPy was added, here and in COL-3. Before, the constructor stopped with that
 error, which names no obligation. It was found when the findings of an audit of
 `0.10.0rc8` were checked. `docs/errata.md` records the defect.
+
+*Amended in work package 14.1 of milestone 0.10.* The sentences on `at()` were
+added to COL-3. Before, an error at the first point left `at()` without an
+obligation, and so did a wrong number of coordinates. The message said that
+SymPy had stopped, whatever the error was. An audit of `0.10.0rc9` found both.
 
 **COL-5 — The collision holds no map.** The same points are a collision of
 every map that identifies them, and a reduction verifies them against each map

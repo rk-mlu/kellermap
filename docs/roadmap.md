@@ -1548,6 +1548,37 @@ constructor refuses the points under COL-4, or `verify()` raises under COL-3.
 SymPy also stops when it writes such an expression, and the message has a note
 in its place. The same search finds no error without an obligation now.
 
+### The audit of the ninth candidate
+
+`0.10.0rc9` was tagged after WP 13.3. Its audit found the corrections of
+WP 13.1 and WP 13.2 in order, and it recomputed the rank table, the hulls, the
+three certificate files and the intervals of `mpmath` without a defect. It
+found no collision that is accepted wrongly. It found two defects in the
+messages of WP 13.3 and recommended to correct them before the release, with a
+check of the correction only. Both were confirmed.
+
+| finding | defect | since |
+| ---: | --- | --- |
+| A | `Collision.at` evaluates the map at the first point before the constructor runs, and an error there names no obligation | `0.9.0` |
+| B | the message says that SymPy stopped, also if the error comes from this library | `0.10.0rc9` |
+
+None of these concerns a file or the checker.
+
+### The package of the tenth candidate
+
+**WP 14.1** corrects both findings and is done. An error at the first point is
+now a failure of COL-3, and a wrong number of coordinates there one of COL-1.
+The message names the type of the error and what was computed, and it no longer
+names SymPy. This follows the patch of the audit, with two differences: the
+message of COL-1 has the words of `verify()`, and `docs/errata.md` says that
+`0.9.0` has finding A.
+
+The search of WP 13.3 missed finding A, since each of its maps had rational
+coefficients. It was repeated with maps over `EX`, and `at()` was the only place
+it found. A second search carried collisions through the translation, the linear
+step, the symmetric lift and the compression. Every refusal of a `transport`
+there named an obligation.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1560,7 +1591,7 @@ The audit of `0.10.0rc5` led to WP 10.1 to WP 10.3, and all of them are
 done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and all of
 them are done. The audit of `0.10.0rc7` led to WP 12.1 and WP 12.2, and
 both are done. The audit of `0.10.0rc8` led to WP 13.1 to WP 13.3, and all of
-them are done.
+them are done. The audit of `0.10.0rc9` led to WP 14.1, and it is done.
 
 What a reviewer of `0.10.0rc9` should read first. The section "The audit of
 the eighth candidate", with its table of findings, and the paragraphs of
