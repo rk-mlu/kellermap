@@ -104,6 +104,21 @@ ZZ[T]
 
 ```
 
+A parameter of the coefficient domain is a symbol. A coefficient such as `pi`
+or `sin(T)` is held as an expression, over the domain `EX`. `from_ring` refuses
+a domain whose parameters are not symbols, MAP-5:
+
+```python
+>>> PolynomialMap((x, y), (x + sp.pi * y**2, y)).ring.domain
+EX
+>>> S, c = ring("c", QQ[sp.pi])
+>>> PolynomialMap.from_ring(S, (c,))
+Traceback (most recent call last):
+    ...
+kellermap.errors.InvariantError: [MAP-5] Every parameter of the coefficient domain must be a SymPy symbol. The domain EX holds coefficients such as pi or sin(t).
+
+```
+
 ### The expression boundary
 
 `components`, `matrix` and `jacobian()` return SymPy objects for inspection,

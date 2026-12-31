@@ -45,7 +45,11 @@ from .collision import Collision
 from .elementary import ElementaryAutomorphism, ElementaryFactor
 from .errors import InvariantError, VerificationError, shown
 from .linear import LinearAutomorphism, is_unit
-from .polynomial_map import PolynomialMap, determinant_without_division
+from .polynomial_map import (
+    PolynomialMap,
+    determinant_without_division,
+    to_coefficient,
+)
 
 
 class Provenance(Enum):
@@ -711,11 +715,14 @@ class TranslationStep:
                 f"dimension {source.dimension}.",
             )
 
-        domain = source.ring.domain
+        ring = source.ring
+        domain = ring.domain
         converted: list[sp.Expr] = []
         for position, entry in enumerate(entries):
             try:
-                converted.append(domain.to_sympy(domain.from_sympy(canonical(entry))))
+                converted.append(
+                    domain.to_sympy(to_coefficient(ring, canonical(entry)))
+                )
             except (CoercionFailed, sp.SympifyError) as error:
                 raise InvariantError(
                     "TRA-2",

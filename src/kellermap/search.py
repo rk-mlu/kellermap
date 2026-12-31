@@ -45,7 +45,12 @@ from .guards import (
     searched_domain,
     settled,
 )
-from .polynomial_map import CopiedDomain, PolynomialMap, widening_advice
+from .polynomial_map import (
+    CopiedDomain,
+    PolynomialMap,
+    to_polynomial,
+    widening_advice,
+)
 from .reduction import Reduction
 
 # A slot before a name is assigned: either the value a fresh coordinate
@@ -260,7 +265,7 @@ def _expressible(source: PolynomialMap, value: sp.Expr) -> PolyElement | None:
     costs nothing: ``w6 = w1 x`` simply does not convert until ``w1`` exists.
     """
     try:
-        return cast(PolyElement, source.ring.from_expr(value))
+        return to_polynomial(source.ring, value)
     except (ValueError, TypeError, sp.SympifyError):
         return None
 

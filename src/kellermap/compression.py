@@ -40,7 +40,7 @@ from .canonical import agree
 from .collision import Collision
 from .context import ReductionContext
 from .errors import InvariantError, VerificationError, shown
-from .polynomial_map import PolynomialMap, widening_advice
+from .polynomial_map import PolynomialMap, held_generators, widening_advice
 from .reduction import Provenance
 from .variables import VariableFactory, reserved_names
 
@@ -438,6 +438,7 @@ class CompressionStep:
             )
 
         domain = _field(source, None)
+        ring = source.ring
         echelon = _Echelon(domain)
         canonical = []
         for row in rows:
@@ -448,6 +449,12 @@ class CompressionStep:
                 entries = _to_domain(row, domain)
             except ValueError as failure:
                 raise InvariantError("CHC-2", str(failure)) from failure
+            if held_generators(ring, entries):
+                raise InvariantError(
+                    "CHC-2",
+                    f"The basis vector {shown(row)} holds a coordinate of the "
+                    "source, so it is not constant.",
+                )
             if not echelon.offer(entries):
                 raise InvariantError(
                     "CHC-2",
@@ -466,7 +473,7 @@ class CompressionStep:
         # everywhere else. Here it covers every generator of the target: the
         # two rings have nothing in common, and a shared name would mean two
         # different things by one name in one chain.
-        taken = {variable.name for variable in names} & reserved_names(source.ring)
+        taken = {variable.name for variable in names} & reserved_names(ring)
         if taken:
             raise InvariantError(
                 "CHC-5",

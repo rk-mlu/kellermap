@@ -1579,6 +1579,47 @@ it found. A second search carried collisions through the translation, the linear
 step, the symmetric lift and the compression. Every refusal of a `transport`
 there named an obligation.
 
+### The audit of the tenth candidate
+
+`0.10.0rc10` was tagged after WP 14.1. Its audit found WP 14.1 in order, and it
+recomputed the rank table, the hulls, the three certificate files and the
+intervals of `mpmath` without a defect. It also looked at coefficient domains
+whose parameters are not symbols, and it advised against a release. All four
+findings were confirmed. A whole sweep of `scripts/mutation_probe.py` ran on
+`0.10.0rc10`, and every probe was caught. No probe asked this question.
+
+| finding | defect | since |
+| ---: | --- | --- |
+| A | a parameter can hold the variable of the map, so the map is evaluated as another one, and a false collision is accepted | `0.9.0` |
+| B | two different coefficients can be one expression, so a false collision of an invertible map is accepted | `0.9.0` |
+| C | `dumps` stops with an `AttributeError` for a parameter that is no symbol | `0.9.0` |
+| D | the message of a refusal can fail when it writes the coefficient domain, and the obligation is lost | `0.9.0` |
+
+No file holds such a domain, and the maps of this project do not use one.
+
+### The packages of the eleventh candidate
+
+**WP 15.1** corrects findings A and B, and **WP 15.2** findings C and D.
+
+WP 15.1 is done. MAP-5 in `docs/contracts.md` says which coefficient domains a
+map can have, and the constructors refuse the others. The patch of the audit
+compares the images in the domain, when a collision is verified. It was not
+taken. It accepts a false collision over `EX[t]`, which the audit does not name,
+it leaves the determinant of an invertible map at zero, and it refuses `sqrt(2)`
+and `-sqrt(2)` as a collision of `x^2 + pi`.
+
+The rule has a price. `from_ring` refuses a domain such as `QQ[pi]`, and two
+parameters with one name are refused also if their assumptions differ. A map
+such as `x1 + pi*x2` can no longer be extended by the default names, since the
+next name would be `x2` and the ring over `EX` does not show that it is taken.
+Another factory gives other names. The whole fast suite passed before the tests
+of the package were added, so no map of this project was concerned.
+
+One case stays open. COL-4 asks for a proof that each coordinate of a point has
+a value. Nothing asks this of a coefficient of the map. A coefficient such as
+`1/(sin(1)^2 + cos(1)^2 - 1)` has none, since its denominator is zero, and a
+collision of such a map is accepted. `0.9.0` accepts it too.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1592,6 +1633,7 @@ done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and all of
 them are done. The audit of `0.10.0rc7` led to WP 12.1 and WP 12.2, and
 both are done. The audit of `0.10.0rc8` led to WP 13.1 to WP 13.3, and all of
 them are done. The audit of `0.10.0rc9` led to WP 14.1, and it is done.
+The audit of `0.10.0rc10` led to WP 15.1 and WP 15.2. WP 15.1 is done.
 
 What a reviewer of `0.10.0rc10` should read first. The candidate differs from
 `0.10.0rc9` in one work package, and the audit of `0.10.0rc9` asked for a check

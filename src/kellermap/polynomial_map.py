@@ -20,10 +20,10 @@ The Jacobian determinant is computed and not asserted, by strategies that pick
 themselves from the shape of the matrix. Which one ran is not part of the
 answer.
 
-This module has no obligations of its own on the contract page, which is
-deliberate: it is the substrate the obligations are stated over rather than a
-verification surface. The one family that constrains it directly is DOM-1 to
-DOM-4, on what a caller may say about the coefficient ring.
+This module is the substrate the obligations are stated over rather than a
+verification surface. MAP-1 to MAP-4 are promises about its arithmetic, and
+DOM-1 to DOM-4 are about what a caller may say about the coefficient ring. One
+obligation can fail on supplied data: MAP-5, on which rings a map may have.
 """
 
 from __future__ import annotations
@@ -40,6 +40,7 @@ from sympy.polys.fields import FracElement
 from sympy.polys.polyerrors import CoercionFailed, PolynomialError
 from sympy.polys.rings import PolyElement, PolyRing, sring
 
+from .errors import InvariantError, shown
 from .variables import (
     DEFAULT_VARIABLE_FACTORY,
     VariableFactory,
@@ -477,6 +478,13 @@ def validate_ring(polynomial_ring: PolyRing) -> None:
     surface far from their cause -- a composite generator only fails once
     something converts back to expressions -- so every entry point checks the
     ring here rather than each on its own.
+
+    The coefficient domain is checked under MAP-5. ``PolyRing`` treats the
+    parameters of a domain as independent, whatever they are. Over
+    ``QQ(t, t**2)`` the coefficient ``V - U**2`` is not zero, and its
+    expression is. The map ``(V - U**2) x`` was invertible in the ring, and
+    ``Collision`` accepted ``0`` and ``1`` as two points with one image. An
+    audit of ``0.10.0rc10`` found it.
     """
     if not polynomial_ring.ngens:
         raise ValueError("A polynomial map needs at least one variable.")
@@ -487,6 +495,29 @@ def validate_ring(polynomial_ring: PolyRing) -> None:
     if not _names_are_distinct(polynomial_ring.symbols):
         raise ValueError("Ring generators must be pairwise distinct.")
 
+    parameters, base = _parameters(polynomial_ring.domain)
+
+    if not all(isinstance(parameter, sp.Symbol) for parameter in parameters):
+        raise InvariantError(
+            "MAP-5",
+            "Every parameter of the coefficient domain must be a SymPy symbol. "
+            "The domain EX holds coefficients such as pi or sin(t).",
+        )
+
+    if not _names_are_distinct(parameters):
+        raise InvariantError(
+            "MAP-5",
+            "The parameters of the coefficient domain must have distinct names, "
+            "also at different levels of the domain.",
+        )
+
+    if parameters and _holds_expressions(base):
+        raise InvariantError(
+            "MAP-5",
+            "A coefficient domain with parameters must not be built over EX, "
+            "whose elements can hold the same symbols.",
+        )
+
     # SymPy rejects a collision with the top level of a composite domain, but
     # not with a nested one: over QQ[X3][S] a generator named X3 is accepted.
     clashes = {
@@ -495,10 +526,88 @@ def validate_ring(polynomial_ring: PolyRing) -> None:
         if isinstance(symbol, sp.Symbol)
     } & domain_symbol_names(polynomial_ring.domain)
     if clashes:
-        raise ValueError(
+        raise InvariantError(
+            "MAP-5",
             "Ring generators must not share a name with a coefficient "
-            f"indeterminate: {sorted(clashes)}."
+            f"indeterminate: {sorted(clashes)}.",
         )
+
+
+def _parameters(domain: Any) -> tuple[tuple[Any, ...], Any]:
+    """Return the parameters of every level of ``domain``, and its base."""
+    found: list[Any] = []
+    while domain.is_Composite:
+        found.extend(domain.symbols)
+        domain = domain.dom
+
+    return tuple(found), domain
+
+
+def _holds_expressions(domain: Any) -> bool:
+    """Return whether the elements of ``domain`` are arbitrary expressions."""
+    return bool(domain.is_EX or domain.is_EXRAW)
+
+
+def held_generators(ring: PolyRing, coefficients: Iterable[Any]) -> list[str]:
+    """Return the generators of ``ring`` whose names occur in ``coefficients``.
+
+    Only ``EX`` can hold one. In any other domain the parameters are symbols,
+    and ``validate_ring`` compares their names.
+    """
+    if not _holds_expressions(ring.domain):
+        return []
+
+    names = {symbol.name for symbol in ring.symbols}
+
+    return sorted(
+        {
+            symbol.name
+            for coefficient in coefficients
+            for symbol in ring.domain.to_sympy(coefficient).free_symbols
+        }
+        & names
+    )
+
+
+def validate_coefficients(ring: PolyRing, components: Iterable[PolyElement]) -> None:
+    """Refuse a coefficient that holds a generator of ``ring``, MAP-5."""
+    held = held_generators(
+        ring, (value for component in components for value in component.values())
+    )
+    if held:
+        raise InvariantError(
+            "MAP-5",
+            f"A coefficient holds {shown(held)}, the name of a generator of the ring. "
+            "If the ring was extended, name the new generators differently.",
+        )
+
+
+def to_coefficient(ring: PolyRing, value: sp.Expr) -> Any:
+    """Return ``value`` in the domain of ``ring``, or raise ``CoercionFailed``.
+
+    ``EX`` converts every expression, so ``from_sympy`` takes one that holds a
+    generator for a constant. This refuses it, as every other domain does.
+    """
+    coefficient = ring.domain.from_sympy(value)
+    held = held_generators(ring, (coefficient,))
+    if held:
+        raise CoercionFailed(f"the value holds the generators {shown(held)}")
+
+    return coefficient
+
+
+def to_polynomial(ring: PolyRing, expression: sp.Expr) -> PolyElement:
+    """Return ``expression`` in ``ring``, or raise ``ValueError``.
+
+    Over ``EX`` ``from_expr`` reads ``1/x`` as a coefficient. This refuses it,
+    as every other domain does.
+    """
+    polynomial = cast(PolyElement, ring.from_expr(expression))
+    held = held_generators(ring, polynomial.values())
+    if held:
+        raise ValueError(f"the expression is no polynomial in {shown(held)}")
+
+    return polynomial
 
 
 def _names_are_distinct(symbols: Iterable[sp.Symbol]) -> bool:
@@ -543,10 +652,26 @@ class PolynomialMap:
             polynomial_ring, polynomial_components = sring(
                 components_tuple, *variables_tuple
             )
+
+            # SymPy takes ``pi`` or ``sin(t)`` as a parameter of its own, and
+            # MAP-5 refuses that. In ``EX`` they are what they are written as.
+            parameters, _ = _parameters(polynomial_ring.domain)
+            if not all(isinstance(value, sp.Symbol) for value in parameters):
+                polynomial_ring, polynomial_components = sring(
+                    components_tuple, *variables_tuple, domain=sp.EX
+                )
         except PolynomialError as exc:
             raise ValueError(
                 "Components must be polynomials in the specified variables."
             ) from exc
+        except Exception as error:  # noqa: BLE001 - no ring holds the components
+            # ``oo`` lies in no domain, and SymPy can divide by zero when it
+            # simplifies a coefficient.
+            raise InvariantError(
+                "MAP-5",
+                f"An error of type {shown(type(error).__name__)} occurred while the "
+                "coefficients were converted into a domain.",
+            ) from error
 
         # sring may additionally take a symbol that is already a generator into
         # the coefficient domain when it appears with other assumptions, that
@@ -555,6 +680,7 @@ class PolynomialMap:
         # character for two things, and on which ``extend()`` would later
         # fail.
         validate_ring(polynomial_ring)
+        validate_coefficients(polynomial_ring, polynomial_components)
 
         object.__setattr__(self, "_ring", polynomial_ring)
         object.__setattr__(
@@ -603,6 +729,8 @@ class PolynomialMap:
 
         if not all(polynomial_ring.is_element(f) for f in components_tuple):
             raise ValueError("All components must belong to the specified ring.")
+
+        validate_coefficients(polynomial_ring, components_tuple)
 
         owned = clone_ring(polynomial_ring)
 

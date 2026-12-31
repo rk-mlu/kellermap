@@ -27,6 +27,8 @@ from .polynomial_map import (
     PolynomialMap,
     clone_ring,
     copy_polynomial,
+    to_polynomial,
+    validate_coefficients,
     validate_ring,
 )
 
@@ -110,10 +112,11 @@ class ElementaryFactor:
         if isinstance(polynomial, PolyElement):
             if not ring.is_element(polynomial):
                 raise ValueError("The polynomial must belong to the specified ring.")
+            validate_coefficients(ring, (polynomial,))
             return polynomial
 
         try:
-            return ring.from_expr(polynomial)
+            return to_polynomial(ring, polynomial)
         except (ValueError, CoercionFailed) as error:
             raise ValueError(
                 "The polynomial must be a polynomial over the specified ring."

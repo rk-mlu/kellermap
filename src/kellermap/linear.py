@@ -56,6 +56,7 @@ from .polynomial_map import (
     copy_polynomial,
     field_of_fractions,
     has_zero_divisors,
+    to_coefficient,
     validate_ring,
     widening_advice,
 )
@@ -183,7 +184,7 @@ def _validate_index(ring: PolyRing, index: int, name: str = "index") -> None:
 def _convert(ring: PolyRing, coefficient: sp.Expr | Any) -> Any:
     """Return the coefficient as an element of the ring's domain."""
     try:
-        return ring.domain.convert(sp.sympify(coefficient))
+        return to_coefficient(ring, sp.sympify(coefficient))
     except (CoercionFailed, sp.SympifyError, TypeError, ValueError) as error:
         raise ValueError(
             _NOT_IN_DOMAIN.format(

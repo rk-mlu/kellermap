@@ -56,9 +56,9 @@ number maintained in one place and checked in none does. What it says now holds
 whenever it is read, and the milestone paragraphs below carry the history.
 `docs/errata.md` records the stale one.
 
-**Milestone `0.10`, open.** The milestone adds one obligation, COL-8, in
-work package 8.1, extended in work packages 10.1 and 11.2. It carries the
-`[0.10]` marker and is implemented. Until
+**Milestone `0.10`, open.** The milestone adds two obligations. COL-8 came in
+work package 8.1 and was extended in work packages 10.1 and 11.2. MAP-5 came in
+work package 15.1. Both carry the `[0.10]` marker and are implemented. Until
 `0.10.0rc3` the milestone added none. It amends eleven places, and each
 amendment says so where it stands: CHK-8 no longer counts its chains, "Files
 and the licence rule" allows a certificate file in the tree under a condition,
@@ -904,6 +904,12 @@ lands.
 pairwise distinct by *name*, and disjoint from `reserved_names(ring)` —
 generators of the ring and indeterminates of the coefficient domain at every
 level of nesting.
+
+Over `EX` the ring does not show which symbols its coefficients hold, so the
+context cannot avoid them. If it returns such a name, `extend()` refuses the
+result under MAP-5. The caller then names the new variables with another
+factory. The context does not look into the map for the names, because RC-1
+makes it a function of the ring and the count alone.
 
 **RC-5 — The context rechecks the factory.** RC-1, RC-3 and RC-4 are verified
 on the factory's output rather than assumed, on every call. None of the three
@@ -5206,6 +5212,43 @@ none of them has a matrix to factorize. The factorization is an independent
 cross-check in the tests, which is where two implementations of one quantity
 belong.
 
+**MAP-5 — A coefficient and its expression are the same element. [0.10]** A map
+is computed in its ring, and it is read and substituted into as expressions,
+MAP-2. Both have to be the same map. SymPy treats the parameters of a
+coefficient domain as independent, whatever they are. So `PolynomialMap`
+requires the following, at every level of the domain:
+
+- Every parameter is a symbol, and not an expression such as `t^2` or `pi`.
+- No two parameters have the same name.
+- No parameter has the name of a variable of the map.
+- A domain with parameters is not built over `EX`.
+- Over `EX`, no coefficient holds the name of a variable of the map.
+
+The elements of `EX` are expressions, so there is nothing to tell apart. The
+constructor from expressions uses it where SymPy would choose a parameter that
+is no symbol. So `x^2 + pi` is a map over `EX`, and `1` and `-1` are a collision
+of it. `from_ring()` is given a ring and does not change it. It refuses.
+
+A failure raises an `InvariantError`, which is a `ValueError`. Every map is
+built by one of the two constructors, so the result of each operation is
+checked. The data of a step is checked before that. A factor, a coefficient, a
+shift or a basis vector over `EX` that holds a variable of the map is refused
+under BCW-3, BCW-11, TRA-2 or CHC-2, as over every other domain.
+
+`EX` does not decide whether an expression is zero. A determinant over `EX` can
+be an expression with the value zero, such as `sin(1)^2 + cos(1)^2 - 1`, and
+the library does not see it. COL-3 is not affected, since it asks for a proof
+that two values are equal.
+
+*Added in work package 15.1 of milestone 0.10.* Before, only the names of
+parameters that are symbols were compared with the variables. Over
+`QQ(t, t^2)` the map `(V - U^2) x` was accepted. In the ring it is invertible,
+and as an expression it is zero, so `0` and `1` were accepted as a collision.
+Over `QQ(x^2)` a translation became a quadratic map. An audit of `0.10.0rc10`
+found both. It proposed to compare the images in the domain in `verify()`, for
+parameters that are expressions. That leaves `components` and `determinant()`
+wrong, so the domain is refused here. `docs/errata.md` records the defect.
+
 **FAC-1 — A pivot is a unit of the coefficient domain.** The elimination in
 `factorize` divides only by units, asked of the domain with `exquo`. Over a
 field every non-zero entry answers, so this is the same question there and a
@@ -5524,8 +5567,9 @@ from a constructor still catches it, and its message begins with the
 identifier in brackets, as the message of a `VerificationError` does. Every
 constructor invariant of a step, a collision, a reduction and a witness raises
 it. The rows of the table below that say `ValueError` for those types mean
-`InvariantError`. The factor types and `PolynomialMap` raise a plain
-`ValueError`, because they have no obligations of their own.
+`InvariantError`. `PolynomialMap` raises it for MAP-5 and a plain `ValueError`
+otherwise. The factor types raise a plain `ValueError`, because they have no
+obligations of their own. They cite MAP-5 for a ring that breaks it.
 
 Some of these invariants had no obligation named for them on this page before
 work package 2.2, and the package assigned the one each serves. Fewer than two

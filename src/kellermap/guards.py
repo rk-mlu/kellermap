@@ -32,7 +32,7 @@ from sympy.polys.rings import PolyRing
 
 from .canonical import agree
 from .errors import VerificationError, shown
-from .polynomial_map import PolynomialMap, clone_domain
+from .polynomial_map import PolynomialMap, clone_domain, to_polynomial
 from .variables import domain_symbol_names, reserved_names
 
 
@@ -317,7 +317,7 @@ def polynomials_over(
             list(ring.symbols) + later, ring.domain, ring.order
         )
         try:
-            widened.from_expr(value)
+            to_polynomial(widened, value)
         except (CoercionFailed, ValueError, TypeError) as exc:
             named = f"for {labels[position]} " if position < len(labels) else ""
             raise VerificationError(

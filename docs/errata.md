@@ -1502,3 +1502,36 @@ the exception.
 
 **Worth keeping:** a list of the errors that another library raises is never
 complete.
+
+## Two parameters became one expression, and a false collision was accepted
+
+**Said, by `docs/architecture.md` as released with `0.9.0`:** "Every other
+symbol occurring in a component belongs to the coefficient domain." And by
+`docs/contracts.md`: "The image is the image."
+
+**True:** `Certificate.verify` accepted collisions of maps that are injective.
+SymPy takes any expressions as the parameters of a coefficient domain and
+treats them as independent. The library computed in the domain and read the
+result as an expression, where they are not independent. Over `QQ(t, t^2)` with
+the parameters `U` and `V` the map `(V - U^2) x` has an inverse. As an
+expression its coefficient is zero, so `0` and `1` were accepted as two points
+with one image, and `determinant()` was zero. Over `QQ(x^2)` the parameter holds
+the variable of the map, so the translation `x + U` was evaluated as `x + x^2`.
+The same held for one symbol at two levels of a domain, as in `QQ[t][z][t]`,
+and for a domain such as `EX[t]`.
+
+These domains have to be built by hand and given to `from_ring`. No file held
+one, and none of the maps of this project uses one. The constructor from
+expressions chose a domain such as `ZZ[pi]`, where the parameter is no symbol.
+No false collision is known there. But `extend()` could give a new variable a
+name that a coefficient such as `sin(x2)` holds.
+
+**Found** by the audit of `0.10.0rc10`. `EX[t]` was found when the audit was
+checked. `0.9.0` has all of it.
+
+**Now:** MAP-5 refuses such a domain when the map is built. The constructor from
+expressions uses `EX` for `pi` and `sin(t)`. `tests/test_polynomial_map.py`
+holds the cases.
+
+**Worth keeping:** two parameters are independent only if nothing relates what
+they are written as.

@@ -65,7 +65,7 @@ from ..canonical import agree, canonical
 from ..collision import Collision
 from ..elementary import ElementaryAutomorphism, ElementaryFactor
 from ..errors import InvariantError, VerificationError, shown
-from ..polynomial_map import PolynomialMap
+from ..polynomial_map import PolynomialMap, to_coefficient, to_polynomial
 from ..reduction import Provenance
 from ..variables import FixedVariableFactory, reserved_names
 
@@ -145,7 +145,7 @@ def _coerce_factor(
     factor is ``T x`` should not be turned away for mentioning ``T``.
     """
     try:
-        return cast(PolyElement, source.ring.from_expr(sp.sympify(factor)))
+        return to_polynomial(source.ring, sp.sympify(factor))
     except (ValueError, TypeError, sp.SympifyError) as error:
         raise InvariantError(
             "BCW-3",
@@ -163,9 +163,10 @@ def _coerce_coefficient(source: PolynomialMap, coefficient: sp.Expr) -> sp.Expr:
     and cannot be built at all. Zero is refused separately, because a step that
     removes nothing is the identity written at length.
     """
-    domain = source.ring.domain
+    ring = source.ring
+    domain = ring.domain
     try:
-        value = domain.to_sympy(domain.from_sympy(canonical(coefficient)))
+        value = domain.to_sympy(to_coefficient(ring, canonical(coefficient)))
     except (CoercionFailed, sp.SympifyError) as error:
         raise InvariantError(
             "BCW-11",

@@ -395,6 +395,11 @@ symbol occurring in a component belongs to the coefficient domain. Thus an
 indeterminate `T` in `MA_n(k[T])`, or a symbolic coefficient, does not
 contribute to degree or order.
 
+A parameter of the coefficient domain has to be a symbol, and all of them have
+distinct names, MAP-5. SymPy would allow `pi` or `sin(t)` as a parameter. A
+map with such a coefficient is held over `EX`, whose elements are expressions.
+Otherwise the ring and the expressions could describe two different maps.
+
 `PolyElement` inherits from `dict` and is mutable, and so is a coefficient
 that is itself a `PolyElement` — over `k[T]` the copy must therefore descend
 recursively, not stop at the top level. Therefore:

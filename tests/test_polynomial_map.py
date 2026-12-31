@@ -6,9 +6,22 @@ import pytest
 import sympy as sp
 from sympy.combinatorics import Permutation
 
-from kellermap import PolynomialMap, examples
+from kellermap import (
+    Certificate,
+    Collision,
+    CompressionStep,
+    ElementaryFactor,
+    PolynomialMap,
+    TranslationStep,
+    Transvection,
+    examples,
+)
+from kellermap.bcw import BCWStep, Fresh
+from kellermap.canonical import agree
+from kellermap.errors import InvariantError, VerificationError
 from kellermap.polynomial_map import determinant_without_division
 from kellermap.reduction import LinearStep
+from kellermap.variables import IndexedVariableFactory
 
 
 @pytest.fixture
@@ -1451,3 +1464,174 @@ def test_MAP4_no_determinant_raises_over_a_residue_ring(modulus: int) -> None:  
                 for _ in range(size)
             ]
             determinant_without_division(block, ring.zero, ring.one)
+
+
+# --------------------------------------------------------------------------
+# MAP-5: a coefficient and its expression are the same element
+# --------------------------------------------------------------------------
+
+p, q, s = sp.symbols("p q s")
+
+
+def tower(inner: sp.Symbol, middle: sp.Symbol, outer: sp.Symbol) -> object:
+    """``QQ[inner][middle][outer]``. SymPy compares neighbouring levels only."""
+    return sp.QQ[inner][middle][outer]
+
+
+REFUSED_DOMAINS = {
+    "an expression that holds the variable": sp.QQ.frac_field(p**2),
+    "an expression that holds it, polynomials": sp.QQ[p**2],
+    "two dependent expressions": sp.QQ.frac_field(q, q**2),
+    "a number": sp.QQ[sp.pi],
+    "a number that is algebraic": sp.QQ.frac_field(sp.sqrt(2)),
+    "an expression one level down": sp.QQ[q**2][s],
+    "one symbol at two levels": tower(q, s, q),
+    "two symbols of one name": sp.QQ[q, sp.Symbol("q", real=True)],
+    "parameters over EX": sp.EX[q],
+    "a fraction field over EX": sp.EX.frac_field(q),
+}
+
+
+@pytest.mark.parametrize("name", REFUSED_DOMAINS)
+def test_MAP5_refuses_a_domain_whose_parameters_can_coincide(name: str) -> None:  # noqa: N802
+    ring, generator = sp.ring((p,), REFUSED_DOMAINS[name])
+
+    with pytest.raises(InvariantError, match=r"\[MAP-5\]"):
+        PolynomialMap.from_ring(ring, (generator,))
+
+
+@pytest.mark.parametrize(
+    "domain",
+    [
+        sp.QQ[q],
+        sp.QQ.frac_field(q, s),
+        tower(q, s, sp.Symbol("w")),
+        sp.QQ.algebraic_field(sp.sqrt(2))[q],
+        sp.EX,
+        sp.GF(5)[q],
+    ],
+    ids=str,
+)
+def test_MAP5_takes_a_domain_with_distinct_symbols(domain: object) -> None:  # noqa: N802
+    """The control."""
+    ring, generator = sp.ring((p,), domain)
+
+    assert PolynomialMap.from_ring(ring, (generator,)).degree() == 1
+
+
+def test_a_name_shared_by_a_generator_and_a_parameter_cites_MAP5() -> None:  # noqa: N802
+    ring, generator = sp.ring((p,), sp.QQ[p][s])
+
+    with pytest.raises(InvariantError, match=r"\[MAP-5\] .* indeterminate"):
+        PolynomialMap.from_ring(ring, (generator,))
+
+
+@pytest.mark.parametrize(
+    "constant", [sp.pi, sp.E, sp.sin(q), sp.exp(q), 1 / sp.pi, sp.Function("f")(q)]
+)
+def test_the_expression_constructor_uses_EX_where_a_parameter_is_no_symbol(  # noqa: N802
+    constant: sp.Expr,
+) -> None:
+    """SymPy would choose ``ZZ[pi]``. The points ``sqrt(2)`` and ``-sqrt(2)``
+    do not lie there, and they are a collision."""
+    F = PolynomialMap((p,), (p**2 + constant,))
+
+    assert F.ring.domain == sp.EX
+    assert F.components == (p**2 + constant,)
+    if not constant.free_symbols:
+        for root in (sp.Integer(1), sp.sqrt(2)):
+            image = Collision.at(F, ((root,), (-root,))).image
+            assert agree(image[0], root**2 + constant)
+
+
+def test_the_expression_constructor_keeps_a_domain_with_symbols() -> None:
+    """The control of the case above."""
+    assert PolynomialMap((p,), (p**2 + q**2,)).ring.domain == sp.ZZ[q]
+    assert PolynomialMap((p,), (p / q,)).ring.domain == sp.ZZ.frac_field(q)
+
+
+@pytest.mark.parametrize("value", [sp.oo, sp.zoo, sp.nan])
+def test_MAP5_refuses_a_coefficient_that_lies_in_no_domain(value: sp.Expr) -> None:  # noqa: N802
+    with pytest.raises(InvariantError, match=r"\[MAP-5\] .* CoercionFailed") as held:
+        PolynomialMap((p,), (value * p,))
+    assert held.value.__cause__ is not None
+
+
+def test_MAP5_refuses_a_coefficient_over_EX_that_holds_the_variable() -> None:  # noqa: N802
+    """The degree in the ring is 1, and the expression is quadratic."""
+    ring, generator = sp.ring((p,), sp.EX)
+
+    with pytest.raises(InvariantError, match=r"\[MAP-5\] A coefficient holds \['p'\]"):
+        PolynomialMap.from_ring(ring, (generator + sp.EX(p**2),))
+    F = PolynomialMap.from_ring(ring, (generator + sp.EX(q**2),))
+    assert F.components == (p + q**2,)
+
+
+@pytest.mark.parametrize("constant", [sp.sin(q), sp.sqrt(2) * q])
+def test_an_extension_over_EX_does_not_take_a_name_of_a_coefficient(  # noqa: N802
+    constant: sp.Expr,
+) -> None:
+    """The ring does not show the names, so the result is refused. Another
+    prefix is the way out."""
+    x1, x2 = sp.symbols("x1 x2")
+    F = PolynomialMap((x1,), (x1 + constant.subs(q, x2),))
+
+    with pytest.raises(InvariantError, match=r"\[MAP-5\] .*\['x2'\]"):
+        F.extend(1)
+    assert F.extend(1, IndexedVariableFactory("y")).variables == (x1, sp.Symbol("y1"))
+
+
+def test_the_data_of_a_step_over_EX_may_not_hold_a_variable() -> None:  # noqa: N802
+    """``EX`` takes every expression for a coefficient. Each refusal has a
+    control with a constant in its place."""
+    root = sp.sqrt(2)
+    F = PolynomialMap((p, q), (p + root * p**2 * q**2, q))
+    ring = F.ring
+    u, v = sp.symbols("u v")
+
+    with pytest.raises(InvariantError, match=r"\[TRA-2\]"):
+        TranslationStep.build(F, (p**2, 0))
+    assert TranslationStep.build(F, (s * root, 0)).shift == (s * root, 0)
+
+    with pytest.raises(InvariantError, match=r"\[BCW-3\]"):
+        BCWStep.build(F, 0, Fresh(1 / q, u), Fresh(q, v))
+    with pytest.raises(InvariantError, match=r"\[BCW-11\]"):
+        BCWStep.build(F, 0, Fresh(p**2, u), Fresh(q**2, v), coefficient=p)
+    BCWStep.build(F, 0, Fresh(p**2, u), Fresh(q**2, v), coefficient=root).verify()
+
+    with pytest.raises(ValueError, match="polynomial over the specified ring"):
+        ElementaryFactor(ring, 0, 1 / q)
+    with pytest.raises(InvariantError, match=r"\[MAP-5\]"):
+        ElementaryFactor(ring, 0, ring.ground_new(sp.EX(1 / q)))
+    assert ElementaryFactor(ring, 0, root * q).index == 0
+
+    with pytest.raises(ValueError, match="does not lie in the coefficient domain"):
+        Transvection(ring, 0, 1, p)
+    assert Transvection(ring, 0, 1, root).index == 0
+
+
+def test_a_basis_vector_over_EX_may_not_hold_a_variable() -> None:  # noqa: N802
+    G = PolynomialMap((p, q), (p - sp.sqrt(2) * p**3, q))
+    collision = Collision.at(G, ((0, 0), (2 ** sp.Rational(-1, 4), 0)))
+    step = CompressionStep.build(G, collision)
+    names = step.target.variables
+
+    with pytest.raises(InvariantError, match=r"\[CHC-2\] .* holds a coordinate"):
+        CompressionStep(G, step.target, ((p, sp.S.Zero),), names)
+    assert CompressionStep(G, step.target, step.basis, names).basis == step.basis
+
+
+def test_an_invertible_map_has_no_collision_that_verifies() -> None:
+    """The case of the audit over ``QQ(q, q**2)``, with independent symbols in
+    the place of the two parameters. The inverse is checked on both sides."""
+    domain = sp.QQ.frac_field(q, s)
+    first, second = domain.gens
+    factor = second - first**2
+    ring, generator = sp.ring((p,), domain)
+    F = PolynomialMap.from_ring(ring, (generator * factor,))
+    G = PolynomialMap.from_ring(ring, (generator / factor,))
+
+    assert F.compose(G) == G.compose(F) == PolynomialMap.from_ring(ring, (generator,))
+    assert F.determinant() == s - q**2
+    with pytest.raises(VerificationError, match=r"\[COL-3\]"):
+        Certificate(F, ((0, Collision(((0,), (1,)), (0,))),)).verify()

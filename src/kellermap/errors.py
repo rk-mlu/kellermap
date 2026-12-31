@@ -12,8 +12,10 @@ obligation rather than to a line of code.
 A constructor that refuses its arguments raises ``InvariantError``, a
 ``ValueError`` that carries the identifier as well. Since work package 2.2 of
 milestone 0.9 every constructor invariant of a step, a collision, a reduction
-and a witness does. The factor types and ``PolynomialMap`` have no obligations
-of their own and raise a plain ``ValueError``.
+and a witness does. ``PolynomialMap`` has one, MAP-5 on its coefficients, and
+refuses everything else with a plain ``ValueError``. The factor types have no
+obligations of their own and raise a plain ``ValueError``, but they refuse a
+ring that breaks MAP-5 under that name.
 """
 
 from __future__ import annotations

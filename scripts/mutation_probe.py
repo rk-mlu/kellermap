@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 191 probes. That sentence is held against ``PROBES`` by
+The set holds 199 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -1025,6 +1025,62 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap/polynomial_map.py",
         '    if widened is None or widened == domain:\n        return ""',
         '    if widened == domain:\n        return ""',
+    ),
+    Probe(
+        "MAP-5",
+        "a parameter of a domain may be an expression",
+        "src/kellermap/polynomial_map.py",
+        "    if not all(isinstance(parameter, sp.Symbol) for parameter in parameters):",
+        "    if False:",
+    ),
+    Probe(
+        "MAP-5",
+        "two parameters may have one name",
+        "src/kellermap/polynomial_map.py",
+        "    if not _names_are_distinct(parameters):",
+        "    if False:",
+    ),
+    Probe(
+        "MAP-5",
+        "a domain with parameters may be built over EX",
+        "src/kellermap/polynomial_map.py",
+        "    if parameters and _holds_expressions(base):",
+        "    if False:",
+    ),
+    Probe(
+        "MAP-5",
+        "only the top level of a domain is read",
+        "src/kellermap/polynomial_map.py",
+        "        found.extend(domain.symbols)\n        domain = domain.dom\n",
+        "        found.extend(domain.symbols)\n        break\n",
+    ),
+    Probe(
+        "MAP-5",
+        "a map given in a ring may hold its variable in a coefficient",
+        "src/kellermap/polynomial_map.py",
+        "        validate_coefficients(polynomial_ring, components_tuple)\n",
+        "",
+    ),
+    Probe(
+        "MAP-5",
+        "EX converts an expression in a variable to a coefficient",
+        "src/kellermap/polynomial_map.py",
+        "    held = held_generators(ring, (coefficient,))\n",
+        "    held: list[str] = []\n",
+    ),
+    Probe(
+        "MAP-5",
+        "EX converts an expression with a pole to a polynomial",
+        "src/kellermap/polynomial_map.py",
+        "    held = held_generators(ring, polynomial.values())\n",
+        "    held: list[str] = []\n",
+    ),
+    Probe(
+        "CHC-2",
+        "a basis vector over EX may hold a variable",
+        "src/kellermap/compression.py",
+        "            if held_generators(ring, entries):",
+        "            if False:",
     ),
     Probe(
         "MAP-4",
