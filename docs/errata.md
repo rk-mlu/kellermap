@@ -1572,3 +1572,46 @@ value. `tests/test_collision.py` holds the cases.
 
 **Worth keeping:** the proof that COL-4 asks of the points is needed for the map
 as well.
+
+## A residue class became a free symbol, and a false collision was accepted
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** COL-3, that `F` sends
+every point to the image.
+
+**True:** `Certificate.verify` accepted collisions of maps that are injective,
+over a domain that SymPy calls `FiniteExtension`. An element of `QQ[t]/(t^2 - 2)`
+is a class, and SymPy writes it as an expression in the symbol `t`. The relation
+`t^2 = 2` is not in the expression. So the identity had the collision of `t^2`
+and `2`, which are two expressions and one element. With `x` for `t` the
+translation `x - a`, where `a^2 = 2`, was read as `x - x`, and `sqrt(2)` and
+`-sqrt(2)` were accepted.
+
+Such a domain has to be built by hand and given to `from_ring`. No file held one,
+and none of the maps of this project uses one.
+
+**Found** by the audit of `0.10.0rc11`.
+
+**Now:** MAP-5 lists the domains a map can have, and `FiniteExtension` is not
+among them. `tests/test_polynomial_map.py` holds the cases.
+
+**Worth keeping:** a list of what is allowed answers for the types nobody has
+looked at. A list of what is refused does not.
+
+## A step verified although its data held the name of a new variable
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** BCW-3, that a factor
+with a fresh variable "cannot be built at all", and CHC-5, that a generator of
+the target is new.
+
+**True:** over `EX` both could be built. `EX` takes every expression for a
+coefficient, also one with the name of a variable that the step introduces. A
+`BCWStep` with the factor `u x^2` and the fresh variable `u` was built and
+verified. A `CompressionStep` with the basis vector `(u, 0)` and the variable `u`
+verified as well, although its embedding was written as `u -> (u^2, 0)`, which is
+not linear. No false collision is known from it. A map over `EX` had to be given
+to `from_ring`, and no file held one.
+
+**Found** by the audit of `0.10.0rc11`.
+
+**Now:** the constructors compare the names, MAP-5. `tests/test_polynomial_map.py`
+holds the cases.

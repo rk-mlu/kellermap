@@ -106,7 +106,9 @@ ZZ[T]
 
 A parameter of the coefficient domain is a symbol. A coefficient such as `pi`
 or `sin(T)` is held as an expression, over the domain `EX`. `from_ring` refuses
-a domain whose parameters are not symbols, MAP-5:
+a domain whose parameters are not symbols, MAP-5. It also refuses SymPy's
+`FiniteExtension`. An algebraic field such as `QQ.algebraic_field(sp.sqrt(2))`
+takes its place:
 
 ```python
 >>> PolynomialMap((x, y), (x + sp.pi * y**2, y)).ring.domain

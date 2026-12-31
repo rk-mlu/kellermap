@@ -53,9 +53,9 @@ from ..canonical import agree
 from ..collision import Collision
 from ..context import ReductionContext
 from ..errors import InvariantError, VerificationError, shown
-from ..polynomial_map import PolynomialMap
+from ..polynomial_map import PolynomialMap, names_in_use
 from ..reduction import Provenance
-from ..variables import FixedVariableFactory, VariableFactory, reserved_names
+from ..variables import FixedVariableFactory, VariableFactory
 from .grading import homogeneous_part, scaled_displacement, squared_terms
 
 FILTRATION_DEGREE = 2
@@ -106,7 +106,7 @@ class HomogenizationStep:
         # would then let two coordinates denote one generator. Against the
         # reserved names and not only the coordinates: a parameter of the
         # coefficient domain is taken as well.
-        if variable.name in reserved_names(source.ring):
+        if variable.name in names_in_use(source, source.ring):
             raise InvariantError(
                 "HOM-4",
                 f"The variable {variable.name} is already in use by the source.",

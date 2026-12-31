@@ -58,7 +58,7 @@ whenever it is read, and the milestone paragraphs below carry the history.
 
 **Milestone `0.10`, open.** The milestone adds three obligations. COL-8 came in
 work package 8.1 and was extended in work packages 10.1 and 11.2. MAP-5 came in
-work package 15.1, and COL-9 in work package 15.3. All of them carry the
+work package 15.1 and was extended in work package 16.1, and COL-9 in work package 15.3. All of them carry the
 `[0.10]` marker and are implemented. Until
 `0.10.0rc3` the milestone added none. It amends eleven places, and each
 amendment says so where it stands: CHK-8 no longer counts its chains, "Files
@@ -1143,6 +1143,8 @@ Enforced at construction, and by conversion rather than by inspection: `P` and
 `Q` are converted into `source.ring` and stored as elements of it. Since the
 fresh variables are not generators of that ring, a factor mentioning one cannot
 be built at all, and BCW-3 has no verify-time code — the same shape as COL-4.
+Over `EX` the conversion takes a fresh variable for a coefficient. There the
+constructor compares the names as well, MAP-5.
 
 The conversion settles three questions at once that a check on symbol names
 answered badly or not at all. A factor must be a polynomial, so `1/x` is
@@ -5255,9 +5257,13 @@ MAP-2. Both have to be the same map. SymPy treats the parameters of a
 coefficient domain as independent, whatever they are. So `PolynomialMap`
 requires the following, at every level of the domain:
 
+- The domain is built over `ZZ`, `QQ`, `ZZ_I`, `QQ_I`, `GF(n)`, an algebraic
+  field, `RR`, `CC`, `EX` or `EXRAW`, and over nothing else.
 - Every parameter is a symbol, and not an expression such as `t^2` or `pi`.
 - No two parameters have the same name.
 - No parameter has the name of a variable of the map.
+- The alias of an algebraic field, such as `zeta` for
+  `QQ.cyclotomic_field(5)`, counts as the name of a parameter.
 - A domain with parameters is not built over `EX`.
 - Over `EX`, no coefficient holds the name of a variable of the map.
 
@@ -5271,6 +5277,13 @@ built by one of the two constructors, so the result of each operation is
 checked. The data of a step is checked before that. A factor, a coefficient, a
 shift or a basis vector over `EX` that holds a variable of the map is refused
 under BCW-3, BCW-11, TRA-2 or CHC-2, as over every other domain.
+
+A step can also bring new variables. Over `EX` the ring does not show the names
+in its coefficients, so RC-4 does not see them. The constructor of a step
+compares a new variable with the names in the coefficients of the source too,
+under BCW-2, UNI-5, HOM-4, CHC-5 or SYM-5. It compares them with the names in
+the data of the step, under BCW-3 for a factor, BCW-11 for the coefficient and
+CHC-5 for a basis vector.
 
 `EX` does not decide whether an expression is zero, and it holds expressions
 that have no value. `PolynomialMap` does not refuse them; COL-9 does, for a
@@ -5287,6 +5300,15 @@ Over `QQ(x^2)` a translation became a quadratic map. An audit of `0.10.0rc10`
 found both. It proposed to compare the images in the domain in `verify()`, for
 parameters that are expressions. That leaves `components` and `determinant()`
 wrong, so the domain is refused here. `docs/errata.md` records the defect.
+
+*Extended in work package 16.1 of milestone 0.10.* The list of domains, the
+clause on the alias and the paragraph on new variables were added. SymPy writes
+an element of `FiniteExtension` with a free symbol, and the relation it
+satisfies is lost. A translation by `sqrt(2)` in this form had a collision. An
+audit of `0.10.0rc11` found it, and proposed to refuse this one type. The domains
+that are admitted are listed instead, so that a type nobody thought of is
+refused too. So the field with four elements, which SymPy has only as a
+`FiniteExtension`, is refused. `docs/errata.md` records the defects.
 
 **FAC-1 — A pivot is a unit of the coefficient domain.** The elimination in
 `factorize` divides only by units, asked of the domain with `exquo`. Over a

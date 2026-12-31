@@ -40,9 +40,14 @@ from .canonical import agree
 from .collision import Collision
 from .context import ReductionContext
 from .errors import InvariantError, VerificationError, shown
-from .polynomial_map import PolynomialMap, held_generators, widening_advice
+from .polynomial_map import (
+    PolynomialMap,
+    held_generators,
+    names_in_use,
+    widening_advice,
+)
 from .reduction import Provenance
-from .variables import VariableFactory, reserved_names
+from .variables import VariableFactory, expression_names
 
 Vector = tuple[sp.Expr, ...]
 Basis = tuple[Vector, ...]
@@ -472,12 +477,20 @@ class CompressionStep:
         # Fresh against the reserved names and not only the coordinates, as
         # everywhere else. Here it covers every generator of the target: the
         # two rings have nothing in common, and a shared name would mean two
-        # different things by one name in one chain.
-        taken = {variable.name for variable in names} & reserved_names(ring)
+        # different things by one name in one chain. The basis can hold a name
+        # over ``EX``. With the vector ``(u, 0)`` and the variable ``u`` the
+        # embedding was written ``u -> (u**2, 0)``, and it verified.
+        held = {
+            name for row in rows for entry in row for name in expression_names(entry)
+        }
+        taken = {variable.name for variable in names} & (
+            names_in_use(source, ring) | held
+        )
         if taken:
             raise InvariantError(
                 "CHC-5",
-                f"The variables {sorted(taken)} are already in use by the source.",
+                f"The variables {sorted(taken)} are already in use by the source "
+                "or by the basis.",
             )
 
         if len({variable.name for variable in names}) != len(names):

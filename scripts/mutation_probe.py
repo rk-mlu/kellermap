@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 205 probes. That sentence is held against ``PROBES`` by
+The set holds 213 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -1058,8 +1058,8 @@ PROBES: tuple[Probe, ...] = (
         "MAP-5",
         "two parameters may have one name",
         "src/kellermap/polynomial_map.py",
-        "    if not _names_are_distinct(parameters):",
-        "    if False:",
+        "    if len(names) < len(parameters) or names",
+        "    if names",
     ),
     Probe(
         "MAP-5",
@@ -1074,6 +1074,62 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap/polynomial_map.py",
         "        found.extend(domain.symbols)\n        domain = domain.dom\n",
         "        found.extend(domain.symbols)\n        break\n",
+    ),
+    Probe(
+        "MAP-5",
+        "a domain may be built over any base",
+        "src/kellermap/polynomial_map.py",
+        "    if not _is_admitted(base):",
+        "    if False:",
+    ),
+    Probe(
+        "MAP-5",
+        "the alias of an algebraic field is not a name",
+        "src/kellermap/variables.py",
+        "    if domain is not None and domain.is_AlgebraicField:",
+        "    if False:",
+    ),
+    Probe(
+        "MAP-5",
+        "an alias in a coefficient over EX is not a name",
+        "src/kellermap/variables.py",
+        "for number in numbers if number.alias is not None",
+        "for number in numbers if False",
+    ),
+    Probe(
+        "MAP-5",
+        "an alias may have the name of a parameter",
+        "src/kellermap/polynomial_map.py",
+        " or names & domain_symbol_names(base):",
+        ":",
+    ),
+    Probe(
+        "MAP-5",
+        "a new variable is compared with the ring only",
+        "src/kellermap/polynomial_map.py",
+        "(value for part in source._poly_components for value in part.values()),",
+        "(),",
+    ),
+    Probe(
+        "BCW-3",
+        "a factor over EX may hold a fresh variable",
+        "src/kellermap/bcw/step.py",
+        "            if fresh_names & held_names(value.ring.domain, value.values()):",
+        "            if False:",
+    ),
+    Probe(
+        "BCW-11",
+        "the coefficient over EX may hold a fresh variable",
+        "src/kellermap/bcw/step.py",
+        "        if fresh_names & expression_names(scalar):",
+        "        if False:",
+    ),
+    Probe(
+        "CHC-5",
+        "the basis over EX may hold a target variable",
+        "src/kellermap/compression.py",
+        "names_in_use(source, ring) | held",
+        "names_in_use(source, ring)",
     ),
     Probe(
         "MAP-5",

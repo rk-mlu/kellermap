@@ -45,6 +45,7 @@ from .variables import (
     DEFAULT_VARIABLE_FACTORY,
     VariableFactory,
     domain_symbol_names,
+    expression_names,
     reserved_names,
 )
 
@@ -485,6 +486,10 @@ def validate_ring(polynomial_ring: PolyRing) -> None:
     expression is. The map ``(V - U**2) x`` was invertible in the ring, and
     ``Collision`` accepted ``0`` and ``1`` as two points with one image. An
     audit of ``0.10.0rc10`` found it.
+
+    The base of the domain is compared with a list. ``FiniteExtension`` writes
+    the class of ``x`` modulo ``x**2 - 2`` as the symbol ``x``, and the relation
+    is lost. An audit of ``0.10.0rc11`` found it.
     """
     if not polynomial_ring.ngens:
         raise ValueError("A polynomial map needs at least one variable.")
@@ -497,6 +502,14 @@ def validate_ring(polynomial_ring: PolyRing) -> None:
 
     parameters, base = _parameters(polynomial_ring.domain)
 
+    if not _is_admitted(base):
+        raise InvariantError(
+            "MAP-5",
+            "A coefficient domain must be built over the integers, the rationals, "
+            "the Gaussian integers or rationals, a domain GF(n), an algebraic "
+            f"field, RR, CC or EX, and not over {shown(base)}.",
+        )
+
     if not all(isinstance(parameter, sp.Symbol) for parameter in parameters):
         raise InvariantError(
             "MAP-5",
@@ -504,7 +517,8 @@ def validate_ring(polynomial_ring: PolyRing) -> None:
             "The domain EX holds coefficients such as pi or sin(t).",
         )
 
-    if not _names_are_distinct(parameters):
+    names = {parameter.name for parameter in parameters}
+    if len(names) < len(parameters) or names & domain_symbol_names(base):
         raise InvariantError(
             "MAP-5",
             "The parameters of the coefficient domain must have distinct names, "
@@ -543,29 +557,65 @@ def _parameters(domain: Any) -> tuple[tuple[Any, ...], Any]:
     return tuple(found), domain
 
 
+def _is_admitted(base: Any) -> bool:
+    """Return whether an element of ``base`` and its expression are the same.
+
+    A list of what is admitted. A list of what is not would miss the next type.
+    """
+    return bool(
+        base.is_ZZ
+        or base.is_QQ
+        or base.is_ZZ_I
+        or base.is_QQ_I
+        or base.is_FiniteField
+        or base.is_AlgebraicField
+        or base.is_RR
+        or base.is_CC
+        or _holds_expressions(base)
+    )
+
+
 def _holds_expressions(domain: Any) -> bool:
     """Return whether the elements of ``domain`` are arbitrary expressions."""
     return bool(domain.is_EX or domain.is_EXRAW)
 
 
+def held_names(domain: Any, coefficients: Iterable[Any]) -> set[str]:
+    """Return the names in ``coefficients`` that ``domain`` does not show.
+
+    Only ``EX`` has them. In any other domain the parameters are symbols, and
+    ``domain_symbol_names`` returns their names.
+    """
+    if not _holds_expressions(domain):
+        return set()
+
+    return {
+        name
+        for coefficient in coefficients
+        for name in expression_names(domain.to_sympy(coefficient))
+    }
+
+
 def held_generators(ring: PolyRing, coefficients: Iterable[Any]) -> list[str]:
     """Return the generators of ``ring`` whose names occur in ``coefficients``.
 
-    Only ``EX`` can hold one. In any other domain the parameters are symbols,
-    and ``validate_ring`` compares their names.
+    ``validate_ring`` compares the names that the domain shows.
     """
-    if not _holds_expressions(ring.domain):
-        return []
-
-    names = {symbol.name for symbol in ring.symbols}
-
     return sorted(
-        {
-            symbol.name
-            for coefficient in coefficients
-            for symbol in ring.domain.to_sympy(coefficient).free_symbols
-        }
-        & names
+        held_names(ring.domain, coefficients) & {symbol.name for symbol in ring.symbols}
+    )
+
+
+def names_in_use(source: PolynomialMap, ring: PolyRing) -> frozenset[str]:
+    """Return the names a new variable of a step from ``source`` must not take.
+
+    The reserved names of the ring, and over ``EX`` the names its coefficients
+    hold. The ring alone does not show those. The caller passes ``source.ring``,
+    since each reading of it is a new copy.
+    """
+    return reserved_names(ring) | held_names(
+        ring.domain,
+        (value for part in source._poly_components for value in part.values()),
     )
 
 

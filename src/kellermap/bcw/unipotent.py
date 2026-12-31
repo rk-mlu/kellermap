@@ -50,9 +50,9 @@ from ..collision import Collision
 from ..context import ReductionContext
 from ..elementary import ElementaryAutomorphism, ElementaryFactor
 from ..errors import InvariantError, VerificationError, shown
-from ..polynomial_map import PolynomialMap
+from ..polynomial_map import PolynomialMap, names_in_use
 from ..reduction import Provenance
-from ..variables import FixedVariableFactory, VariableFactory, reserved_names
+from ..variables import FixedVariableFactory, VariableFactory
 from .grading import homogeneous_part, scaled_displacement, squared_terms
 
 FILTRATION_LEVEL = 0
@@ -127,7 +127,7 @@ class UnipotentStep:
         # would then let two coordinates denote one generator. Against the
         # reserved names and not only the coordinates: a parameter of the
         # coefficient domain is taken as well.
-        taken = set(names) & reserved_names(source.ring)
+        taken = set(names) & names_in_use(source, source.ring)
         if taken:
             raise InvariantError(
                 "UNI-5",

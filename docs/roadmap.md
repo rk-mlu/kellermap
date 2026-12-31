@@ -1634,6 +1634,46 @@ the constructor knows no map. The price was put to the maintainer before: a
 coefficient such as `erf(1)` is refused in a collision, because nothing here
 shows that it has a value. The other domains are not concerned.
 
+### The audit of the eleventh candidate
+
+`0.10.0rc11` was tagged after WP 15.3. Its audit found the four findings before
+it corrected and recomputed the rank table, the hulls, the certificate files and
+the intervals without a defect. A test of its own compared COL-9 with 225
+decisions, and all of them were right. It advised against a release. All four
+findings were confirmed.
+
+| finding | defect | since |
+| ---: | --- | --- |
+| A | SymPy writes a residue class of a `FiniteExtension` as a free symbol, so a false collision of a translation is accepted | `0.9.0` |
+| B | over `EX` the library divides by an expression that is zero, so the zero map is normalized to the identity, and a hull has a dimension too many | `0.9.0` |
+| C | a target variable of a compression can stand in the basis or in a coefficient of the source | `0.9.0` |
+| D | a factor of a `BCWStep` can hold a fresh variable, and the constructor accepts it | `0.9.0` |
+
+`0.9.0` has B, C and D for a map that is given to `from_ring` over `EX`. The
+constructor from expressions did not use `EX` before WP 15.1. So WP 15.1 made
+these three easier to reach.
+
+### The packages of the twelfth candidate
+
+**WP 16.1** corrects findings A, C and D, and **WP 16.2** finding B.
+
+WP 16.1 is done. MAP-5 lists the domains that a map can be built over, and it
+says that a new variable is compared with the names in the coefficients and in
+the data of a step. The audit proposed to refuse `FiniteExtension` alone. When
+its findings were checked, an algebraic field turned up that has an alias with
+the name of a variable. SymPy then stopped with a `TypeError` when a value was
+put in. The alias counts as a name now. The check of the names is one function
+for all five steps that bring variables, and not one for the two of the audit.
+
+The price is the field with four elements and its like. SymPy has them only as
+a `FiniteExtension`. No map of this project is over one.
+
+One case is left as it is. `AlgebraicNumber` takes a polynomial and a root from
+its caller and does not compare them, so a field can be built in which the square
+of `sqrt(3)` is `2`. A search for a false collision over such a field found none,
+because COL-3 and COL-4 refused each one that was tried. The object contradicts
+itself before a map is built from it.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1648,6 +1688,7 @@ them are done. The audit of `0.10.0rc7` led to WP 12.1 and WP 12.2, and
 both are done. The audit of `0.10.0rc8` led to WP 13.1 to WP 13.3, and all of
 them are done. The audit of `0.10.0rc9` led to WP 14.1, and it is done.
 The audit of `0.10.0rc10` led to WP 15.1 to WP 15.3, and all of them are done.
+The audit of `0.10.0rc11` led to WP 16.1 and WP 16.2. WP 16.1 is done.
 
 What a reviewer of `0.10.0rc11` should read first. The section "The audit of the
 tenth candidate" with its table of findings, and the paragraphs of WP 15.1 to

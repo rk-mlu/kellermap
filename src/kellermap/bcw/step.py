@@ -65,9 +65,15 @@ from ..canonical import agree, canonical
 from ..collision import Collision
 from ..elementary import ElementaryAutomorphism, ElementaryFactor
 from ..errors import InvariantError, VerificationError, shown
-from ..polynomial_map import PolynomialMap, to_coefficient, to_polynomial
+from ..polynomial_map import (
+    PolynomialMap,
+    held_names,
+    names_in_use,
+    to_coefficient,
+    to_polynomial,
+)
 from ..reduction import Provenance
-from ..variables import FixedVariableFactory, reserved_names
+from ..variables import FixedVariableFactory, expression_names
 
 ONE = sp.Integer(1)
 """The coefficient a step carries unless it is given another. See BCW-11."""
@@ -297,17 +303,31 @@ class BCWStep:
         # would then let two coordinates denote the same generator.
         # Against the reserved names and not only against the coordinates: a
         # parameter of the coefficient domain is taken as well.
-        taken = {symbol.name for symbol in fresh} & reserved_names(source.ring)
+        fresh_names = {symbol.name for symbol in fresh}
+        taken = fresh_names & names_in_use(source, source.ring)
         if taken:
             raise InvariantError(
                 "BCW-2",
                 f"The variables {sorted(taken)} are already in use by the source.",
+            )
+        if fresh_names & expression_names(scalar):
+            raise InvariantError(
+                "BCW-11",
+                f"The coefficient {shown(scalar)} holds a fresh variable; it is a "
+                "constant.",
             )
 
         values = tuple(
             _slot_value(source, name, slot)
             for name, slot in (("P", slots[0]), ("Q", slots[1]))
         )
+        # Over ``EX`` the conversion takes a fresh variable for a coefficient.
+        for name, value in zip("PQ", values, strict=True):
+            if fresh_names & held_names(value.ring.domain, value.values()):
+                raise InvariantError(
+                    "BCW-3",
+                    f"{name} holds a fresh variable; got {shown(value.as_expr())}.",
+                )
 
         # BCW-12. Two Fresh slots may name the same variable, in which case G
         # subtracts a square, but they must carry the same factor: one
@@ -591,10 +611,9 @@ class BCWStep:
     def _verify_generators(self) -> None:
         """BCW-2.
 
-        BCW-3 does not appear here. ``P`` and ``Q`` are stored as elements of
-        the source's ring, whose generators are the source's variables, so a
-        factor mentioning a fresh variable cannot be built in the first place
-        -- the same reasoning as COL-4, and stronger than reporting it later.
+        BCW-3 does not appear here. The constructor converts ``P`` and ``Q``
+        into the source's ring, and over ``EX`` it also compares the names in
+        their coefficients, so a factor with a fresh variable cannot be built.
         """
         if self._target.dimension != self._source.dimension + self.m:
             raise VerificationError(

@@ -57,9 +57,9 @@ from .canonical import agree
 from .collision import Collision
 from .context import ReductionContext
 from .errors import InvariantError, VerificationError, shown
-from .polynomial_map import PolynomialMap, widening_advice
+from .polynomial_map import PolynomialMap, names_in_use, widening_advice
 from .reduction import Provenance
-from .variables import VariableFactory, reserved_names
+from .variables import VariableFactory
 
 
 def _field(source: PolynomialMap) -> None:
@@ -189,7 +189,9 @@ class SymmetricLiftStep:
                 "SYM-5", "The variables of the target must be distinct."
             )
 
-        taken = {variable.name for variable in names} & reserved_names(source.ring)
+        taken = {variable.name for variable in names} & names_in_use(
+            source, source.ring
+        )
         if taken:
             raise InvariantError(
                 "SYM-5",

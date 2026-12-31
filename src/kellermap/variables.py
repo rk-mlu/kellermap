@@ -70,8 +70,24 @@ class VariableFactory(Protocol):
         ...
 
 
+def expression_names(value: sp.Expr) -> set[str]:
+    """Return the names that ``value`` is written with.
+
+    An ``AlgebraicNumber`` can have an alias. It is written as that alias, and
+    SymPy does not count it among the free symbols.
+    """
+    numbers = value.atoms(sp.AlgebraicNumber)
+
+    return {symbol.name for symbol in value.free_symbols} | {
+        number.alias.name for number in numbers if number.alias is not None
+    }
+
+
 def domain_symbol_names(domain: Any) -> frozenset[str]:
     """Return the names of every indeterminate in ``domain``, at every level.
+
+    The alias of an algebraic field is among them, since its elements are
+    written with it. ``QQ.cyclotomic_field(5)`` has the alias ``zeta``.
 
     Coefficient domains nest: over ``QQ[X3][S]`` the symbol ``S`` sits at the
     top and ``X3`` one level down. Looking only at ``domain.symbols`` finds
@@ -89,6 +105,9 @@ def domain_symbol_names(domain: Any) -> frozenset[str]:
             if isinstance(symbol, sp.Symbol)
         )
         domain = getattr(domain, "dom", None)
+
+    if domain is not None and domain.is_AlgebraicField:
+        names |= expression_names(domain.ext)
 
     return frozenset(names)
 

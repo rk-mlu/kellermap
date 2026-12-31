@@ -5,6 +5,7 @@ import random
 import pytest
 import sympy as sp
 from sympy.combinatorics import Permutation
+from sympy.polys.agca.extensions import FiniteExtension
 
 from kellermap import (
     Certificate,
@@ -16,9 +17,10 @@ from kellermap import (
     Transvection,
     examples,
 )
-from kellermap.bcw import BCWStep, Fresh
+from kellermap.bcw import BCWStep, Fresh, HomogenizationStep, UnipotentStep
 from kellermap.canonical import agree
 from kellermap.errors import InvariantError, VerificationError
+from kellermap.lift import SymmetricLiftStep
 from kellermap.polynomial_map import determinant_without_division
 from kellermap.reduction import LinearStep
 from kellermap.variables import IndexedVariableFactory
@@ -1478,7 +1480,22 @@ def tower(inner: sp.Symbol, middle: sp.Symbol, outer: sp.Symbol) -> object:
     return sp.QQ[inner][middle][outer]
 
 
+def root_of_two(name: sp.Symbol, base: object = sp.QQ) -> object:
+    """``base[name]/(name**2 - 2)``, whose elements are written with ``name``."""
+    return FiniteExtension(sp.Poly(name**2 - 2, name, domain=base))
+
+
 REFUSED_DOMAINS = {
+    "a residue class with the name of the variable": root_of_two(p),
+    "a residue class with another name": root_of_two(q),
+    "a residue class below a parameter": root_of_two(q)[s],
+    "a residue class below a fraction field": root_of_two(q).frac_field(s),
+    "the field with four elements": FiniteExtension(sp.Poly(q**2 + q + 1, modulus=2)),
+    "an alias with the name of the variable": sp.QQ.cyclotomic_field(5, alias="p"),
+    "an alias of a sum": sp.QQ.algebraic_field(
+        sp.AlgebraicNumber(sp.sqrt(2), alias="p"), sp.sqrt(3)
+    ),
+    "an alias with the name of a parameter": sp.QQ.cyclotomic_field(5, alias="q")[q],
     "an expression that holds the variable": sp.QQ.frac_field(p**2),
     "an expression that holds it, polynomials": sp.QQ[p**2],
     "two dependent expressions": sp.QQ.frac_field(q, q**2),
@@ -1507,6 +1524,14 @@ def test_MAP5_refuses_a_domain_whose_parameters_can_coincide(name: str) -> None:
         sp.QQ.frac_field(q, s),
         tower(q, s, sp.Symbol("w")),
         sp.QQ.algebraic_field(sp.sqrt(2))[q],
+        sp.QQ.cyclotomic_field(5, alias="s")[q],
+        sp.ZZ,
+        sp.ZZ_I,
+        sp.QQ_I,
+        sp.GF(4),
+        sp.RR,
+        sp.CC,
+        sp.EXRAW,
         sp.EX,
         sp.GF(5)[q],
     ],
@@ -1635,3 +1660,74 @@ def test_an_invertible_map_has_no_collision_that_verifies() -> None:
     assert F.determinant() == s - q**2
     with pytest.raises(VerificationError, match=r"\[COL-3\]"):
         Certificate(F, ((0, Collision(((0,), (1,)), (0,))),)).verify()
+
+
+def test_a_translation_by_a_root_has_no_collision() -> None:
+    """The case of the audit over ``FiniteExtension``, over the field that
+    takes its place. There ``sqrt(2)`` and ``-sqrt(2)`` have two images, and
+    the square has one."""
+    root = sp.sqrt(2)
+    field = sp.QQ.algebraic_field(root)
+    ring, generator = sp.ring((p,), field)
+    F = PolynomialMap.from_ring(ring, (generator - ring.ground_new(field.unit),))
+    square = PolynomialMap.from_ring(ring, (generator**2,))
+
+    with pytest.raises(VerificationError, match=r"\[COL-3\]"):
+        Collision.at(F, ((root,), (-root,)))
+    assert Collision.at(square, ((root,), (-root,))).image == (2,)
+
+
+u, v = sp.symbols("u v")
+root_u = sp.sqrt(2) * u
+"""A coefficient over ``EX`` with the name of a new variable."""
+
+
+@pytest.mark.parametrize("name", ["u", "v"])
+def test_a_new_variable_over_EX_is_not_in_a_coefficient_of_the_source(  # noqa: N802
+    name: str,
+) -> None:
+    """For each of the five steps that bring variables. The map holds ``u``,
+    and with the variable ``v`` nothing is refused."""
+    new = sp.Symbol(name)
+    others = sp.symbols("w1:4")
+    F = PolynomialMap((p, q), (p + sp.sin(u) * q**3, q))
+    assert F.ring.domain == sp.EX
+    line = PolynomialMap((others[0],), (others[0],))
+    builds = {
+        "BCW-2": lambda: BCWStep(F, F, 0, Fresh(p, new), Fresh(q, others[0])),
+        "UNI-5": lambda: UnipotentStep(F, F, (others[0], new)),
+        "HOM-4": lambda: HomogenizationStep(F, F, new),
+        "CHC-5": lambda: CompressionStep(F, line, ((1, 0),), (new,)),
+        "SYM-5": lambda: SymmetricLiftStep(F, F, (*others, new)),
+    }
+
+    for obligation, build in builds.items():
+        if name == "v":
+            build()
+            continue
+        with pytest.raises(InvariantError, match=rf"\[{obligation}\] .*u.* in use"):
+            build()
+
+
+def test_a_new_variable_over_EX_is_not_in_the_data_of_a_step() -> None:  # noqa: N802
+    """``u`` is refused in each place, and ``s`` is a constant there."""
+    F = PolynomialMap((p, q), (p + sp.pi * p**2 * q**2, q))
+    left, right = Fresh(p**2, u), Fresh(q**2, v)
+    target = BCWStep.build(F, 0, left, right, coefficient=sp.pi).target
+
+    with pytest.raises(InvariantError, match=r"\[BCW-3\] P holds"):
+        BCWStep(F, target, 0, Fresh(u * p**2, u), right, coefficient=sp.pi)
+    with pytest.raises(InvariantError, match=r"\[BCW-3\] Q holds"):
+        BCWStep(F, target, 0, left, Fresh(sp.sin(u) * q**2, v), coefficient=sp.pi)
+    with pytest.raises(InvariantError, match=r"\[BCW-11\] .* fresh variable"):
+        BCWStep(F, target, 0, left, right, coefficient=root_u)
+    BCWStep.build(F, 0, Fresh(s * p**2, u), right, coefficient=s).verify()
+
+    G = PolynomialMap((p, q), (p + sp.pi * q**3, q))
+    ring, generator = sp.ring((u,), sp.EX)
+    line = PolynomialMap.from_ring(ring, (generator,))
+    alias = sp.AlgebraicNumber(sp.sqrt(2), alias="u")
+    for entry in (u, sp.sin(u), sp.Symbol("u", real=True), alias):
+        with pytest.raises(InvariantError, match=r"\[CHC-5\] .*'u'.* basis"):
+            CompressionStep(G, line, ((entry, 0),), (u,))
+    CompressionStep(G, line, ((s, 0),), (u,)).verify()
