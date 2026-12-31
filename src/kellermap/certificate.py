@@ -44,7 +44,7 @@ from .collision import Collision
 from .compression import CompressionStep
 from .descent import DescentStep
 from .elementary import ElementaryAutomorphism, ElementaryFactor
-from .errors import InvariantError, VerificationError
+from .errors import InvariantError, VerificationError, shown
 from .lift import SymmetricLiftStep
 from .linear import (
     Dilation,
@@ -387,7 +387,9 @@ def _describe(domain: Any, location: str) -> Descriptor:
         base = _describe(domain.domain, location)
         if base not in BASES:
             _refuse(
-                "FMT-5", location, f"The domain {domain} is not over one of {BASES}."
+                "FMT-5",
+                location,
+                f"The domain {shown(domain)} is not over one of {BASES}.",
             )
         inner = domain.ring if domain.is_PolynomialRing else domain.field
         return {
@@ -396,7 +398,9 @@ def _describe(domain: Any, location: str) -> Descriptor:
             "order": _order(inner.order, location),
         }
 
-    _refuse("FMT-5", location, f"The domain {domain} is not one a file can hold.")
+    _refuse(
+        "FMT-5", location, f"The domain {shown(domain)} is not one a file can hold."
+    )
 
 
 def _number(value: Any) -> str:
@@ -621,7 +625,7 @@ def _collision_domain(
         "FMT-5",
         location,
         "No domain a file can hold contains the coordinates of this collision "
-        f"and the domain {polynomial_map.ring.domain} of its map.",
+        f"and the domain {shown(polynomial_map.ring.domain)} of its map.",
     )
 
 

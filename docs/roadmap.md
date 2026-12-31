@@ -1600,6 +1600,7 @@ No file holds such a domain, and the maps of this project do not use one.
 ### The packages of the eleventh candidate
 
 **WP 15.1** corrects findings A and B, and **WP 15.2** findings C and D.
+**WP 15.3** closes the case that WP 15.1 left open.
 
 WP 15.1 is done. MAP-5 in `docs/contracts.md` says which coefficient domains a
 map can have, and the constructors refuse the others. The patch of the audit
@@ -1620,6 +1621,15 @@ a value. Nothing asks this of a coefficient of the map. A coefficient such as
 `1/(sin(1)^2 + cos(1)^2 - 1)` has none, since its denominator is zero, and a
 collision of such a map is accepted. `0.9.0` accepts it too.
 
+WP 15.2 is done. Every message writes a coefficient domain and its
+characteristic through `shown`, and `tests/test_errors.py` no longer takes them
+for safe. Finding C needed no change of `dumps`. Since WP 15.1 a map with `pi`
+is over `EX`, which FMT-5 refuses. SymPy writes a domain in some of its own
+computations, and an error there is still its own, STEP-1 says so.
+
+WP 15.3 will ask for a proof that a coefficient of the map has a value, before a
+collision is accepted.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1633,7 +1643,7 @@ done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and all of
 them are done. The audit of `0.10.0rc7` led to WP 12.1 and WP 12.2, and
 both are done. The audit of `0.10.0rc8` led to WP 13.1 to WP 13.3, and all of
 them are done. The audit of `0.10.0rc9` led to WP 14.1, and it is done.
-The audit of `0.10.0rc10` led to WP 15.1 and WP 15.2. WP 15.1 is done.
+The audit of `0.10.0rc10` led to WP 15.1 to WP 15.3. The first two are done.
 
 What a reviewer of `0.10.0rc10` should read first. The candidate differs from
 `0.10.0rc9` in one work package, and the audit of `0.10.0rc9` asked for a check

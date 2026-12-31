@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 199 probes. That sentence is held against ``PROBES`` by
+The set holds 202 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -1310,6 +1310,27 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap/collision.py",
         "{shown(tuple(value))}",
         "{tuple(value)}",
+    ),
+    Probe(
+        "STEP-1",
+        "the message of COL-7 writes the characteristic without shown",
+        "src/kellermap/collision.py",
+        "{shown(characteristic)}",
+        "{characteristic}",
+    ),
+    Probe(
+        "STEP-1",
+        "the message of FMT-5 writes the domain without shown",
+        "src/kellermap/certificate.py",
+        "The domain {shown(domain)} is not one",
+        "The domain {domain} is not one",
+    ),
+    Probe(
+        "STEP-1",
+        "the advice to widen writes the field without shown",
+        "src/kellermap/polynomial_map.py",
+        "{shown(widened)}",
+        "{widened}",
     ),
     Probe(
         "STEP-1",

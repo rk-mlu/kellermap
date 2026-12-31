@@ -50,6 +50,7 @@ from sympy.polys.polyerrors import (
 from sympy.polys.rings import PolyElement, PolyRing
 
 from .elementary import ElementaryFactor
+from .errors import shown
 from .polynomial_map import (
     PolynomialMap,
     clone_ring,
@@ -89,7 +90,7 @@ def field_ring(ring: PolyRing) -> PolyRing:
     widened = field_of_fractions(ring.domain)
     if widened is None:
         raise ValueError(
-            f"The coefficient domain {ring.domain} has no field of fractions, "
+            f"The coefficient domain {shown(ring.domain)} has no field of fractions, "
             f"so there is nothing to widen it to."
         )
 
@@ -188,8 +189,8 @@ def _convert(ring: PolyRing, coefficient: sp.Expr | Any) -> Any:
     except (CoercionFailed, sp.SympifyError, TypeError, ValueError) as error:
         raise ValueError(
             _NOT_IN_DOMAIN.format(
-                coefficient=coefficient,
-                domain=ring.domain,
+                coefficient=shown(coefficient),
+                domain=shown(ring.domain),
                 advice=widening_advice(ring.domain),
             )
         ) from error
@@ -425,8 +426,8 @@ class Dilation(LinearFactor):
         ) as error:
             raise ValueError(
                 _NOT_IN_DOMAIN.format(
-                    coefficient=f"1/{owned.domain.to_sympy(value)}",
-                    domain=owned.domain,
+                    coefficient=f"1/{shown(owned.domain.to_sympy(value))}",
+                    domain=shown(owned.domain),
                     advice=widening_advice(owned.domain),
                 )
             ) from error
@@ -1055,7 +1056,7 @@ def _bring_unit_pivot(
         ):
             raise ValueError("The matrix is singular and does not lie in GL_n(k).")
         raise ValueError(
-            f"No unit pivot was reached in column {column} over {domain}. "
+            f"No unit pivot was reached in column {column} over {shown(domain)}. "
             "Either the matrix is not invertible there, or it is and this "
             "elimination did not find the row combination that shows it: over "
             "a domain that is not a field the search is bounded. See FAC-2."

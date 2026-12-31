@@ -150,7 +150,7 @@ def _coerce_factor(
         raise InvariantError(
             "BCW-3",
             f"{name} must be a polynomial over the coefficient domain "
-            f"{source.ring.domain} in the variables "
+            f"{shown(source.ring.domain)} in the variables "
             f"{tuple(str(v) for v in source.variables)}; got {shown(factor)}.",
         ) from error
 
@@ -171,7 +171,7 @@ def _coerce_coefficient(source: PolynomialMap, coefficient: sp.Expr) -> sp.Expr:
         raise InvariantError(
             "BCW-11",
             f"The coefficient {shown(coefficient)} does not lie in the coefficient "
-            f"domain {domain}; it scales a product and is not part of one.",
+            f"domain {shown(domain)}; it scales a product and is not part of one.",
         ) from error
 
     if value == 0:

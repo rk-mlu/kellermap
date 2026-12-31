@@ -249,12 +249,12 @@ def clone_domain(domain: Any) -> Any:
     if domain.is_FractionField:
         field = getattr(domain, "field", None)
         if field is None:
-            raise ValueError(_UNSUPPORTED_DOMAIN.format(domain=domain))
+            raise ValueError(_UNSUPPORTED_DOMAIN.format(domain=shown(domain)))
         return clone_domain(domain.dom).frac_field(*domain.symbols, order=field.order)
 
     sparse_ring = getattr(domain, "ring", None)
     if sparse_ring is None:
-        raise ValueError(_UNSUPPORTED_DOMAIN.format(domain=domain))
+        raise ValueError(_UNSUPPORTED_DOMAIN.format(domain=shown(domain)))
 
     return clone_domain(domain.dom).poly_ring(*domain.symbols, order=sparse_ring.order)
 
@@ -430,7 +430,7 @@ def widening_advice(domain: Any) -> str:
     if widened is None or widened == domain:
         return ""
 
-    return f" over_field() moves a map to {widened}."
+    return f" over_field() moves a map to {shown(widened)}."
 
 
 def _normalized(element: PolyElement) -> PolyElement:

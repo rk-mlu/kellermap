@@ -248,7 +248,7 @@ def searched_domain(
         if argument.ring.domain != over:
             raise VerificationError(
                 "DOM-2",
-                f"the {name} lies over {argument.ring.domain}, "
+                f"the {name} lies over {shown(argument.ring.domain)}, "
                 f"and the search was asked for {over}",
             )
 
@@ -323,5 +323,5 @@ def polynomials_over(
             raise VerificationError(
                 "DOM-2",
                 f"the pool value {named}has coefficients outside "
-                f"{ring.domain}; got {shown(value)}",
+                f"{shown(ring.domain)}; got {shown(value)}",
             ) from exc

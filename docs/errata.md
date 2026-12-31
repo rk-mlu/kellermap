@@ -1535,3 +1535,22 @@ holds the cases.
 
 **Worth keeping:** two parameters are independent only if nothing relates what
 they are written as.
+
+## A message failed at the coefficient domain, and the obligation was lost
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** `verify()` raises
+`VerificationError`, which names the obligation. FMT-5 there: "Writing a map or
+a collision over any other domain is refused and cites this obligation."
+
+**True:** the message wrote the domain, and that can fail. The text of a finite
+field holds its prime, and Python does not write an integer of more than 4300
+digits. COL-7 and other refusals then ended with a `ValueError` that names
+nothing. `dumps` stopped with an `AttributeError` at the map `x^2 + pi`, because
+it asked `pi` for its name. Nothing false was accepted.
+
+**Found** by the audit of `0.10.0rc10`. The entry on values that are too long to
+write is the same defect. It was corrected for computed values, and domains were
+listed as safe.
+
+**Now:** a message writes a note in place of such a domain, STEP-1, and `dumps`
+cites FMT-5. `tests/test_errors.py` reads the source of every message for it.

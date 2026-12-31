@@ -365,7 +365,7 @@ class LinearStep:
         if inverse is None:
             raise ValueError(
                 "The linear part at the origin does not factor over "
-                f"{source.ring.domain}, so Proposition (1.1) does not apply "
+                f"{shown(source.ring.domain)}, so Proposition (1.1) does not apply "
                 "here: it is singular, or its determinant is not a unit of "
                 "the domain, or it is invertible and the bounded search of "
                 "FAC-2 did not reach a unit pivot."
@@ -549,7 +549,7 @@ class LinearStep:
                 "LIN-6",
                 "The linear part of the source at the origin has determinant "
                 f"{shown(domain.to_sympy(determinant))}, which is not a unit of "
-                f"{domain}, so Proposition (1.1) does not apply to it.",
+                f"{shown(domain)}, so Proposition (1.1) does not apply to it.",
             )
 
         declared = _domain_matrix(ring, sp.Matrix(self._transformation.matrix(ring)))
@@ -727,7 +727,7 @@ class TranslationStep:
                 raise InvariantError(
                     "TRA-2",
                     f"Entry {position} of the shift, {shown(entry)}, does not lie in "
-                    f"the coefficient domain {domain}; a translation is by a "
+                    f"the coefficient domain {shown(domain)}; a translation is by a "
                     "constant, and an entry involving a generator would not "
                     "have the identity as its Jacobian.",
                 ) from error

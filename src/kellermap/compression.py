@@ -157,7 +157,7 @@ def _field(source: PolynomialMap, obligation: str | None) -> Domain:
 
     if not domain.is_Field:
         complaint = (
-            f"The coefficient domain is {domain}, which is not a field. The "
+            f"The coefficient domain is {shown(domain)}, which is not a field. The "
             f"hull divides by a pivot and by d!, so it needs one."
             f"{widening_advice(domain)}"
         )
@@ -169,8 +169,8 @@ def _field(source: PolynomialMap, obligation: str | None) -> Domain:
         # branch above asks WID-2 rather than always advising, which is where
         # ``Z/4Z`` was told to widen to a field that does not exist.
         complaint = (
-            f"The coefficient domain is {domain}, of characteristic "
-            f"{domain.characteristic()}. The polarization divides by d!, which "
+            f"The coefficient domain is {shown(domain)}, of characteristic "
+            f"{shown(domain.characteristic())}. The polarization divides by d!, which "
             "needs characteristic zero."
         )
 
@@ -203,8 +203,8 @@ def _to_domain(vector: Vector, domain: Domain) -> tuple[Element, ...]:
             converted.append(domain.from_sympy(sp.sympify(value)))
         except (CoercionFailed, ValueError) as failure:
             raise ValueError(
-                f"The coordinate {value} does not lie in {domain}, the "
-                f"coefficient domain of the source: {failure}"
+                f"The coordinate {shown(value)} does not lie in {shown(domain)}, the "
+                f"coefficient domain of the source: {shown(failure)}"
             ) from failure
 
     return tuple(converted)

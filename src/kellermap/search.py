@@ -37,6 +37,7 @@ from sympy.polys.rings import PolyElement
 
 from .bcw import BCWStep, Carried, Fresh
 from .bcw.step import Factor
+from .errors import shown
 from .guards import (
     counts,
     fresh_names,
@@ -605,7 +606,7 @@ def conjugate(source: PolynomialMap, signs: Sequence[sp.Expr]) -> PolynomialMap:
     entries = tuple(sp.sympify(entry) for entry in signs)
     if len(entries) != source.dimension:
         raise ValueError(
-            f"Expected {source.dimension} non-zero entries, got {entries}."
+            f"Expected {source.dimension} non-zero entries, got {shown(entries)}."
         )
 
     ring = source.ring
@@ -628,15 +629,15 @@ def conjugate(source: PolynomialMap, signs: Sequence[sp.Expr]) -> PolynomialMap:
     if scale is None:
         outside = [entry for entry in entries if _in_domain(domain, entry) is None]
         raise ValueError(
-            f"The entries {tuple(outside)} do not lie in {domain}; "
-            f"conjugating by {entries} needs every entry to."
+            f"The entries {shown(tuple(outside))} do not lie in {shown(domain)}; "
+            f"conjugating by {shown(entries)} needs every entry to."
         )
 
     for entry, value in zip(entries, scale, strict=True):
         if value == domain.zero:
             raise ValueError(
-                f"The entry {entry} is zero in {domain}, so the diagonal "
-                f"{entries} is not invertible there."
+                f"The entry {shown(entry)} is zero in {shown(domain)}, so the diagonal "
+                f"{shown(entries)} is not invertible there."
             )
 
     # Asked of the domain, since ``0.7.0rc8``, and not by testing the entry
@@ -658,8 +659,8 @@ def conjugate(source: PolynomialMap, signs: Sequence[sp.Expr]) -> PolynomialMap:
                 ZeroDivisionError,
             ):
                 raise ValueError(
-                    f"Conjugating by {entries} over {domain} needs the "
-                    f"inverse of {entry}, which is not a unit there."
+                    f"Conjugating by {shown(entries)} over {shown(domain)} needs the "
+                    f"inverse of {shown(entry)}, which is not a unit there."
                     f"{widening_advice(domain)}"
                 ) from None
 

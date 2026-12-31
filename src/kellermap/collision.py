@@ -348,8 +348,8 @@ def _characteristic_zero(domain: Any) -> None:
     if characteristic != 0:
         raise VerificationError(
             "COL-7",
-            f"The coefficient domain is {domain}, of characteristic "
-            f"{characteristic}. A collision holds its points as expressions "
+            f"The coefficient domain is {shown(domain)}, of characteristic "
+            f"{shown(characteristic)}. A collision holds its points as expressions "
             "and decides their distinctness there, which is a "
             "characteristic-zero notion, so this type is stated over "
             "characteristic zero only.",
@@ -369,7 +369,7 @@ def _exact(F: PolynomialMap, domain: Any) -> None:  # noqa: N803
     ):
         raise VerificationError(
             "COL-8",
-            f"The map has the coefficient domain {domain} and the components "
+            f"The map has the coefficient domain {shown(domain)} and the components "
             f"{shown(F.components)}. A collision is a claim of exact equality, "
             "and a map with a floating-point coefficient is evaluated by "
             "rounding, so it cannot decide one.",

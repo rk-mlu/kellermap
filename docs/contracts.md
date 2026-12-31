@@ -822,13 +822,19 @@ expression at which SymPy stops with an error. The failure keeps its obligation
 and its place. The same holds for the message of an `InvariantError`. The limit of
 the process is not changed.
 
+The text of a coefficient domain is such a value. It holds the prime of a
+finite field and the generator of an algebraic one. This is about the messages
+only. SymPy writes a domain when it computes, for instance in a conversion that
+fails, and its own error is then the error of the call.
+
 *Added in work package 7.2 of milestone 0.10.* Before, such a value made the
 message itself fail with a `ValueError` that names no obligation, and
 `verify()` raised that instead. An audit of `0.10.0rc2` found it at COL-3,
 for `x^4300` at `10` and `-10` with a wrong image: every number of the file
 is short, and the image is not. LIN-6 failed the same way, on the determinant
 of a normalizing step over `ZZ`. `docs/errata.md` records it, since `0.9.0`
-shipped it.
+shipped it. *Extended to coefficient domains in work package 15.2.* An audit of
+`0.10.0rc10` found the messages of COL-7 and COL-8 that wrote one directly.
 
 **STEP-2 — Verification is pure.** `verify()` has no observable effect other
 than caching its own result. Calling it twice is equivalent to calling it once,

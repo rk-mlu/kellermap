@@ -17,6 +17,7 @@ breaks only the invariant it names.
 from __future__ import annotations
 
 import ast
+import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -25,6 +26,7 @@ import pytest
 import sympy as sp
 
 from kellermap import (
+    Certificate,
     Collision,
     CompressionStep,
     DescentStep,
@@ -35,6 +37,7 @@ from kellermap import (
     Reduction,
     SymmetricLiftStep,
     TranslationStep,
+    Transvection,
     VanishingWitness,
     VerificationError,
 )
@@ -278,13 +281,9 @@ SAFE = frozenset(
         "F.dimension",
         "FILTRATION_DEGREE",
         "FILTRATION_LEVEL",
-        "argument.ring.domain",
         "automorphism.ring.symbols",
-        "characteristic",
         "description",
         "deviating",
-        "domain",
-        "domain.characteristic()",
         "error",
         "failure",
         "failure.message",
@@ -307,14 +306,12 @@ SAFE = frozenset(
         "number",
         "over",
         "position",
-        "ring.domain",
         "ring.gens[slot.index]",
         "second",
         "self._index",
         "self._source.dimension",
         "self._source.ring.symbols",
         "self._target.dimension",
-        "self._target.ring.domain",
         "self._variable",
         "self.depth",
         "self.dimension",
@@ -326,7 +323,6 @@ SAFE = frozenset(
         "sorted(names)",
         "sorted(taken)",
         "source.dimension",
-        "source.ring.domain",
         "target.dimension",
         "tuple((str(v) for v in source.variables))",
         "variable",
@@ -337,9 +333,12 @@ SAFE = frozenset(
 )
 """What a message may write without ``shown``.
 
-Names, domains, positions and sizes, the identifier of an obligation, and the
-message of a failure, which is a text already. None of them is a value a
-polynomial computes. Everything else goes through ``shown``.
+Names, positions and sizes, the identifier of an obligation, and the message of
+a failure, which is a text already. None of them is a value a polynomial
+computes. Everything else goes through ``shown``. A domain was in this list
+until work package 15.2 of milestone 0.10. The text of a domain holds the prime
+of a finite field and the generator of an algebraic one, and both can be too
+long to write.
 """
 
 PACKAGE = Path(__file__).resolve().parent.parent / "src" / "kellermap"
@@ -384,6 +383,114 @@ def unshown(source: str) -> list[str]:
 def test_every_computed_value_in_a_message_is_shown(path: Path) -> None:
     """STEP-1. An audit of ``0.10.0rc2`` found one such message at COL-3."""
     assert unshown(path.read_text(encoding="utf-8")) == []
+
+
+def unshown_domains(source: str) -> list[str]:
+    """Return where any formatted text of ``source`` writes a domain directly.
+
+    Every message counts here, also of a ``ValueError`` and of a refusal of
+    ``dumps``, and a value passed to ``format`` as ``domain``.
+    """
+    written = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.FormattedValue):
+            written.append(node.value)
+        elif isinstance(node, ast.keyword) and node.arg == "domain":
+            written.append(node.value)
+
+    return [
+        text
+        for text in map(ast.unparse, written)
+        if re.search(r"(^|\.)domain$|characteristic|widened", text)
+        and not text.startswith("shown(")
+    ]
+
+
+@pytest.mark.parametrize(
+    "path",
+    sorted(PACKAGE.rglob("*.py")),
+    ids=lambda path: str(path.relative_to(PACKAGE)),
+)
+def test_every_domain_in_a_text_is_shown(path: Path) -> None:
+    """STEP-1. An audit of ``0.10.0rc10`` found it at COL-7 and COL-8."""
+    assert unshown_domains(path.read_text(encoding="utf-8")) == []
+
+
+def test_a_text_that_writes_a_domain_is_found() -> None:
+    """The control of the test above."""
+    source = 'f"over {ring.domain}, {domain.characteristic()}"; m.format(domain=domain)'
+
+    assert sorted(unshown_domains(source)) == [
+        "domain",
+        "domain.characteristic()",
+        "ring.domain",
+    ]
+    assert unshown_domains('f"{shown(ring.domain)}"') == []
+
+
+def too_long_a_field() -> object:
+    """An algebraic field whose generator has more digits than Python writes."""
+    if not getattr(sys, "get_int_max_str_digits", lambda: 0)():
+        pytest.skip("this process sets no limit on the conversion of integers")
+
+    field = sp.QQ.algebraic_field(sp.sqrt(2) + 10 ** sys.get_int_max_str_digits())
+    with pytest.raises(ValueError, match="Exceeds the limit"):
+        str(field)
+
+    return field
+
+
+def test_a_refusal_over_a_field_too_long_to_write_names_its_obligation() -> None:
+    """STEP-1. Before work package 15.2 each of them raised the error of
+    Python on the length of an integer, which names no obligation."""
+    field = too_long_a_field()
+    t, u, v = sp.symbols("t u v")
+    ring, first, second = sp.ring((x, y), field)
+    F = PolynomialMap.from_ring(ring, (first + second**3, second))
+    over, third, fourth = sp.ring((x, y), field[t])
+    G = PolynomialMap.from_ring(over, (third, fourth))
+
+    def cited(obligation: str, call: Callable[[], object]) -> None:
+        with pytest.raises((InvariantError, VerificationError)) as held:
+            call()
+        assert held.value.obligation == obligation
+        assert TOO_LONG in str(held.value)
+
+    cited("FMT-5", lambda: Certificate(F, ()).dumps())
+    cited("FMT-5", lambda: Certificate(G, ()).dumps())
+    cited("TRA-2", lambda: TranslationStep.build(F, (x, 0)))
+    cited("BCW-3", lambda: BCWStep.build(F, 0, Fresh(1 / y, u), Fresh(y, v)))
+    cited("SYM-4", lambda: SymmetricLiftStep.build(G))
+    with pytest.raises(ValueError, match="does not lie in the coefficient domain") as h:
+        Transvection(ring, 0, 1, sp.sqrt(3))
+    assert TOO_LONG in str(h.value)
+
+
+def test_COL7_is_named_over_a_prime_field_too_large_to_write() -> None:  # noqa: N802
+    if not hasattr(sys, "set_int_max_str_digits"):
+        pytest.skip("this version of Python sets no limit")
+    ring, first = sp.ring((x,), sp.GF(2**2281 - 1))
+    F = PolynomialMap.from_ring(ring, (first,))
+    before = sys.get_int_max_str_digits()
+
+    sys.set_int_max_str_digits(640)
+    try:
+        with pytest.raises(VerificationError) as held:
+            Collision(((0,), (1,)), (0,)).verify(F)
+    finally:
+        sys.set_int_max_str_digits(before)
+
+    assert held.value.obligation == "COL-7"
+    assert str(held.value).count(TOO_LONG) == 2
+
+
+@pytest.mark.parametrize("constant", [sp.pi, sp.sin(sp.Symbol("t")), sp.sqrt(2)])
+def test_dumps_refuses_a_map_no_file_can_hold_under_FMT5(constant: sp.Expr) -> None:  # noqa: N802
+    """It raised an ``AttributeError`` for ``pi`` until ``0.10.0rc10``."""
+    F = PolynomialMap((x,), (x**2 + constant,))
+
+    with pytest.raises(VerificationError, match=r"\[FMT-5\] in map 0 .* EX "):
+        Certificate(F, ()).dumps()
 
 
 def test_a_message_that_writes_a_determinant_is_found() -> None:

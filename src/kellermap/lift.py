@@ -89,7 +89,7 @@ def _field(source: PolynomialMap) -> None:
     if not domain.is_Field:
         raise VerificationError(
             "SYM-4",
-            f"The coefficient domain is {domain}, which is not a field. The "
+            f"The coefficient domain is {shown(domain)}, which is not a field. The "
             "lift adjoins i to a field of characteristic zero, which is the "
             f"setting of Theorem 3.{widening_advice(domain)}",
         )
@@ -97,8 +97,8 @@ def _field(source: PolynomialMap) -> None:
     if domain.characteristic() != 0:
         raise VerificationError(
             "SYM-4",
-            f"The coefficient domain is {domain}, of characteristic "
-            f"{domain.characteristic()}. The lift is stated over a subfield of "
+            f"The coefficient domain is {shown(domain)}, of characteristic "
+            f"{shown(domain.characteristic())}. The lift is stated over a subfield of "
             "the complex numbers, and adjoining i to a field of positive "
             "characteristic is a different construction.",
         )
@@ -391,7 +391,7 @@ class SymmetricLiftStep:
         if self._target.ring.domain != wanted:
             raise VerificationError(
                 "SYM-5",
-                f"The target is over {self._target.ring.domain} and the lift "
+                f"The target is over {shown(self._target.ring.domain)} and the lift "
                 f"is over {shown(wanted)}, the source's domain with i adjoined.",
             )
 
