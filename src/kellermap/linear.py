@@ -49,6 +49,7 @@ from sympy.polys.polyerrors import (
 )
 from sympy.polys.rings import PolyElement, PolyRing
 
+from .canonical import shown_together
 from .elementary import ElementaryFactor
 from .errors import shown
 from .polynomial_map import (
@@ -57,6 +58,8 @@ from .polynomial_map import (
     copy_polynomial,
     field_of_fractions,
     has_zero_divisors,
+    held_expressions,
+    holds_expressions,
     to_coefficient,
     validate_ring,
     widening_advice,
@@ -432,6 +435,15 @@ class Dilation(LinearFactor):
                 )
             ) from error
 
+        # ``EX`` has just divided by any expression that it does not see to be
+        # zero, and that is no proof. See FAC-1.
+        if holds_expressions(owned.domain) and not is_unit(owned.domain, value):
+            raise ValueError(
+                f"The coefficient {shown(owned.domain.to_sympy(value))} of a dilation "
+                "is not shown to be a unit: no choice of its parameters is found at "
+                "which it has a value other than zero. See FAC-1."
+            )
+
         object.__setattr__(self, "_ring", owned)
         object.__setattr__(self, "_index", index)
         object.__setattr__(self, "_coefficient", value)
@@ -522,6 +534,13 @@ class LinearAutomorphism:
             raise ValueError("All factors must use the same ring.")
 
         object.__setattr__(self, "factors", collected)
+
+        if not shown_together(self.held_values()):
+            raise ValueError(
+                "The factors are not shown to be invertible together: no choice of "
+                "the parameters is found at which all of them have values and no "
+                "dilation is by zero. See FAC-1."
+            )
 
     @classmethod
     def identity(cls) -> LinearAutomorphism:
@@ -647,6 +666,23 @@ class LinearAutomorphism:
             raise ValueError("The identity carries no dimension.")
 
         return self.factors[0].dimension
+
+    def held_values(self) -> list[sp.Expr]:
+        """Return what must have a value over ``EX``, and nothing elsewhere.
+
+        The coefficients of the factors, and the reciprocals of the dilations.
+        See FAC-1 and STEP-6.
+        """
+        values: list[sp.Expr] = []
+        for factor in self.factors:
+            if not isinstance(factor, Transvection | Dilation):
+                continue
+            held = held_expressions(factor._ring.domain, (factor._coefficient,))
+            values.extend(held)
+            if isinstance(factor, Dilation):
+                values.extend(1 / value for value in held)
+
+        return values
 
     @property
     def is_elementary(self) -> bool:
@@ -779,6 +815,10 @@ def is_unit(domain: Any, value: Any) -> bool:
     non-zero element answers yes, so this is the same question the elimination
     always asked there; over a ring it is the stronger one it has to ask.
 
+    Over ``EX`` the reciprocal is always found, also of an expression that is
+    zero. So the answer there is yes only if the value and its reciprocal are
+    shown to have a value at one choice of the parameters.
+
     Module-level and public since ``0.7.0rc11``, because LIN-6 asks it of a
     determinant. One answer to one question: a second unit test written in the
     verifier would be free to drift from this one, which is the defect
@@ -792,7 +832,9 @@ def is_unit(domain: Any, value: Any) -> bool:
     except (ExactQuotientFailed, CoercionFailed, NotInvertible, ZeroDivisionError):
         return False
 
-    return True
+    held = held_expressions(domain, (value,))
+
+    return shown_together((*held, *(1 / entry for entry in held)))
 
 
 def _unit_pivot_row(
@@ -1059,7 +1101,8 @@ def _bring_unit_pivot(
             f"No unit pivot was reached in column {column} over {shown(domain)}. "
             "Either the matrix is not invertible there, or it is and this "
             "elimination did not find the row combination that shows it: over "
-            "a domain that is not a field the search is bounded. See FAC-2."
+            "a domain that is not a field the search is bounded, and over EX a "
+            "unit has to be shown to be one. See FAC-1 and FAC-2."
         )
 
     if pivot != column:

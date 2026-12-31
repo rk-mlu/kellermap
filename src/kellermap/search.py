@@ -37,6 +37,7 @@ from sympy.polys.rings import PolyElement
 
 from .bcw import BCWStep, Carried, Fresh
 from .bcw.step import Factor
+from .canonical import shown_together
 from .errors import shown
 from .guards import (
     counts,
@@ -49,6 +50,7 @@ from .guards import (
 from .polynomial_map import (
     CopiedDomain,
     PolynomialMap,
+    held_expressions,
     to_polynomial,
     widening_advice,
 )
@@ -663,6 +665,15 @@ def conjugate(source: PolynomialMap, signs: Sequence[sp.Expr]) -> PolynomialMap:
                     f"inverse of {shown(entry)}, which is not a unit there."
                     f"{widening_advice(domain)}"
                 ) from None
+
+    # ``EX`` divides by an expression that is zero if it does not see that.
+    held = held_expressions(domain, scale)
+    if not shown_together((*held, *(1 / value for value in held))):
+        raise ValueError(
+            f"The entries {shown(entries)} are not shown to be units of "
+            f"{shown(domain)}: no choice of the parameters is found at which every "
+            "one of them has a value other than zero."
+        )
 
     reciprocal = [domain.exquo(domain.one, value) for value in scale]
 

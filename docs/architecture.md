@@ -401,6 +401,11 @@ map with such a coefficient is held over `EX`, whose elements are expressions.
 The domain below the parameters is one of a list, for the same reason.
 Otherwise the ring and the expressions could describe two different maps.
 
+`EX` divides by every expression that SymPy does not see to be zero. So over `EX`
+nothing is taken for a unit, and nothing is taken to have a value, unless
+`kellermap.canonical` shows it with numbers put in for the parameters. COL-9 asks
+this of a collision, STEP-6 of a step, RED-9 of a chain, and FAC-1 of a pivot.
+
 `PolyElement` inherits from `dict` and is mutable, and so is a coefficient
 that is itself a `PolyElement` — over `k[T]` the copy must therefore descend
 recursively, not stop at the top level. Therefore:
@@ -719,7 +724,7 @@ having it.
 
 None of that changes what a `Step` is. The protocol asks what a step starts
 from, what it reaches, how it got there and how to carry a collision, and
-nothing in STEP-1 to STEP-5 asks a target to extend its source or to keep its
+nothing in STEP-1 to STEP-6 asks a target to extend its source or to keep its
 domain. Seven types satisfy it and a `Reduction` holds them in one chain.
 
 ### Factor slots

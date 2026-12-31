@@ -546,6 +546,26 @@ def without_shown_value(values: Iterable[sp.Expr | Any]) -> sp.Expr | None:
     return None
 
 
+def shown_together(values: Iterable[sp.Expr | Any]) -> bool:
+    """Return whether one choice is found at which all values are shown to be one.
+
+    For STEP-6 and the clauses that ask for a unit over ``EX``. A caller that
+    needs ``c`` to be other than zero passes ``c`` and ``1/c``. An error of
+    SymPy shows nothing, so the answer is ``False`` then.
+    """
+    expressions = list(dict.fromkeys(map(sp.sympify, values)))
+    if not expressions:
+        return True
+
+    try:
+        return any(
+            len(_shown_values(expressions, chosen)) == len(expressions)
+            for chosen in _settings(expressions)
+        )
+    except Exception:  # noqa: BLE001 - nothing is shown then
+        return False
+
+
 def has_value(value: sp.Expr | Any) -> bool:
     """Return whether the value is not seen to be undefined, for COL-8.
 

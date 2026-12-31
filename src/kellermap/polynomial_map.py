@@ -29,7 +29,7 @@ obligation can fail on supplied data: MAP-5, on which rings a map may have.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from functools import cached_property
 from graphlib import CycleError, TopologicalSorter
@@ -525,7 +525,7 @@ def validate_ring(polynomial_ring: PolyRing) -> None:
             "also at different levels of the domain.",
         )
 
-    if parameters and _holds_expressions(base):
+    if parameters and holds_expressions(base):
         raise InvariantError(
             "MAP-5",
             "A coefficient domain with parameters must not be built over EX, "
@@ -571,11 +571,11 @@ def _is_admitted(base: Any) -> bool:
         or base.is_AlgebraicField
         or base.is_RR
         or base.is_CC
-        or _holds_expressions(base)
+        or holds_expressions(base)
     )
 
 
-def _holds_expressions(domain: Any) -> bool:
+def holds_expressions(domain: Any) -> bool:
     """Return whether the elements of ``domain`` are arbitrary expressions."""
     return bool(domain.is_EX or domain.is_EXRAW)
 
@@ -586,7 +586,7 @@ def held_names(domain: Any, coefficients: Iterable[Any]) -> set[str]:
     Only ``EX`` has them. In any other domain the parameters are symbols, and
     ``domain_symbol_names`` returns their names.
     """
-    if not _holds_expressions(domain):
+    if not holds_expressions(domain):
         return set()
 
     return {
@@ -606,6 +606,23 @@ def held_generators(ring: PolyRing, coefficients: Iterable[Any]) -> list[str]:
     )
 
 
+def held_expressions(domain: Any, coefficients: Iterable[Any]) -> list[sp.Expr]:
+    """Return the ``coefficients`` as expressions over ``EX``, else nothing.
+
+    These are the elements that need not have a value. See STEP-6.
+    """
+    if not holds_expressions(domain):
+        return []
+
+    return [domain.to_sympy(coefficient) for coefficient in coefficients]
+
+
+def coefficients_of(source: PolynomialMap) -> Iterator[Any]:
+    """Yield the coefficients of all components, as elements of the domain."""
+    for part in source._poly_components:
+        yield from part.values()
+
+
 def names_in_use(source: PolynomialMap, ring: PolyRing) -> frozenset[str]:
     """Return the names a new variable of a step from ``source`` must not take.
 
@@ -613,10 +630,7 @@ def names_in_use(source: PolynomialMap, ring: PolyRing) -> frozenset[str]:
     hold. The ring alone does not show those. The caller passes ``source.ring``,
     since each reading of it is a new copy.
     """
-    return reserved_names(ring) | held_names(
-        ring.domain,
-        (value for part in source._poly_components for value in part.values()),
-    )
+    return reserved_names(ring) | held_names(ring.domain, coefficients_of(source))
 
 
 def validate_coefficients(ring: PolyRing, components: Iterable[PolyElement]) -> None:

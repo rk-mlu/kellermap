@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 213 probes. That sentence is held against ``PROBES`` by
+The set holds 238 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -1065,7 +1065,7 @@ PROBES: tuple[Probe, ...] = (
         "MAP-5",
         "a domain with parameters may be built over EX",
         "src/kellermap/polynomial_map.py",
-        "    if parameters and _holds_expressions(base):",
+        "    if parameters and holds_expressions(base):",
         "    if False:",
     ),
     Probe(
@@ -1107,8 +1107,8 @@ PROBES: tuple[Probe, ...] = (
         "MAP-5",
         "a new variable is compared with the ring only",
         "src/kellermap/polynomial_map.py",
-        "(value for part in source._poly_components for value in part.values()),",
-        "(),",
+        "| held_names(ring.domain, coefficients_of(source))",
+        "",
     ),
     Probe(
         "BCW-3",
@@ -1188,7 +1188,7 @@ PROBES: tuple[Probe, ...] = (
         "FAC-2",
         "the refusal names the bound and the clause",
         "src/kellermap/linear.py",
-        '            "a domain that is not a field the search is bounded. See FAC-2."',
+        '            "unit has to be shown to be one. See FAC-1 and FAC-2."',
         '            ""',
     ),
     Probe(
@@ -1827,6 +1827,196 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap_check/_reading.py",
         '    kind = reader.string(value.get("type"))',
         '    kind = value.get("type")',
+    ),
+    Probe(
+        "STEP-6",
+        "a linear step may hold what has no value",
+        "src/kellermap/reduction.py",
+        "        verify_values(self)\n",
+        "",
+    ),
+    Probe(
+        "STEP-6",
+        "a translation may hold what has no value",
+        "src/kellermap/reduction.py",
+        "        verify_values(self)\n"
+        "\n"
+        '        object.__setattr__(self, "_verified", True)\n'
+        "\n"
+        "    def _held_data(self) -> list[sp.Expr]:\n"
+        '        """Return the data of STEP-6."""\n'
+        "        return list(self._shift)\n",
+        "\n"
+        '        object.__setattr__(self, "_verified", True)\n'
+        "\n"
+        "    def _held_data(self) -> list[sp.Expr]:\n"
+        '        """Return the data of STEP-6."""\n'
+        "        return list(self._shift)\n",
+    ),
+    Probe(
+        "STEP-6",
+        "a BCW step may hold what has no value",
+        "src/kellermap/bcw/step.py",
+        "        verify_values(self)\n",
+        "",
+    ),
+    Probe(
+        "STEP-6",
+        "a unipotent step may hold what has no value",
+        "src/kellermap/bcw/unipotent.py",
+        "        verify_values(self)\n",
+        "",
+    ),
+    Probe(
+        "STEP-6",
+        "a homogenization may hold what has no value",
+        "src/kellermap/bcw/homogenization.py",
+        "        verify_values(self)\n",
+        "",
+    ),
+    Probe(
+        "STEP-6",
+        "a symmetric lift may hold what has no value",
+        "src/kellermap/lift.py",
+        "        verify_values(self)\n",
+        "",
+    ),
+    Probe(
+        "STEP-6",
+        "a descent may hold what has no value",
+        "src/kellermap/descent.py",
+        "        verify_values(self)\n",
+        "",
+    ),
+    Probe(
+        "STEP-6",
+        "a compression may hold what has no value",
+        "src/kellermap/compression.py",
+        "        verify_values(self)\n",
+        "",
+    ),
+    Probe(
+        "STEP-6",
+        "the coefficients of the maps are not looked at",
+        "src/kellermap/reduction.py",
+        "    values = held_expressions(domain, coefficients_of(source))\n"
+        "    values += held_expressions(domain, coefficients_of(step.target))\n",
+        "    values: list[sp.Expr] = []\n",
+    ),
+    Probe(
+        "STEP-6",
+        "the data of a step are not looked at",
+        "src/kellermap/reduction.py",
+        "    return values if data is None else values + data()",
+        "    return values",
+    ),
+    Probe(
+        "STEP-6",
+        "the pivots of a basis are not looked at",
+        "src/kellermap/compression.py",
+        "            *self._echelon().held_values(),\n",
+        "",
+    ),
+    Probe(
+        "STEP-6",
+        "the message does not name an expression without a value",
+        "src/kellermap/reduction.py",
+        "    if alone is not None:",
+        "    if False:",
+    ),
+    Probe(
+        "RED-9",
+        "each step of a chain has a choice of its own",
+        "src/kellermap/reduction.py",
+        "        self._verify_values()\n",
+        "",
+    ),
+    Probe(
+        "FAC-1",
+        "a dilation over EX is by any expression that is not seen to be zero",
+        "src/kellermap/linear.py",
+        " and not is_unit(owned.domain, value):",
+        " and False:",
+    ),
+    Probe(
+        "FAC-1",
+        "the factors of an automorphism are units at different values",
+        "src/kellermap/linear.py",
+        "        if not shown_together(self.held_values()):",
+        "        if False:",
+    ),
+    Probe(
+        "FAC-1",
+        "a pivot over EX is any expression that is not seen to be zero",
+        "src/kellermap/linear.py",
+        "    return shown_together((*held, *(1 / entry for entry in held)))",
+        "    return True",
+    ),
+    Probe(
+        "FAC-1",
+        "a pivot over EX has a value and may be zero",
+        "src/kellermap/linear.py",
+        "    return shown_together((*held, *(1 / entry for entry in held)))",
+        "    return shown_together(held)",
+    ),
+    Probe(
+        "FAC-1",
+        "the reciprocal of a dilation is not looked at",
+        "src/kellermap/linear.py",
+        "                values.extend(1 / value for value in held)",
+        "                pass",
+    ),
+    Probe(
+        "CNJ-1",
+        "a diagonal entry over EX may be zero",
+        "src/kellermap/search.py",
+        "    if not shown_together((*held, *(1 / value for value in held))):",
+        "    if False:",
+    ),
+    Probe(
+        "CHC-2",
+        "the vectors of a basis over EX may be dependent",
+        "src/kellermap/compression.py",
+        "        if holds_expressions(domain) and not shown_together(\n"
+        "            (*echelon.held_values()",
+        "        if False and not shown_together(\n            (*echelon.held_values()",
+    ),
+    Probe(
+        "CHC-2",
+        "the entries of a basis have a choice of their own",
+        "src/kellermap/compression.py",
+        "held_values(), *(entry for row in rows for entry in row))",
+        "held_values(),)",
+    ),
+    Probe(
+        "CHC-8",
+        "a pivot of the hull may be zero",
+        "src/kellermap/compression.py",
+        "    if holds_expressions(domain) and not shown_together(\n        (\n",
+        "    if False and not shown_together(\n        (\n",
+    ),
+    Probe(
+        "CHC-8",
+        "the map has a choice of its own in the hull",
+        "src/kellermap/compression.py",
+        "            *held_expressions(domain, coefficients_of(source)),\n",
+        "",
+    ),
+    Probe(
+        "CHC-8",
+        "the points have a choice of their own in the hull",
+        "src/kellermap/compression.py",
+        "            *(value for point in collision.points for value in point),\n",
+        "",
+    ),
+    Probe(
+        "STEP-6",
+        "an error of SymPy is taken for a value",
+        "src/kellermap/canonical.py",
+        "    except Exception:  # noqa: BLE001 - nothing is shown then\n"
+        "        return False\n",
+        "    except Exception:  # noqa: BLE001 - nothing is shown then\n"
+        "        return True\n",
     ),
 )
 

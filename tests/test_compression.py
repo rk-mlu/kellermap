@@ -541,6 +541,20 @@ def test_transport_verifies_the_incoming_collision() -> None:
         step.transport(Collision(((0, 0, 0), (1, 0, 0)), (0, 0, 0)))
 
 
+def test_transport_verifies_its_output() -> None:
+    """STEP-3 for a supplied step whose target is wrong and was not verified.
+
+    The points are distinct in the coordinates of the basis, and the wrong map
+    sends them to two images.
+    """
+    step = CompressionStep.build(FOLD, FOLD_COLLISION)
+    assert step.transport(FOLD_COLLISION).points
+    identity = PolynomialMap.from_ring(step.target.ring, step.target.ring.gens)
+    wrong = CompressionStep(FOLD, identity, step.basis, step.variables)
+    with pytest.raises(VerificationError, match=r"\[COL-3\]"):
+        wrong.transport(FOLD_COLLISION)
+
+
 def test_transport_preserves_the_number_of_points(
     compressed: CompressionStep,
 ) -> None:

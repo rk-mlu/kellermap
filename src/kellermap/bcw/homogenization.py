@@ -54,7 +54,7 @@ from ..collision import Collision
 from ..context import ReductionContext
 from ..errors import InvariantError, VerificationError, shown
 from ..polynomial_map import PolynomialMap, names_in_use
-from ..reduction import Provenance
+from ..reduction import Provenance, verify_values
 from ..variables import FixedVariableFactory, VariableFactory
 from .grading import homogeneous_part, scaled_displacement, squared_terms
 
@@ -256,7 +256,7 @@ class HomogenizationStep:
     # ----------------------------------------------------------------------
 
     def verify(self) -> None:
-        """Check HOM-1 to HOM-8, HOM-11 and HOM-12, or raise ``VerificationError``.
+        """Check HOM-1 to HOM-8, HOM-11, HOM-12 and STEP-6, or raise an error.
 
         The source is checked first. HOM-2 and HOM-3 are the reason the step
         applies at all, and a failure there is a statement about the caller's
@@ -280,6 +280,7 @@ class HomogenizationStep:
         self._verify_filtration()
         self._verify_slice()
         self._verify_determinant()
+        verify_values(self)
 
         object.__setattr__(self, "_verified", True)
 

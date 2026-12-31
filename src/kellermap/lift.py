@@ -58,7 +58,7 @@ from .collision import Collision
 from .context import ReductionContext
 from .errors import InvariantError, VerificationError, shown
 from .polynomial_map import PolynomialMap, names_in_use, widening_advice
-from .reduction import Provenance
+from .reduction import Provenance, verify_values
 from .variables import VariableFactory
 
 
@@ -331,7 +331,7 @@ class SymmetricLiftStep:
     # ----------------------------------------------------------------------
 
     def verify(self) -> None:
-        """Check SYM-1 to SYM-6, or raise ``VerificationError``.
+        """Check SYM-1 to SYM-6 and STEP-6, or raise ``VerificationError``.
 
         SYM-7 is not among them. The determinant of the target follows from
         SYM-1 with SYM-3 and SYM-4, and on the dimensions this construction
@@ -345,6 +345,7 @@ class SymmetricLiftStep:
         self._verify_generators()
         self._verify_identity()
         self._verify_degrees()
+        verify_values(self)
 
         object.__setattr__(self, "_verified", True)
 

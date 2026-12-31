@@ -652,6 +652,25 @@ True
 
 ```
 
+Over `EX` a coefficient has to be shown to be a unit, FAC-1. SymPy does not see
+that `b` is zero here:
+
+```python
+>>> P = PolynomialMap((x, y), (x + sp.pi * y**2, y)).ring
+>>> Dilation(P, 0, sp.pi).inverse().coefficient
+1/pi
+>>> b = sp.sin(1)**2 + sp.cos(1)**2 - 1
+>>> Dilation(P, 0, b)
+Traceback (most recent call last):
+    ...
+ValueError: The coefficient -1 + cos(1)**2 + sin(1)**2 of a dilation is not shown to be a unit: no choice of its parameters is found at which it has a value other than zero. See FAC-1.
+
+```
+
+For the same reason `verify()` of a step over `EX` asks that its maps and its
+data have values, STEP-6, and a `Reduction` asks it of all its steps together,
+RED-9.
+
 This page said until `0.7.0rc11` that a map read off a paper over `ZZ` has to
 be widened first. That was true of `0.7.0rc8` and false of `0.7.0rc9`, which
 implemented the unimodular case; an audit of `0.7.0rc10` found the page still

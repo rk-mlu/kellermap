@@ -1665,7 +1665,7 @@ the name of a variable. SymPy then stopped with a `TypeError` when a value was
 put in. The alias counts as a name now. The check of the names is one function
 for all five steps that bring variables, and not one for the two of the audit.
 
-The price is the field with four elements and its like. SymPy has them only as
+The price of WP 16.1 is the field with four elements and its like. SymPy has them only as
 a `FiniteExtension`. No map of this project is over one.
 
 One case is left as it is. `AlgebraicNumber` takes a polynomial and a root from
@@ -1673,6 +1673,33 @@ its caller and does not compare them, so a field can be built in which the squar
 of `sqrt(3)` is `2`. A search for a false collision over such a field found none,
 because COL-3 and COL-4 refused each one that was tried. The object contradicts
 itself before a map is built from it.
+
+WP 16.2 is done. The audit proposed to ask for a proof that a divisor is not
+zero, in `Dilation`, in the pivots and in the hull. That is in FAC-1, CHC-2 and
+CHC-8 now, and in CNJ-1, which the proposal did not have. It is not enough. A
+translation by `1/b`, a factor `x^2/b` and a homogenization of a source with a
+coefficient `1/b` divide by nothing, and with `b = 0` they are steps between
+maps that do not exist. So STEP-6 asks for the counterpart of COL-9: one choice
+of values at which the maps, the data and the reciprocals of a step have a value.
+Every identity that `verify()` checks holds there, since `EX` calculates with
+fractions.
+
+RED-9 was not planned. The plan was to say in the text that two steps can have
+different choices. Then a chain of two scalings was tried, by `e` and by `1 - e`
+with `e` in `0` and `1`. It verified, and it went from determinant `1` to
+`e (1 - e)`, which is zero for both. So a chain asks for one choice for all its
+steps, and RED-3 is amended.
+
+The price is a refusal where SymPy and the intervals show nothing. `erf(1)` is no
+pivot now, though it is not zero. A hull with an unknown pivot is refused, and
+its true dimension is not computed. A chain over `EX` with many parameters can be
+refused if no choice is found. None of this changes a map over another domain.
+
+The probes of WP 16.2 were run without the test of the reference counts, and an
+old one was missed: `CompressionStep.transport` without the check of its output.
+RED-5 says that each step type has a control for this. The compression had none,
+and the sweeps caught the probe only because a count of the benchmark moves.
+`tests/test_compression.py` has the control now.
 
 ## Where the milestone stands
 
@@ -1688,7 +1715,7 @@ them are done. The audit of `0.10.0rc7` led to WP 12.1 and WP 12.2, and
 both are done. The audit of `0.10.0rc8` led to WP 13.1 to WP 13.3, and all of
 them are done. The audit of `0.10.0rc9` led to WP 14.1, and it is done.
 The audit of `0.10.0rc10` led to WP 15.1 to WP 15.3, and all of them are done.
-The audit of `0.10.0rc11` led to WP 16.1 and WP 16.2. WP 16.1 is done.
+The audit of `0.10.0rc11` led to WP 16.1 and WP 16.2, and both are done.
 
 What a reviewer of `0.10.0rc11` should read first. The section "The audit of the
 tenth candidate" with its table of findings, and the paragraphs of WP 15.1 to

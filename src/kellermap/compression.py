@@ -36,17 +36,20 @@ from sympy.polys.domains import Domain
 from sympy.polys.polyerrors import CoercionFailed
 from sympy.polys.rings import PolyElement, PolyRing
 
-from .canonical import agree
+from .canonical import agree, shown_together
 from .collision import Collision
 from .context import ReductionContext
 from .errors import InvariantError, VerificationError, shown
 from .polynomial_map import (
     PolynomialMap,
+    coefficients_of,
+    held_expressions,
     held_generators,
+    holds_expressions,
     names_in_use,
     widening_advice,
 )
-from .reduction import Provenance
+from .reduction import Provenance, verify_values
 from .variables import VariableFactory, expression_names
 
 Vector = tuple[sp.Expr, ...]
@@ -86,6 +89,7 @@ class _Echelon:
         self._domain = domain
         self._pivots: list[int] = []
         self._rows: list[list[Element]] = []
+        self._leading: list[Element] = []
 
     def __len__(self) -> int:
         return len(self._rows)
@@ -94,6 +98,17 @@ class _Echelon:
     def rows(self) -> tuple[tuple[Element, ...], ...]:
         """Return the reduced basis, one row per pivot."""
         return tuple(tuple(row) for row in self._rows)
+
+    def held_values(self) -> list[sp.Expr]:
+        """Return the pivots with their reciprocals over ``EX``, else nothing.
+
+        ``EX`` divides by an expression that is zero if it does not see that.
+        The vectors are independent where these values and those of the vectors
+        exist together. See FAC-1.
+        """
+        held = held_expressions(self._domain, self._leading)
+
+        return [*held, *(1 / value for value in held)]
 
     def offer(self, vector: tuple[Element, ...]) -> bool:
         """Add ``vector`` if it is independent of what is here, and say so."""
@@ -110,6 +125,7 @@ class _Echelon:
             return False
 
         leading = reduced[position]
+        self._leading.append(leading)
         row = [value / leading for value in reduced]
 
         for index, other in enumerate(self._rows):
@@ -362,6 +378,22 @@ def collision_hull(
         if dimensions[-1] == dimensions[-2]:
             break
 
+    # At one choice for all, so that the dimension is right there. Every vector
+    # was formed from the points and the coefficients.
+    if holds_expressions(domain) and not shown_together(
+        (
+            *echelon.held_values(),
+            *held_expressions(domain, coefficients_of(source)),
+            *(value for point in collision.points for value in point),
+        )
+    ):
+        raise VerificationError(
+            "CHC-8",
+            "The dimension of the hull is not shown: no choice of the parameters is "
+            "found at which every pivot of the elimination has a value other than "
+            "zero and the map and the points have values.",
+        )
+
     basis = tuple(
         tuple(domain.to_sympy(value) for value in row) for row in echelon.rows
     )
@@ -496,6 +528,16 @@ class CompressionStep:
         if len({variable.name for variable in names}) != len(names):
             raise InvariantError(
                 "CHC-5", "The variables of the target must be distinct."
+            )
+
+        if holds_expressions(domain) and not shown_together(
+            (*echelon.held_values(), *(entry for row in rows for entry in row))
+        ):
+            raise InvariantError(
+                "CHC-2",
+                "The basis vectors are not shown to be linearly independent: no "
+                "choice of the parameters is found at which they have values and "
+                "every pivot of the elimination is other than zero.",
             )
 
         object.__setattr__(self, "_source", source)
@@ -664,7 +706,7 @@ class CompressionStep:
     # ----------------------------------------------------------------------
 
     def verify(self) -> None:
-        """Check CHC-1 to CHC-6, or raise ``VerificationError``.
+        """Check CHC-1 to CHC-6 and STEP-6, or raise ``VerificationError``.
 
         The source is checked first, as in the two steps of Section 4: a
         failure there is a statement about the caller's map rather than about
@@ -677,8 +719,25 @@ class CompressionStep:
         self._verify_generators()
         self._verify_identity()
         self._verify_target()
+        verify_values(self)
 
         object.__setattr__(self, "_verified", True)
+
+    def _held_data(self) -> list[sp.Expr]:
+        """Return the data of STEP-6: the basis, and what CHC-2 divides by."""
+        return [
+            *(entry for row in self._basis for entry in row),
+            *self._echelon().held_values(),
+        ]
+
+    def _echelon(self) -> _Echelon:
+        """Return the elimination of the basis, row by row."""
+        domain = self._source._ring.domain
+        echelon = _Echelon(domain)
+        for row in self._basis:
+            echelon.offer(_to_domain(row, domain))
+
+        return echelon
 
     def _verify_source(self) -> None:
         """CHC-3 and CHC-4.
@@ -806,10 +865,7 @@ class CompressionStep:
         ).inv()
         coordinates = matrix * sp.Matrix([sp.sympify(vector[i]) for i in rows])
 
-        echelon = _Echelon(domain)
-        for row in self._basis:
-            echelon.offer(_to_domain(row, domain))
-
+        echelon = self._echelon()
         if not echelon.spans(_to_domain(vector, domain)):
             raise VerificationError(
                 "CHC-9",

@@ -1615,3 +1615,34 @@ to `from_ring`, and no file held one.
 
 **Now:** the constructors compare the names, MAP-5. `tests/test_polynomial_map.py`
 holds the cases.
+
+## A step divided by an expression that is zero
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** LIN-6, that
+"`det J(source)(0)` has to be a unit of the coefficient domain", and CHC-2, that
+the basis vectors "are linearly independent".
+
+**True:** over `EX` neither was shown. Let `b` be `sin(1)^2 + cos(1)^2 - 1`, which
+is zero. SymPy does not see that, and `EX` divides by `b`. So `b x`, which is the
+zero map, was normalized to the identity, and the step verified. A basis vector
+`(b, 0)` passed as independent. The hull of the points `(b, s)` and `(b, -s)` had
+dimension two, and the true dimension is one. `conjugate` accepted `b` as an
+entry.
+
+The same holds without a division. A translation by `1/b`, or a `BCWStep` with
+`1/b` in a factor, verified as well. And two scalings by `e` and by `1 - e`, where
+`e` is `0` or `1`, made a chain that verified, although no value of `e` makes both
+invertible. No false collision is known from any of this, since COL-3 and COL-4
+look at the points. A map over `EX` had to be given to `from_ring`, and no file
+held one.
+
+**Found** by the audit of `0.10.0rc11`, for the division. The steps without one
+and the chain were found when the finding was checked and corrected.
+
+**Now:** STEP-6 asks that the maps and the data of a step have values together,
+with the reciprocals its inverse needs. RED-9 asks it of a chain, and FAC-1,
+CHC-2, CHC-8 and CNJ-1 of a unit over `EX`. `tests/test_step_values.py` holds the
+cases.
+
+**Worth keeping:** an identity between fractions says something only where the
+fractions have values.

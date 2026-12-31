@@ -56,10 +56,12 @@ number maintained in one place and checked in none does. What it says now holds
 whenever it is read, and the milestone paragraphs below carry the history.
 `docs/errata.md` records the stale one.
 
-**Milestone `0.10`, open.** The milestone adds three obligations. COL-8 came in
+**Milestone `0.10`, open.** The milestone adds five obligations. COL-8 came in
 work package 8.1 and was extended in work packages 10.1 and 11.2. MAP-5 came in
-work package 15.1 and was extended in work package 16.1, and COL-9 in work package 15.3. All of them carry the
-`[0.10]` marker and are implemented. Until
+work package 15.1 and was extended in work package 16.1. COL-9 came in work
+package 15.3, and STEP-6 and RED-9 in work package 16.2, which also amended
+FAC-1, LIN-6, CHC-2, CHC-8, CNJ-1 and RED-3. The five carry the `[0.10]` marker
+and are implemented. Until
 `0.10.0rc3` the milestone added none. It amends eleven places, and each
 amendment says so where it stands: CHK-8 no longer counts its chains, "Files
 and the licence rule" allows a certificate file in the tree under a condition,
@@ -892,6 +894,48 @@ history proper — which factory instance was involved, in what order the
 factors were listed — not what the certificate records about its own
 standing.
 
+**STEP-6 — The maps and the data of a step have values together. [0.10]**
+`verify()` asks this of a step over `EX`. There has to be one choice of values
+for the parameters at which each of the following is shown to have a value:
+every coefficient of `source` and of `target`, everything the step stores, and
+everything its inverse needs. If no such choice is found, `verify()` raises
+`VerificationError`. An error of SymPy in this check is a refusal too. The
+obligation is checked last.
+
+An element of `EX` is an expression, and SymPy divides by every expression that
+it does not see to be zero. With `b` for `sin(1)^2 + cos(1)^2 - 1`, which is
+zero, `b (1/b)` is `1` there. So the zero map `b x` had a normalization, and its
+target was the identity.
+
+The other obligations of a step are identities, and `EX` decides them by
+calculating with fractions. Such an identity holds at every choice at which all
+its terms have a value. This obligation shows that there is one. The reciprocals
+are among the values: where `c` and `1/c` have a value, `c` is not zero. What
+they are is listed here.
+
+| step | data |
+| --- | --- |
+| `LinearStep` | the coefficients of the factors, and the reciprocal of each dilation |
+| `TranslationStep` | the shift |
+| `BCWStep` | the coefficients of the two factors, and the constant of BCW-11 |
+| `CompressionStep` | the basis, and the reciprocals of the pivots of CHC-2 |
+| `DescentStep` | the coefficients of `left` and `right` |
+| the others | nothing |
+
+The data of a `BCWStep` are coefficients of its maps too, so they add nothing
+that can fail alone. They are listed because the clause is about all data.
+
+The values and the choices are those of COL-4 and COL-9. So a step can be refused
+although its data have values, for instance with `erf(1)`. In every other domain
+nothing has to be shown, for the reason COL-9 gives. The obligation can fail on
+supplied data. A file cannot hold a map over `EX`, FMT-5, so the checker needs no
+new check.
+
+*Added in work package 16.2 of milestone 0.10.* An audit of `0.10.0rc11` found
+the division by zero, and proposed a check of the divisors. A coefficient `1/b`
+of a source, of a shift or of a factor is no divisor of the step, and those steps
+still verified. `docs/errata.md` records the defect.
+
 ---
 
 ## ReductionContext
@@ -1397,7 +1441,9 @@ not so declared carries no such obligation.
 Nothing is inverted and nothing is factorized to decide this. `det J(source)(0)`
 has to be a unit of the coefficient domain, which over a field is
 non-singularity and over a ring is stronger, and the determinant is taken in
-the domain. `transformation.matrix()` is then multiplied by `J(source)(0)` in
+the domain. Over `EX` it has to be shown to be a unit, as FAC-1 says since
+work package 16.2 of milestone 0.10. `transformation.matrix()` is then
+multiplied by `J(source)(0)` in
 the domain, and the product has to be the identity. One side is enough: over a
 commutative ring `A B = I` makes `det A` a unit and `B` the inverse of `A`.
 
@@ -2122,6 +2168,11 @@ divides by a pivot. Being an invariant of the constructor, that raises
 `VerificationError` citing CHC-8. The page and the code disagreed about which
 until an audit of `0.6.0rc2`.
 
+Over `EX` the pivots have to be shown to be units, as FAC-1 says. There has to be
+one choice of values for the parameters at which all entries, all pivots and the
+reciprocals of the pivots have a value. *Amended in work package 16.2 of milestone
+0.10.* Before, a vector whose entries are zero could pass as independent.
+
 The entries are stored through the domain and not as they arrived. Over a
 fraction field `(T^2 - 1)/(T - 1)` and `T + 1` are one element and two
 expressions, and storing the expression gave two steps that verify alike,
@@ -2207,6 +2258,15 @@ that; DOM-1 says only that the domain is a stated argument, so nothing fixed
 it and nothing checked it. Both are preconditions of this obligation now, and
 `collision_hull` raises against it. Theorem 3 of that paper works over a field
 of characteristic zero throughout.
+
+Over `EX` the pivots have to be shown to be units, as under CHC-2, and the
+coefficients of `source` and the coordinates of the points have to have values at
+the same choice. If no choice is found, `collision_hull` raises against this
+obligation. It returns no dimension then, also where the true one is known by
+other means. *Amended in work package 16.2 of milestone 0.10.* Before, the points
+`(b, s)` and `(b, -s)` with `b = sin(1)^2 + cos(1)^2 - 1` gave a hull of dimension
+two. The true dimension is one, since `b` is zero. An audit of `0.10.0rc11` found
+it.
 
 The returned sequence is *descriptive*. It is not stored on the step and it is
 not part of any certificate: a supplied basis has no sequence, and storing one
@@ -2914,6 +2974,10 @@ recompute any global invariant of `target`. That the target is a Keller map,
 or has a given degree, follows from the local certificates; recomputing it
 would be a second, independent argument and is not what a certificate is for.
 
+Over `EX` there is one more check, RED-9. *Amended in work package 16.2 of
+milestone 0.10.* It is not a global invariant that follows from the steps. The
+steps do not give it.
+
 **RED-4 — Failures are located.** A `VerificationError` raised by `verify()`
 names the index of the failing step and the obligation that failed.
 
@@ -2952,6 +3016,25 @@ every step is `SUPPLIED`.
 
 **RED-8 — Value semantics.** `steps` is a tuple; concatenation and slicing
 return new `Reduction` objects; nothing mutates.
+
+**RED-9 — The steps have values together. [0.10]** Over `EX` there has to be one
+choice of values for the parameters that serves STEP-6 for every step at once.
+Otherwise `verify()` raises `VerificationError`, which names no step.
+
+Each step can have a choice of its own while the chain has none. Let `e` be `0`
+or `1`. A scaling by `e` is invertible at `e = 1`, and one by `1 - e` at `e = 0`.
+A chain of both went from a map of determinant `1` to one of determinant
+`e (1 - e)`, which is zero for both values.
+
+A step of a type that is not in the table of STEP-6 is a step of a caller. Its
+two maps are looked at, and its data are not.
+
+A certificate can hold collisions beside a chain, and this obligation does not
+cover them. COL-9 is checked for each collision with a choice of its own. That a
+collision of `source` gives one of `target` is shown by `transport()`, which
+checks COL-9 at the target.
+
+*Added in work package 16.2 of milestone 0.10*, when STEP-6 was written.
 
 ---
 
@@ -5287,7 +5370,7 @@ CHC-5 for a basis vector.
 
 `EX` does not decide whether an expression is zero, and it holds expressions
 that have no value. `PolynomialMap` does not refuse them; COL-9 does, for a
-collision. A determinant over `EX` can
+collision, and STEP-6 does, for a step. A determinant over `EX` can
 be an expression with the value zero, such as `sin(1)^2 + cos(1)^2 - 1`, and
 the library does not see it. COL-3 is not affected, since it asks for a proof
 that two values are equal.
@@ -5314,6 +5397,16 @@ refused too. So the field with four elements, which SymPy has only as a
 `factorize` divides only by units, asked of the domain with `exquo`. Over a
 field every non-zero entry answers, so this is the same question there and a
 stronger one over a ring.
+
+Over `EX` an element is a unit only if it is shown to be one. There has to be a
+choice of values for the parameters at which the element and its reciprocal are
+shown to have a value, as under STEP-6. `exquo` does not answer this, since it
+divides by every expression that SymPy does not see to be zero. A `Dilation`
+asks it of its coefficient. A `LinearAutomorphism` asks it of all its factors at
+one choice, since a product of units that are units at different values is no
+unit. Each refusal is a `ValueError`. *Amended in work package 16.2 of milestone
+0.10.* An audit of `0.10.0rc11` found that `factorize` accepted the matrix with
+the one entry `sin(1)^2 + cos(1)^2 - 1`, which is zero.
 
 Where no entry of a column is a unit, one is sought: the determinant lies in
 the ideal the column generates, so a unit determinant forces a unit greatest
@@ -5363,6 +5456,11 @@ factor. A refusal therefore reports that no unit pivot was reached and names
 the two readings — the matrix is not invertible there, or it is and the search
 did not find the combination — rather than asserting either.
 
+Over `EX`, which SymPy calls a field, a matrix can be refused as well. A pivot
+that is not zero need not be shown to be a unit, such as `erf(1)`. And the
+elimination takes the first unit of a column. It does not look for another one if
+the pivots turn out to have no common choice.
+
 This is the supported boundary of `factorize`, and of `LinearStep.normalize`
 with it, since the normalization inverts a factorization rather than a matrix.
 It is one boundary and not two: `0.7.0rc9` inverted through
@@ -5392,6 +5490,12 @@ until `0.7.0rc9`.
 **CNJ-1 — The diagonal is invertible over the coefficient domain.** Every entry
 lies in `ring.domain`, is non-zero there, and is a unit there. All three are
 decided in the domain and not against a list of values.
+
+Over `EX` the entries have to be shown to be units at one choice of values for
+the parameters, as FAC-1 says for the factors of a `LinearAutomorphism`. The
+coefficients of `source` are not looked at, since `conjugate` certifies nothing.
+STEP-6 and COL-9 look at them. *Amended in work package 16.2 of milestone 0.10.*
+Before, `sin(1)^2 + cos(1)^2 - 1` was accepted as an entry.
 
 Non-zero in the domain and not as an expression: over `GF(2)` the entry `2` is
 zero, and comparing it to `0` as a SymPy expression said otherwise, so the

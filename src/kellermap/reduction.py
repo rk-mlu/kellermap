@@ -23,8 +23,8 @@ because a translation is affine and not linear -- it is no element of
 ``GL_n(k)``, and widening ``LinearAutomorphism`` to hold one would break the
 two things that type exists for, its matrix and its structural determinant.
 
-See ``docs/contracts.md`` for the obligations, STEP-1 to STEP-5, LIN-1 to
-LIN-7, TRA-1 to TRA-9 and RED-1 to RED-8.
+See ``docs/contracts.md`` for the obligations, STEP-1 to STEP-6, LIN-1 to
+LIN-7, TRA-1 to TRA-9 and RED-1 to RED-9.
 """
 
 from __future__ import annotations
@@ -40,14 +40,17 @@ from sympy.polys.matrices import DomainMatrix
 from sympy.polys.polyerrors import CoercionFailed
 from sympy.polys.rings import PolyRing
 
-from .canonical import agree, canonical, is_zero
+from .canonical import agree, canonical, is_zero, shown_together
 from .collision import Collision
 from .elementary import ElementaryAutomorphism, ElementaryFactor
 from .errors import InvariantError, VerificationError, shown
 from .linear import LinearAutomorphism, is_unit
 from .polynomial_map import (
     PolynomialMap,
+    coefficients_of,
     determinant_without_division,
+    held_expressions,
+    holds_expressions,
     to_coefficient,
 )
 
@@ -202,6 +205,49 @@ class Step(Protocol):
 
     def transport(self, collision: Collision) -> Collision:
         """Carry a collision of ``source`` to one of ``target``."""
+
+
+def values_of(step: Step) -> list[sp.Expr]:
+    """Return what must have a value for the step to say something, STEP-6.
+
+    The coefficients of both maps and the data of the step, over ``EX``. In
+    every other domain an element has a value, and the list is empty. A step
+    type with data has a method ``_held_data`` that returns them, with the
+    reciprocals its inverse needs. A step of a caller need not have one.
+    """
+    source = step.source
+    domain = source._ring.domain
+    if not holds_expressions(domain):
+        return []
+
+    values = held_expressions(domain, coefficients_of(source))
+    values += held_expressions(domain, coefficients_of(step.target))
+    data = getattr(step, "_held_data", None)
+
+    return values if data is None else values + data()
+
+
+def verify_values(step: Step) -> None:
+    """Check STEP-6. Every ``verify`` of a step ends with it."""
+    values = values_of(step)
+    if not shown_together(values):
+        raise VerificationError("STEP-6", _without_values(values, "the step"))
+
+
+def _without_values(values: list[sp.Expr], holder: str) -> str:
+    """Return the message of STEP-6 and RED-9."""
+    alone = next((value for value in values if not shown_together((value,))), None)
+    if alone is not None:
+        return (
+            f"The expression {shown(alone)} of {holder} is not shown to have a "
+            "value. It is a coefficient of a map, a part of the data, or a "
+            "reciprocal that the inverse needs."
+        )
+
+    return (
+        f"No choice of the parameters is found at which all maps and data of {holder} "
+        "have a value, with the reciprocals that the inverse needs."
+    )
 
 
 def _new_squares(
@@ -431,7 +477,7 @@ class LinearStep:
     # ----------------------------------------------------------------------
 
     def verify(self) -> None:
-        """Check LIN-1 to LIN-3 and LIN-7, and LIN-6 where it is claimed."""
+        """Check LIN-1 to LIN-3 and LIN-7, LIN-6 where it is claimed, and STEP-6."""
         if self._verified:
             return
 
@@ -441,8 +487,13 @@ class LinearStep:
         self._verify_multi_affine()
         if self._normalizing:
             self._verify_normalization()
+        verify_values(self)
 
         object.__setattr__(self, "_verified", True)
+
+    def _held_data(self) -> list[sp.Expr]:
+        """Return the data of STEP-6."""
+        return self._transformation.held_values()
 
     def _verify_identity(self) -> None:
         try:
@@ -832,7 +883,7 @@ class TranslationStep:
     # ----------------------------------------------------------------------
 
     def verify(self) -> None:
-        """Check TRA-1, TRA-3, TRA-4 and TRA-9, and TRA-6 where it is claimed."""
+        """Check TRA-1, TRA-3, TRA-4 and TRA-9, TRA-6 where claimed, and STEP-6."""
         if self._verified:
             return
 
@@ -842,8 +893,13 @@ class TranslationStep:
         self._verify_multi_affine()
         if self._normalizing:
             self._verify_normalization()
+        verify_values(self)
 
         object.__setattr__(self, "_verified", True)
+
+    def _held_data(self) -> list[sp.Expr]:
+        """Return the data of STEP-6."""
+        return list(self._shift)
 
     def _verify_identity(self) -> None:
         if self.translation.apply_to(self._source) != self._target:
@@ -991,9 +1047,10 @@ def _translation(ring: PolyRing, shift: tuple[sp.Expr, ...]) -> ElementaryAutomo
 class Reduction:
     """A chain of steps, and the induction over it.
 
-    ``verify`` checks every step and the adjacency between them, and stops
-    there. That the target is a Keller map, or has degree three, follows from
-    the local certificates; recomputing it would be a second and independent
+    ``verify`` checks every step and the adjacency between them. Over ``EX`` it
+    also checks that the steps have values together, RED-9. It stops there.
+    That the target is a Keller map, or has degree three, follows from the
+    local certificates; recomputing it would be a second and independent
     argument, which is not what a certificate is for. What the chain reports
     -- degrees, dimensions, filtration -- it reports rather than constrains.
     """
@@ -1074,6 +1131,17 @@ class Reduction:
                 raise failure.located_at(position) from failure
 
         self._verify_adjacency()
+        self._verify_values()
+
+    def _verify_values(self) -> None:
+        """RED-9: STEP-6 at one choice for all steps.
+
+        Two scalings by ``e`` and ``1 - e`` are invertible at different values
+        where ``e`` is zero or one, and the chain of both at none.
+        """
+        values = [value for step in self.steps for value in values_of(step)]
+        if not shown_together(values):
+            raise VerificationError("RED-9", _without_values(values, "the chain"))
 
     def _verify_adjacency(self) -> None:
         for position in range(len(self.steps) - 1):

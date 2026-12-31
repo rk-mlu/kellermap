@@ -67,12 +67,13 @@ from ..elementary import ElementaryAutomorphism, ElementaryFactor
 from ..errors import InvariantError, VerificationError, shown
 from ..polynomial_map import (
     PolynomialMap,
+    held_expressions,
     held_names,
     names_in_use,
     to_coefficient,
     to_polynomial,
 )
-from ..reduction import Provenance
+from ..reduction import Provenance, verify_values
 from ..variables import FixedVariableFactory, expression_names
 
 ONE = sp.Integer(1)
@@ -595,7 +596,7 @@ class BCWStep:
     # ----------------------------------------------------------------------
 
     def verify(self) -> None:
-        """Check BCW-1 to BCW-7, or raise ``VerificationError``."""
+        """Check BCW-1 to BCW-7 and STEP-6, or raise ``VerificationError``."""
         if self._verified:
             return
 
@@ -605,8 +606,23 @@ class BCWStep:
         self._verify_invertibility()
         self._verify_filtration()
         self._verify_determinant()
+        verify_values(self)
 
         object.__setattr__(self, "_verified", True)
+
+    def _held_data(self) -> list[sp.Expr]:
+        """Return the data of STEP-6. ``G`` and ``H`` are inverted by a sign.
+
+        The target holds the constant and each fresh factor, so no test can fail
+        for this method alone. It is here because STEP-6 names the data.
+        """
+        held = [
+            entry
+            for value in self._values
+            for entry in held_expressions(value.ring.domain, value.values())
+        ]
+
+        return [*held, self._coefficient]
 
     def _verify_generators(self) -> None:
         """BCW-2.

@@ -51,7 +51,7 @@ from ..context import ReductionContext
 from ..elementary import ElementaryAutomorphism, ElementaryFactor
 from ..errors import InvariantError, VerificationError, shown
 from ..polynomial_map import PolynomialMap, names_in_use
-from ..reduction import Provenance
+from ..reduction import Provenance, verify_values
 from ..variables import FixedVariableFactory, VariableFactory
 from .grading import homogeneous_part, scaled_displacement, squared_terms
 
@@ -286,7 +286,7 @@ class UnipotentStep:
     # ----------------------------------------------------------------------
 
     def verify(self) -> None:
-        """Check UNI-1 to UNI-10 and UNI-13, or raise ``VerificationError``.
+        """Check UNI-1 to UNI-10, UNI-13 and STEP-6, or raise ``VerificationError``.
 
         The source is checked first. UNI-2, UNI-3 and UNI-4 are the reason the
         step applies at all, and a failure there is a statement about the
@@ -304,6 +304,7 @@ class UnipotentStep:
         self._verify_nilpotence()
         self._verify_determinant()
         self._verify_multi_affine()
+        verify_values(self)
 
         object.__setattr__(self, "_verified", True)
 

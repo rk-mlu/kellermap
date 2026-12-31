@@ -34,8 +34,8 @@ from sympy.polys.rings import PolyRing
 from .collision import Collision
 from .elementary import ElementaryAutomorphism
 from .errors import InvariantError, VerificationError, shown
-from .polynomial_map import PolynomialMap, clone_ring, reindex
-from .reduction import Provenance
+from .polynomial_map import PolynomialMap, clone_ring, held_expressions, reindex
+from .reduction import Provenance, verify_values
 
 
 class DescentStep:
@@ -272,7 +272,7 @@ class DescentStep:
     # ----------------------------------------------------------------------
 
     def verify(self) -> None:
-        """Check DSC-3, DSC-5 and DSC-6's premise, or raise ``VerificationError``.
+        """Check DSC-3 to DSC-5 and STEP-6, or raise ``VerificationError``.
 
         DSC-3 comes first and is the whole of what a caller can get wrong.
         DSC-1 and DSC-2 are constructor invariants; DSC-4 is checked where the
@@ -288,8 +288,20 @@ class DescentStep:
         self._verify_tail()
         self._verify_free()
         self._verify_determinant()
+        verify_values(self)
 
         object.__setattr__(self, "_verified", True)
+
+    def _held_data(self) -> list[sp.Expr]:
+        """Return the data of STEP-6. The changes are inverted by a sign."""
+        return [
+            entry
+            for change in (self._left, self._right)
+            for factor in change.factors
+            for entry in held_expressions(
+                factor._ring.domain, factor._polynomial.values()
+            )
+        ]
 
     def _verify_changes(self) -> None:
         """DSC-4, the half that is a statement about the arithmetic.
