@@ -1726,28 +1726,38 @@ The audit of `0.10.0rc10` led to WP 15.1 to WP 15.3, and all of them are done.
 The audit of `0.10.0rc11` led to WP 16.1 to WP 16.3, and all of them are
 done.
 
-What a reviewer of `0.10.0rc11` should read first. The section "The audit of the
-tenth candidate" with its table of findings, and the paragraphs of WP 15.1 to
-WP 15.3, which say what changed. WP 15.1 does not take the patch of the audit,
-and the paragraph gives the reasons. Then MAP-5, COL-9 and STEP-1 in
-`docs/contracts.md`. Then `validate_ring`, `validate_coefficients`,
-`to_coefficient` and `to_polynomial` in `kellermap.polynomial_map`, and
-`Collision.verify`. There are three questions for them. Can a map still differ
-from the expressions it is read as? Can data of a step over `EX` still hold a
-variable of the map? And can a collision still be accepted of a map that has no
-value, or whose coefficients have values only where the points coincide? The
-entries of `docs/errata.md` are its last three.
+What a reviewer of `0.10.0rc12` should read first. The section "The audit of the
+eleventh candidate" with its table of findings, and the paragraphs of WP 16.1 to
+WP 16.3, which say what changed. WP 16.1 and WP 16.2 go further than the audit
+proposed, and the paragraphs give the reasons. Then MAP-5, STEP-6, RED-9 and
+FAC-1 in `docs/contracts.md`, and what CHC-2, CHC-8 and CNJ-1 say about `EX`.
+Then `validate_ring` and `names_in_use` in `kellermap.polynomial_map`,
+`domain_symbol_names` in `kellermap.variables`, `shown_together` in
+`kellermap.canonical`, `is_unit` in `kellermap.linear`, and `values_of` and
+`verify_values` in `kellermap.reduction`. `tests/test_step_values.py` has the
+cases. There are four questions for them. Can a map over one of the domains that
+MAP-5 lists still differ from the expressions it is read as? Can a certificate
+still rest on a division by an expression over `EX` that is zero? Can a step or a
+chain still verify if no choice of the parameters gives its maps and its data a
+value? And is a correct map or step refused that does not use `EX`, apart from
+one over a `FiniteExtension`? The price of the refusals over `EX` is known and
+stated at the clauses. So is the limit in RED-9, that a collision of a
+certificate has a choice of its own. The entries of `docs/errata.md` are its last
+four.
 
-What a reviewer of `0.10.0rc10` and of `0.10.0rc9` was asked to read first is
-still the way into the corrections before: the section "The audit of the ninth
-candidate" with WP 14.1, COL-3 in `docs/contracts.md`, `Collision.at` and
-`_stopped` in `kellermap.collision`; and the section "The audit of the eighth
-candidate" with WP 13.1 to WP 13.3, COL-4 in `docs/contracts.md`, `_put_in`,
-`_shown_values`, `without_shown_value` and `_enclosure` in
-`kellermap.canonical`, and the entries "A factor that is zero hid a pole", "A
-coordinate without any value was accepted beside another one" and "An error of
-SymPy stopped the constructor". `tests/test_enclosures.py` is the evidence for
-what COL-4 assumes of `mpmath`.
+What a reviewer of `0.10.0rc11`, of `0.10.0rc10` and of `0.10.0rc9` was asked to
+read first is still the way into the corrections before. For `0.10.0rc11` that is
+the section "The audit of the tenth candidate" with WP 15.1 to WP 15.3, COL-9 and
+STEP-1 in `docs/contracts.md`, `validate_coefficients`, `to_coefficient` and
+`to_polynomial` in `kellermap.polynomial_map`, and `Collision.verify`. For
+`0.10.0rc10` it is "The audit of the ninth candidate" with WP 14.1, COL-3, and
+`Collision.at` and `_stopped` in `kellermap.collision`. For `0.10.0rc9` it is
+"The audit of the eighth candidate" with WP 13.1 to WP 13.3, COL-4, `_put_in`,
+`_shown_values`, `without_shown_value` and `_enclosure` in `kellermap.canonical`,
+and the entries "A factor that is zero hid a pole", "A coordinate without any
+value was accepted beside another one" and "An error of SymPy stopped the
+constructor". `tests/test_enclosures.py` is the evidence for what COL-4 assumes
+of `mpmath`.
 Before that stand "The audit of the seventh candidate" with WP 12.1 and
 WP 12.2, "The audit of the sixth candidate" with WP 11.1 to WP 11.3, "The audit
 of the fifth candidate" with WP 10.1 to WP 10.3, "The audit of the fourth
@@ -1763,15 +1773,14 @@ the day `0.10.0rc1` was cut. It was searched again on 25 December 2026, when
 before. It was searched again on 28 December 2026, when `0.10.0rc5` was cut,
 and `0.10.0rc6` was cut on the same day. `0.10.0rc7` was cut on 29 December
 2026, `0.10.0rc8`, `0.10.0rc9` and `0.10.0rc10` on 30 December 2026, and
-`0.10.0rc11` on 31 December 2026. All five rest on the search of 28 December.
-Nothing found changes a table of
-`docs/references.md`.
+`0.10.0rc11` and `0.10.0rc12` on 31 December 2026. All six rest on the search of
+28 December. Nothing found changes a table of `docs/references.md`.
 
 `0.10.0rc1` was tagged after WP 5, `0.10.0rc2` after WP 6.6, `0.10.0rc3`
 after WP 7.4, `0.10.0rc4` after WP 8.3, `0.10.0rc5` after WP 9.3,
 `0.10.0rc6` after WP 10.3, `0.10.0rc7` after WP 11.3, `0.10.0rc8` after
-WP 12.2, `0.10.0rc9` after WP 13.3, `0.10.0rc10` after WP 14.1, and
-`0.10.0rc11` after WP 15.3.
+WP 12.2, `0.10.0rc9` after WP 13.3, `0.10.0rc10` after WP 14.1,
+`0.10.0rc11` after WP 15.3, and `0.10.0rc12` after WP 16.3.
 
 ---
 

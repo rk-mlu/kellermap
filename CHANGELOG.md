@@ -5,6 +5,53 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc12
+
+The twelfth release candidate. It corrects what the audit of `0.10.0rc11` found,
+and what was found when the audit was checked. Collisions were accepted that are
+false, over a coefficient domain that has to be built by hand. Over `EX`, steps
+were accepted that divide by an expression that is zero. No map of this project
+is concerned.
+
+### Corrected
+
+- A false collision was accepted for a map over a domain that SymPy calls
+  `FiniteExtension`, such as `QQ[t]/(t^2 - 2)`. This was shipped with `0.9.0`.
+- Over `EX`, a step could divide by a hidden zero such as
+  `sin(1)^2 + cos(1)^2 - 1`. The zero map was normalized to the identity, and
+  `collision_hull` returned a dimension that is too large. This was shipped with
+  `0.9.0`.
+- Over `EX`, a step verified although its data or one of its maps had no value,
+  and a chain verified although its steps have no values together. This was
+  shipped with `0.9.0`.
+- Over `EX`, the data of a `BCWStep` or a `CompressionStep` could hold a variable
+  that the step introduces. This was shipped with `0.9.0`.
+- A map with a variable that has the name of the alias of its algebraic field was
+  built, and SymPy stopped with a `TypeError` when a value was put in. Such a map
+  is refused now.
+
+### Changed
+
+- A map is built over the domains that MAP-5 lists, and over no others. The field
+  with four elements is refused, since SymPy has it only as a `FiniteExtension`.
+- Over `EX`, `verify()` of a step asks for one choice of the parameters at which
+  its maps and its data have values, STEP-6. `verify()` of a `Reduction` asks for
+  one choice for all its steps, RED-9.
+- Over `EX`, a pivot, the coefficient of a `Dilation` and an entry of `conjugate`
+  have to be shown not to be zero. `erf(1)` is refused there, although it is not
+  zero.
+- Over `EX`, `collision_hull` raises where it cannot show that a pivot is not
+  zero. It returned a dimension before.
+
+`docs/contracts.md` adds STEP-6 and RED-9 and amends MAP-5, RED-3, FAC-1, LIN-6,
+CNJ-1, CHC-2 and CHC-8.
+
+### Evidence
+
+`docs/roadmap.md` under "The audit of the eleventh candidate" has the table of
+findings, and the paragraphs of WP 16.1 to WP 16.3 say what changed.
+`docs/errata.md` records the defects of `0.9.0` in its last four entries.
+
 ## 0.10.0rc11
 
 The eleventh release candidate. It corrects what the audit of `0.10.0rc10`
