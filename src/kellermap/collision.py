@@ -165,6 +165,7 @@ class Collision:
           holds a ``Float``,
         - ``COL-1`` the dimensions agree,
         - ``COL-2`` no coordinate involves a variable of ``F``,
+        - ``COL-9`` the coefficients of ``F`` have values where the points do,
         - ``COL-3`` ``F`` sends every point to the recorded image.
 
         ``COL-2`` is not pedantry. A coordinate carrying one of the map's own
@@ -201,6 +202,8 @@ class Collision:
                     f"{sorted(clashes)} of the map.",
                 )
 
+        self._coefficients_have_values(F, domain)
+
         for position, point in enumerate(self._points):
             try:
                 value = F(*point)
@@ -223,6 +226,45 @@ class Collision:
                     f"not to {shown(self._image)}; coordinates {deviating} "
                     "differ.",
                 )
+
+    def _coefficients_have_values(
+        self,
+        F: PolynomialMap,  # noqa: N803
+        domain: Any,
+    ) -> None:
+        """Check COL-9, for a map over ``EX``.
+
+        The choice of COL-4 is made again, with the coefficients among the
+        values. In every other domain a coefficient is a number or a fraction
+        of indeterminates whose denominator the domain knows not to be zero.
+        """
+        if domain not in (sp.EX, sp.EXRAW):
+            return
+
+        coefficients = {
+            domain.to_sympy(value): None
+            for component in F.to_polynomials()
+            for value in component.values()
+        }
+        try:
+            unshown = without_shown_value(coefficients)
+            pair = unproved_pair(self._points, (*self._image, *coefficients))
+        except Exception as error:  # noqa: BLE001 - nothing is shown then
+            raise VerificationError(
+                "COL-9", _stopped(error, "the coefficients of the map were evaluated")
+            ) from error
+        if unshown is not None:
+            raise VerificationError(
+                "COL-9",
+                f"The coefficient {shown(unshown)} of the map is not shown to have "
+                "a value. A map without a value has no collision.",
+            )
+        if pair is not None:
+            raise VerificationError(
+                "COL-9",
+                "No choice of the parameters is found at which the points are "
+                "distinct and every coefficient of the map has a value.",
+            )
 
     def extended(
         self,

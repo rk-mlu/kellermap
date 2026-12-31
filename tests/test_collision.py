@@ -1131,3 +1131,97 @@ def test_COL4_accepts_numbers_of_higher_degree() -> None:  # noqa: N802
 
     made = Collision.at(cube, ((root,), (root * unit,), (root * unit**2,)))
     assert made.image == (2,)
+
+
+# --------------------------------------------------------------------------
+# COL-9: the coefficients of the map have values, since work package 15.3
+# --------------------------------------------------------------------------
+
+UNIT = sp.sin(1) ** 2 + sp.cos(1) ** 2
+"""``1``, which SymPy does not see."""
+
+
+def over_EX(factor: sp.Expr, root: sp.Expr) -> PolynomialMap:  # noqa: N802
+    """``factor * z * (z - root)``, which is zero at ``0`` and at ``root``."""
+    z = sp.Symbol("z")
+    ring, generator = sp.ring((z,), sp.EX)
+    polynomial = generator**2 * ring.ground_new(sp.EX(factor)) - (
+        generator * ring.ground_new(sp.EX(factor * root))
+    )
+
+    return PolynomialMap.from_ring(ring, (polynomial,))
+
+
+@pytest.mark.parametrize(
+    "factor",
+    [
+        1 / (UNIT - 1),
+        1 / sp.log(UNIT),
+        sp.log(UNIT - 1),
+        sp.gamma(1 - UNIT),
+        sp.tan(sp.pi * UNIT / 2),
+        1 / (sp.sqrt(5 + 2 * sp.sqrt(6)) - sp.sqrt(2) - sp.sqrt(3)),
+        sp.erf(1),
+    ],
+    ids=str,
+)
+def test_COL9_refuses_a_map_whose_coefficient_is_not_shown_to_have_a_value(  # noqa: N802
+    factor: sp.Expr,
+) -> None:
+    """The last one has a value, and nothing here shows it."""
+    points = Collision(((0,), (1,)), (0,))
+
+    with pytest.raises(VerificationError, match=r"\[COL-9\] The coefficient .*"):
+        points.verify(over_EX(factor, sp.Integer(1)))
+
+
+@pytest.mark.parametrize(
+    "factor",
+    [
+        sp.pi,
+        1 / (UNIT + 1),
+        sp.sin(sp.Symbol("t")),
+        1 / sp.sin(sp.Symbol("t")),
+        sp.Function("f")(sp.Symbol("t")),
+        sp.cbrt(2),
+    ],
+    ids=str,
+)
+def test_COL9_takes_a_coefficient_with_a_value(factor: sp.Expr) -> None:  # noqa: N802
+    """The control."""
+    assert Collision.at(over_EX(factor, sp.Integer(1)), ((0,), (1,))).image == (0,)
+
+
+def test_COL9_asks_for_one_choice_for_the_map_and_the_points() -> None:  # noqa: N802
+    """``e`` is ``0`` or ``1``. The coefficient has a value at ``e = 0`` only,
+    and the points differ at ``e = 1`` only."""
+    e = sp.Symbol("e", integer=True, nonnegative=True, prime=False, composite=False)
+    points = Collision(((0,), (e,)), (0,))
+
+    with pytest.raises(VerificationError, match=r"\[COL-9\] No choice"):
+        points.verify(over_EX(sp.sqrt(2) / (e - 1), e))
+    points.verify(over_EX(sp.sqrt(2) / (e - 2), e))
+
+
+def test_COL9_does_not_read_the_assumptions_outside_EX() -> None:  # noqa: N802
+    """In ``QQ(q)`` the parameter is an indeterminate, as COL-4 says."""
+    q = sp.Symbol("q", zero=True)
+    z = sp.Symbol("z")
+    F = PolynomialMap((z,), (z * (z - 1) / q,))
+
+    assert F.ring.domain.is_FractionField
+    assert Collision.at(F, ((0,), (1,))).image == (0,)
+
+
+def test_COL9_is_named_where_the_check_stops_with_an_error(  # noqa: N802
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def stops(*_: object) -> None:
+        raise RecursionError
+
+    points = Collision(((0,), (1,)), (0,))
+    monkeypatch.setattr("kellermap.collision.without_shown_value", stops)
+
+    with pytest.raises(VerificationError, match=r"\[COL-9\] .* RecursionError") as held:
+        points.verify(over_EX(sp.pi, sp.Integer(1)))
+    assert isinstance(held.value.__cause__, RecursionError)

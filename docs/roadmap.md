@@ -1616,10 +1616,10 @@ next name would be `x2` and the ring over `EX` does not show that it is taken.
 Another factory gives other names. The whole fast suite passed before the tests
 of the package were added, so no map of this project was concerned.
 
-One case stays open. COL-4 asks for a proof that each coordinate of a point has
-a value. Nothing asks this of a coefficient of the map. A coefficient such as
+WP 15.1 left one case open. COL-4 asks for a proof that each coordinate of a
+point has a value. Nothing asked this of a coefficient of the map. A coefficient such as
 `1/(sin(1)^2 + cos(1)^2 - 1)` has none, since its denominator is zero, and a
-collision of such a map is accepted. `0.9.0` accepts it too.
+collision of such a map was accepted. `0.9.0` accepts it too.
 
 WP 15.2 is done. Every message writes a coefficient domain and its
 characteristic through `shown`, and `tests/test_errors.py` no longer takes them
@@ -1627,8 +1627,12 @@ for safe. Finding C needed no change of `dumps`. Since WP 15.1 a map with `pi`
 is over `EX`, which FMT-5 refuses. SymPy writes a domain in some of its own
 computations, and an error there is still its own, STEP-1 says so.
 
-WP 15.3 will ask for a proof that a coefficient of the map has a value, before a
-collision is accepted.
+WP 15.3 is done. COL-9 was written first. Over `EX`, `Collision.verify` makes the
+choice of COL-4 again with the coefficients of the map among the values. It is a
+new obligation and no part of COL-4, since COL-4 is about the points alone and
+the constructor knows no map. The price was put to the maintainer before: a
+coefficient such as `erf(1)` is refused in a collision, because nothing here
+shows that it has a value. The other domains are not concerned.
 
 ## Where the milestone stands
 
@@ -1643,7 +1647,7 @@ done. The audit of `0.10.0rc6` led to WP 11.1 to WP 11.3, and all of
 them are done. The audit of `0.10.0rc7` led to WP 12.1 and WP 12.2, and
 both are done. The audit of `0.10.0rc8` led to WP 13.1 to WP 13.3, and all of
 them are done. The audit of `0.10.0rc9` led to WP 14.1, and it is done.
-The audit of `0.10.0rc10` led to WP 15.1 to WP 15.3. The first two are done.
+The audit of `0.10.0rc10` led to WP 15.1 to WP 15.3, and all of them are done.
 
 What a reviewer of `0.10.0rc10` should read first. The candidate differs from
 `0.10.0rc9` in one work package, and the audit of `0.10.0rc9` asked for a check

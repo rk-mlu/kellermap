@@ -56,9 +56,10 @@ number maintained in one place and checked in none does. What it says now holds
 whenever it is read, and the milestone paragraphs below carry the history.
 `docs/errata.md` records the stale one.
 
-**Milestone `0.10`, open.** The milestone adds two obligations. COL-8 came in
+**Milestone `0.10`, open.** The milestone adds three obligations. COL-8 came in
 work package 8.1 and was extended in work packages 10.1 and 11.2. MAP-5 came in
-work package 15.1. Both carry the `[0.10]` marker and are implemented. Until
+work package 15.1, and COL-9 in work package 15.3. All of them carry the
+`[0.10]` marker and are implemented. Until
 `0.10.0rc3` the milestone added none. It amends eleven places, and each
 amendment says so where it stands: CHK-8 no longer counts its chains, "Files
 and the licence rule" allows a certificate file in the tree under a condition,
@@ -68,7 +69,8 @@ checks it rests on, since work package 6.4 FMT-8 and TEX-5 cover a collision
 with parameters over a map over a base, since work package 6.5 FMT-6 limits
 the number of digits, since work package 6.6 FMT-5 limits the radicand of a
 quadratic field, since work package 7.2 STEP-1 writes a note in place of a
-value too long to write, and since work package 7.3 a paragraph under
+value too long to write, since work package 15.2 also of a coefficient domain,
+and since work package 7.3 a paragraph under
 `Collision` says what its normal form is, amended in work packages 8.2, 9.1
 and 10.2, and since work package 10.3 COL-4 asks for a proof that two points
 are distinct, amended in work packages 11.1 to 11.3, 12.1, 12.2,
@@ -625,6 +627,35 @@ was added. Before, the zero map had a collision at `oo` and `oo`, and
 assumptions was added. Before, a point with the coordinate `1/z` was accepted
 where `z` is assumed to be zero. It was found when the findings of an audit of
 `0.10.0rc6` were checked. `docs/errata.md` records the defect.
+
+**COL-9 — The coefficients of the map have values. [0.10]** `verify()` asks this
+of a map over `EX`. There has to be one choice of values for the parameters at
+which every coordinate and every coefficient is shown to have a value, and every
+two points are shown to differ. It is the check of COL-4 with the coefficients
+of `F` among the values. If no such choice is found, `verify()` raises
+`VerificationError`. An error of SymPy in this check is a refusal too, as for
+COL-4. The obligation is checked after COL-2 and before COL-3.
+
+The elements of `EX` are expressions, and SymPy keeps `1/(a - 1)` there, with
+`a` for `sin(1)^2 + cos(1)^2`. The denominator is zero, so there is no such map.
+But the expression cancels in a comparison, and `0` and `1` were accepted as a
+collision of `x(x - 1)/(a - 1)`.
+
+In every other domain nothing has to be shown. A coefficient there is a number
+or a fraction in the parameters, and the domain knows that its denominator is not
+zero. The parameters are indeterminates in it, whatever is assumed of them, as
+COL-4 says. Over `EX` the assumptions are read, since the coefficients and the
+coordinates are then looked at together. So `EX` is stricter. With `e` in `0` and
+`1`, the points `0` and `e` are no collision of `sqrt(2) x (x - e)/(e - 1)`: at
+`e = 1` there is no map, and at `e = 0` there is one point.
+
+The values are those of COL-4, so a map can be refused although it has
+coefficients with values. That holds for `erf(1)`. The obligation can fail on
+supplied data. A file cannot hold a map over `EX`, FMT-5, so the checker needs no
+new check.
+
+*Added in work package 15.3 of milestone 0.10.* It was found when the findings
+of an audit of `0.10.0rc10` were checked. `docs/errata.md` records the defect.
 
 Coordinates are put into normal form as they enter, so `__eq__` decides
 soundly by `==` and agrees with `__hash__`. That order matters: canonicalizing
@@ -5241,7 +5272,9 @@ checked. The data of a step is checked before that. A factor, a coefficient, a
 shift or a basis vector over `EX` that holds a variable of the map is refused
 under BCW-3, BCW-11, TRA-2 or CHC-2, as over every other domain.
 
-`EX` does not decide whether an expression is zero. A determinant over `EX` can
+`EX` does not decide whether an expression is zero, and it holds expressions
+that have no value. `PolynomialMap` does not refuse them; COL-9 does, for a
+collision. A determinant over `EX` can
 be an expression with the value zero, such as `sin(1)^2 + cos(1)^2 - 1`, and
 the library does not see it. COL-3 is not affected, since it asks for a proof
 that two values are equal.

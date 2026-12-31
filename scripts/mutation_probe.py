@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 202 probes. That sentence is held against ``PROBES`` by
+The set holds 205 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -604,6 +604,27 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap/collision.py",
         "    if characteristic != 0:",
         "    if False:",
+    ),
+    Probe(
+        "COL-9",
+        "a map over EX may have a coefficient without a value",
+        "src/kellermap/collision.py",
+        "        self._coefficients_have_values(F, domain)\n",
+        "",
+    ),
+    Probe(
+        "COL-9",
+        "the message does not name a coefficient without a shown value",
+        "src/kellermap/collision.py",
+        "        if unshown is not None:",
+        "        if False:",
+    ),
+    Probe(
+        "COL-9",
+        "the points and the coefficients have choices of their own",
+        "src/kellermap/collision.py",
+        "(*self._image, *coefficients)",
+        "self._image",
     ),
     Probe(
         "COL-8",

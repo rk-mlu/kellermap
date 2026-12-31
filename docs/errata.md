@@ -1554,3 +1554,21 @@ listed as safe.
 
 **Now:** a message writes a note in place of such a domain, STEP-1, and `dumps`
 cites FMT-5. `tests/test_errors.py` reads the source of every message for it.
+
+## A collision was accepted for a map with a coefficient that has no value
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** COL-3, that `F` sends
+every point to the image.
+
+**True:** a coefficient of `F` could be an expression without a value. With `a`
+for `sin(1)^2 + cos(1)^2`, which is `1`, the map `x(x - 1)/(a - 1)` divides by
+zero. `Certificate.verify` accepted `0` and `1` as its collision, because the
+coefficient cancels in the comparison. No file held such a map.
+
+**Found** when the findings of the audit of `0.10.0rc10` were checked.
+
+**Now:** COL-9 asks for a proof that every coefficient of a map over `EX` has a
+value. `tests/test_collision.py` holds the cases.
+
+**Worth keeping:** the proof that COL-4 asks of the points is needed for the map
+as well.
