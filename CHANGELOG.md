@@ -5,6 +5,50 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc11
+
+The eleventh release candidate. It corrects what the audit of `0.10.0rc10`
+found, and two defects that were found when the audit was checked. Collisions
+were accepted that are false. They need a coefficient domain built by hand, or
+a map with a coefficient that has no value. No map of this project is concerned.
+
+### Corrected
+
+- A collision of an injective map was accepted if the parameters of its
+  coefficient domain are expressions that depend on each other, such as `t` and
+  `t^2`, or hold a variable of the map. Such a domain is refused now. This was
+  shipped with `0.9.0`.
+- A collision was accepted for a map over `EX` with a coefficient that has no
+  value, such as `1/(sin(1)^2 + cos(1)^2 - 1)`. This was shipped with `0.9.0`.
+- Over `EX`, a factor, a coefficient, a shift or a basis vector of a step could
+  hold a variable of the map. It is refused under the obligation that refuses it
+  over every other domain.
+- A refusal could end with a `ValueError` that names no obligation, when its
+  message wrote a coefficient domain with a very long number. This was shipped
+  with `0.9.0`.
+- `Certificate.dumps` stopped with an `AttributeError` at a map with `pi` in a
+  coefficient. It cites FMT-5 now.
+
+### Changed
+
+- The parameters of a coefficient domain have to be symbols with distinct names,
+  MAP-5. `PolynomialMap.from_ring` refuses a domain such as `QQ[pi]`.
+- `PolynomialMap` holds a map with a coefficient such as `pi` or `sin(t)` over
+  `EX`, and no longer over `ZZ[pi]`. Its points can then be numbers such as
+  `sqrt(2)`.
+- Over `EX`, `extend()` refuses a new name that a coefficient holds already.
+  Another factory gives other names.
+- `Collision.verify` refuses a map over `EX` with a coefficient that is not shown
+  to have a value, COL-9. That includes `erf(1)`.
+
+`docs/contracts.md` adds MAP-5 and COL-9 and amends STEP-1.
+
+### Evidence
+
+`docs/roadmap.md` under "The audit of the tenth candidate" has the table of
+findings, and the paragraphs of WP 15.1 to WP 15.3 say what changed.
+`docs/errata.md` records the defects of `0.9.0` in its last three entries.
+
 ## 0.10.0rc10
 
 The tenth release candidate. It corrects what the audit of `0.10.0rc9` found.
