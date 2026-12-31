@@ -321,7 +321,9 @@ the set from the tree and fail under every probe. Until milestone 0.9 they
 were not left out, and every probe was reported as caught; `docs/errata.md`
 records it. Every run, sweep or selection, now starts with a control that has
 to be missed, and stops if it is caught. So a selection costs one suite run
-more than its probes, and a selection with a miss in it costs two at least. The commit
+more than its probes, and a selection with a miss in it costs two at least.
+The test marked `cost` is left out as well. It compares counts of work, and a
+probe that removes a check changes them. The commit
 message names the selection that was run and leaves the sweep to the
 maintainer.
 

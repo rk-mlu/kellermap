@@ -67,6 +67,7 @@ addopts = "-m 'not slow' --doctest-glob=*.md"
 markers = [
     "slow: runs for minutes. Select with `pytest -m slow` or `pytest -m ''`.",
     "probe_set: reads the probe set from the tree; scripts/mutation_probe.py leaves it out.",
+    "cost: compares how much work is done, not a result; scripts/mutation_probe.py leaves it out.",
 ]
 
 [tool.ruff]

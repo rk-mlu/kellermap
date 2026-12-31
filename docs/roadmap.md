@@ -1655,7 +1655,8 @@ these three easier to reach.
 
 ### The packages of the twelfth candidate
 
-**WP 16.1** corrects findings A, C and D, and **WP 16.2** finding B.
+**WP 16.1** corrects findings A, C and D, and **WP 16.2** finding B. **WP 16.3**
+takes a test out of the probe runs. It was added when WP 16.2 was checked.
 
 WP 16.1 is done. MAP-5 lists the domains that a map can be built over, and it
 says that a new variable is compared with the names in the coefficients and in
@@ -1701,6 +1702,13 @@ RED-5 says that each step type has a control for this. The compression had none,
 and the sweeps caught the probe only because a count of the benchmark moves.
 `tests/test_compression.py` has the control now.
 
+WP 16.3 is done. The test of the reference counts carries the marker `cost`, and
+the runner of the probes leaves it out. A probe that removes a check saves work,
+so that test can fail where nothing tests the promise. The probes on `kellermap`
+that WP 16.2 had not run were put against this test alone. It caught seven of
+them, and each of the seven is caught by a test of its promise too. So the output
+check of the compression was the only case.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1715,7 +1723,8 @@ them are done. The audit of `0.10.0rc7` led to WP 12.1 and WP 12.2, and
 both are done. The audit of `0.10.0rc8` led to WP 13.1 to WP 13.3, and all of
 them are done. The audit of `0.10.0rc9` led to WP 14.1, and it is done.
 The audit of `0.10.0rc10` led to WP 15.1 to WP 15.3, and all of them are done.
-The audit of `0.10.0rc11` led to WP 16.1 and WP 16.2, and both are done.
+The audit of `0.10.0rc11` led to WP 16.1 to WP 16.3, and all of them are
+done.
 
 What a reviewer of `0.10.0rc11` should read first. The section "The audit of the
 tenth candidate" with its table of findings, and the paragraphs of WP 15.1 to

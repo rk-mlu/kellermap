@@ -215,27 +215,39 @@ The control found it on its first run.
 """
 
 
-def marked(path: Path) -> set[str]:
-    """Return the names of the functions in ``path`` that carry ``probe_set``."""
+COST_TESTS = {"test_the_reference_counts_still_hold"}
+"""The tests that compare how much work is done, and that the runner leaves out.
+
+A probe that removes a check saves work. Until work package 16.3 of milestone
+0.10 the count then moved, and the probe was reported as caught although nothing
+tested the promise.
+"""
+
+
+def marked(path: Path, marker: str) -> set[str]:
+    """Return the names of the functions in ``path`` that carry ``marker``."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
 
     return {
         node.name
         for node in ast.walk(tree)
         if isinstance(node, ast.FunctionDef)
-        and any(ast.unparse(d) == "pytest.mark.probe_set" for d in node.decorator_list)
+        and any(ast.unparse(d) == f"pytest.mark.{marker}" for d in node.decorator_list)
     }
 
 
-def test_only_the_tests_that_read_the_set_carry_its_marker() -> None:
+@pytest.mark.parametrize(
+    ("marker", "names"), [("probe_set", PROBE_SET_TESTS), ("cost", COST_TESTS)]
+)
+def test_only_the_tests_named_here_are_left_out(marker: str, names: set[str]) -> None:
     """A marker on any other test would take a control out of every probe run."""
     found = {
         (path.name, name)
         for path in sorted((ROOT / "tests").glob("*.py"))
-        for name in marked(path)
+        for name in marked(path, marker)
     }
 
-    assert found == {("test_scripts.py", name) for name in PROBE_SET_TESTS}
+    assert found == {("test_scripts.py", name) for name in names}
 
 
 def test_the_marker_search_finds_a_marked_test(tmp_path: Path) -> None:
@@ -246,21 +258,25 @@ def test_the_marker_search_finds_a_marked_test(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    assert marked(path) == {"test_one"}
+    assert marked(path, "probe_set") == {"test_one"}
+    assert marked(path, "cost") == set()
 
 
-def test_the_runner_runs_the_default_suite_without_the_set(probe: ModuleType) -> None:
-    """``SUITE`` is the default of ``pyproject.toml`` plus one exclusion.
+def test_the_runner_runs_the_default_suite_without_the_two_kinds(
+    probe: ModuleType,
+) -> None:
+    """``SUITE`` is the default of ``pyproject.toml`` plus two exclusions.
 
     The runner passes ``-m`` itself, which replaces the default. A runner that
     lost ``not slow`` would run for hours, and one that lost ``not probe_set``
-    would report every probe as caught again.
+    would report every probe as caught again. One that lost ``not cost`` would
+    report a probe as caught because it saves work.
     """
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     default = re.search(r"-m '([^']*)'", text)
 
     assert default is not None
-    assert probe.SUITE == f"{default.group(1)} and not probe_set"
+    assert probe.SUITE == f"{default.group(1)} and not probe_set and not cost"
 
 
 def project(root: Path) -> None:
@@ -271,7 +287,7 @@ def project(root: Path) -> None:
         "[tool.pytest.ini_options]\n"
         "addopts = \"-m 'not slow'\"\n"
         'pythonpath = ["src"]\n'
-        'markers = ["slow: slow", "probe_set: reads the set"]\n',
+        'markers = ["slow: slow", "probe_set: reads the set", "cost: counts"]\n',
         encoding="utf-8",
     )
     (root / "src" / "thing.py").write_text("# a remark\nVALUE = 1\n", encoding="utf-8")
@@ -1038,6 +1054,7 @@ def benchmark() -> ModuleType:
     return load("benchmark")
 
 
+@pytest.mark.cost
 def test_the_reference_counts_still_hold(benchmark: ModuleType) -> None:
     """The counts of the cheap items, each in a fresh interpreter.
 

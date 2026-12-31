@@ -1646,3 +1646,22 @@ cases.
 
 **Worth keeping:** an identity between fractions says something only where the
 fractions have values.
+
+## A check of the compression had no control
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** RED-5, that the output
+check inside `transport()` "has a control of its own for each step type".
+
+**True:** `CompressionStep.transport` had none. The check was there and worked. A
+probe that removes it was reported as `CAUGHT`, because a count of
+`scripts/benchmark_counts.json` moves with it. No test had asked whether a step
+with a wrong target is refused.
+
+**Found** in work package 16.2 of milestone 0.10, when its probes were run without
+the test of the counts.
+
+**Now:** `tests/test_compression.py` holds the control. The test of the counts
+carries the marker `cost`, and the runner of the probes leaves it out.
+
+**Worth keeping:** a probe is caught by the first test that fails, and that need
+not be a test of the promise.

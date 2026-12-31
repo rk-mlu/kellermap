@@ -191,20 +191,27 @@ miss is the one thing this script is for.
 The tests a probe runs against, and the control
 -----------------------------------------------
 
-Every fast test, with one exception: the tests marked ``probe_set``. They read
-the fragments of this set from the tree, and under a probe one fragment has
-been replaced, so they fail under every probe. ``SUITE`` leaves them out, and
-nothing else. Until work package 4.1 of milestone 0.9 they were not left out,
-and the suite failed under every probe for that reason alone. Every run since
-those tests were written therefore reported every probe of the set as
-``CAUGHT``, whatever the other tests did, and so did every selection.
-``docs/errata.md`` records it.
+Every fast test, with two exceptions. The first are the tests marked
+``probe_set``. They read the fragments of this set from the tree, and under a
+probe one fragment has been replaced, so they fail under every probe. Until
+work package 4.1 of milestone 0.9 they were not left out, and the suite failed
+under every probe for that reason alone. Every run since those tests were
+written therefore reported every probe of the set as ``CAUGHT``, whatever the
+other tests did, and so did every selection. ``docs/errata.md`` records it.
 
 Nothing in the runner could show that, because nothing in it could report a
 miss it had to report. So every run now starts with ``CONTROL``, a probe that
 changes nothing a test can see. It has to be ``MISSED``. If it is caught, some
 test fails because a probe is applied and not because of what the probe
 breaks, and the run stops before it reports anything.
+
+The second is the test marked ``cost``. It compares counts of work with a
+reference, such as the calls of ``clone_ring``. A probe that removes a check
+often saves work, so the count moves and the test fails, whether or not a test
+of the promise exists. Until work package 16.3 of milestone 0.10 it was not
+left out. One probe of the set was caught by nothing else: the output check of
+``CompressionStep.transport``. ``CONTROL`` cannot show this, since it moves no
+count. ``SUITE`` leaves out these two kinds, and nothing else.
 """
 
 from __future__ import annotations
@@ -256,11 +263,12 @@ class Probe:
     new: str
 
 
-SUITE = "not slow and not probe_set"
+SUITE = "not slow and not probe_set and not cost"
 """The marker expression a probe runs the suite with.
 
-The first half is the default of ``pyproject.toml``, and the second leaves out
-the tests of the probe set. ``tests/test_scripts.py`` holds both halves.
+The first part is the default of ``pyproject.toml``. The others leave out the
+tests of the probe set and the one of the counts. ``tests/test_scripts.py`` holds
+all three.
 """
 
 LAUNCHER = ("uv", "run")
