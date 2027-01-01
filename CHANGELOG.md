@@ -5,6 +5,46 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc14
+
+The fourteenth release candidate. It corrects what the audit of `0.10.0rc13`
+found, and one more way to the first defect that was found when the audit was
+checked. Certificates were accepted that are false. They need an
+`AlgebraicNumber` of SymPy whose polynomial the caller supplied and that does not
+fit its root. No map of this project is concerned.
+
+### Corrected
+
+- A false collision was accepted for a map over an algebraic field that was made
+  from such a number. This is so since `0.10.0rc3`, and `0.9.0` is not concerned.
+- If such a number was made in the same process, a false collision could be
+  accepted over a right field that holds a number with the same root. This is so
+  since `0.10.0rc3`, and `0.9.0` is not concerned.
+- `compose` returned a map over another coefficient domain if the rings of the two
+  maps differ, also only in their monomial order. Two maps over `GF(5)` had a
+  composition over `ZZ`. This was shipped with `0.9.0`.
+- `compose` refused a map with a coefficient such as `pi` and the identity. This
+  is so since `0.10.0rc11`.
+
+### Changed
+
+- The polynomial of each `AlgebraicNumber` inside the generator of an algebraic
+  field has to be the minimal polynomial of its root, MAP-5.
+- A value is compared by the root of such a number, and not by its polynomial.
+- `compose` builds the domain of the result from the domains of the two maps,
+  MAP-6. If one of them is over `QQ`, the result is, also if its coefficients are
+  integers.
+- `compose` raises a `ValueError` if the two domains have no common one, such as
+  `GF(5)` and `GF(7)`.
+
+`docs/contracts.md` adds MAP-6 and amends MAP-5.
+
+### Evidence
+
+`docs/roadmap.md` under "The audit of the thirteenth candidate" has the table of
+findings, and the paragraphs of WP 18.1 and WP 18.2 say what changed.
+`docs/errata.md` records the defects in its last two entries.
+
 ## 0.10.0rc13
 
 The thirteenth release candidate. It corrects what the audit of `0.10.0rc12`
