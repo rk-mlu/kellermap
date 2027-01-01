@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 253 probes. That sentence is held against ``PROBES`` by
+The set holds 263 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -1135,6 +1135,77 @@ PROBES: tuple[Probe, ...] = (
         "",
     ),
     Probe(
+        "MAP-6",
+        "the domain of a composition is found from the expressions",
+        "src/kellermap/polynomial_map.py",
+        "            domain = _common_domain(ours, theirs)\n",
+        "            values = self.components + other.components\n"
+        "            domain = sring(values, *self.variables)[0].domain\n",
+    ),
+    Probe(
+        "MAP-6",
+        "a composition loses the monomial order of the left map",
+        "src/kellermap/polynomial_map.py",
+        "PolyRing(self._ring.symbols, domain, self._ring.order)",
+        "PolyRing(self._ring.symbols, domain)",
+    ),
+    Probe(
+        "MAP-6",
+        "a fraction of integers is moved to any base",
+        "src/kellermap/polynomial_map.py",
+        "    if first.is_ZZ and not _has_fractions(left):",
+        "    if first.is_ZZ:",
+    ),
+    Probe(
+        "MAP-6",
+        "a domain that holds both maps is built again",
+        "src/kellermap/polynomial_map.py",
+        "        if own == base and len(held)",
+        "        if False and len(held)",
+    ),
+    Probe(
+        "MAP-6",
+        "a domain without a parameter of the other map is kept",
+        "src/kellermap/polynomial_map.py",
+        "len(held) == len(parameters) and not",
+        "not",
+    ),
+    Probe(
+        "MAP-6",
+        "a domain without the quotients of the other map is kept",
+        "src/kellermap/polynomial_map.py",
+        " and not _has_fractions(other):",
+        ":",
+    ),
+    Probe(
+        "MAP-6",
+        "the quotients of the right map are forgotten",
+        "src/kellermap/polynomial_map.py",
+        "    if _has_fractions(left) or _has_fractions(right):",
+        "    if _has_fractions(left):",
+    ),
+    Probe(
+        "MAP-6",
+        "only the top level of a domain is searched for quotients",
+        "src/kellermap/polynomial_map.py",
+        "(domain.is_FractionField or _has_fractions(domain.dom))",
+        "domain.is_FractionField",
+    ),
+    Probe(
+        "MAP-6",
+        "a number is moved to another domain with its polynomial",
+        "src/kellermap/polynomial_map.py",
+        "target.from_sympy(written_out(source.to_sympy(coefficient)))",
+        "target.from_sympy(source.to_sympy(coefficient))",
+    ),
+    Probe(
+        "MAP-6",
+        "a coefficient that does not fit leaves an error of SymPy",
+        "src/kellermap/polynomial_map.py",
+        "        except (CoercionFailed, UnificationFailed, ValueError) as error:",
+        "        except UnificationFailed as error:",
+    ),
+    Probe(
         "MAP-5",
         "the alias of an algebraic field is not a name",
         "src/kellermap/variables.py",
@@ -1585,14 +1656,14 @@ PROBES: tuple[Probe, ...] = (
         "FMT-12",
         "an unevaluated root reaches sqrtdenest",
         "src/kellermap/canonical.py",
-        "    expression = _rebuilt(_written_out(sp.sympify(value)))",
-        "    expression = _written_out(sp.sympify(value))",
+        "    expression = _rebuilt(written_out(sp.sympify(value)))",
+        "    expression = written_out(sp.sympify(value))",
     ),
     Probe(
         "COL-3",
         "a number is read by the polynomial it holds",
         "src/kellermap/canonical.py",
-        "    expression = _rebuilt(_written_out(sp.sympify(value)))",
+        "    expression = _rebuilt(written_out(sp.sympify(value)))",
         "    expression = _rebuilt(sp.sympify(value))",
     ),
     Probe(

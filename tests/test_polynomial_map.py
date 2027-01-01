@@ -1896,3 +1896,137 @@ def test_a_new_variable_over_EX_is_not_in_the_data_of_a_step() -> None:  # noqa:
         with pytest.raises(InvariantError, match=r"\[CHC-5\] .*'u'.* basis"):
             CompressionStep(G, line, ((entry, 0),), (u,))
     CompressionStep(G, line, ((s, 0),), (u,)).verify()
+
+
+def identity_plus(domain: object, entry: object, order: str = "lex") -> PolynomialMap:
+    """Return ``entry * p + 1`` over ``domain``."""
+    ring, generator = sp.ring((p,), domain, order=order)
+    return PolynomialMap.from_ring(ring, (generator * entry + 1,))
+
+
+FIVE = sp.GF(5)
+
+
+@pytest.mark.parametrize(
+    "domain", [FIVE, FIVE[q], FIVE.frac_field(q), FIVE[q][s]], ids=str
+)
+def test_MAP6_a_composition_keeps_the_characteristic(domain: object) -> None:  # noqa: N802
+    """The case of the audit, with two monomial orders for the first domain. The
+    composition was a map over ``ZZ`` with another derivative."""
+    ring, generator = sp.ring((p,), FIVE)
+    power = PolynomialMap.from_ring(ring, (generator**5,))
+    shift = identity_plus(domain, domain.one, "grlex")
+
+    for result in (power.compose(shift), shift.compose(power)):
+        assert result.ring.domain == domain
+        assert result.components == (p**5 + 1,)
+        assert result.determinant() == 0
+    assert power.compose(shift)(1) == power(*shift(1)) == sp.Matrix([2])
+
+
+def test_MAP6_the_order_is_the_one_of_the_left_map() -> None:  # noqa: N802
+    left, right = (identity_plus(sp.QQ, 1, order) for order in ("grlex", "lex"))
+
+    assert left.compose(right).ring.order == left.ring.order
+    assert right.compose(left).ring.order == right.ring.order != left.ring.order
+
+
+ROOT_2 = sp.QQ.algebraic_field(sp.sqrt(2))
+ROOT_3 = sp.QQ.algebraic_field(sp.sqrt(3))
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "common"),
+    [
+        (sp.ZZ, FIVE, FIVE),
+        (sp.ZZ[q], FIVE, FIVE[q]),
+        (FIVE[s], sp.ZZ[q], FIVE[s, q]),
+        (sp.ZZ, sp.QQ, sp.QQ),
+        (sp.ZZ.frac_field(q), sp.QQ[s], sp.QQ.frac_field(q, s)),
+        (sp.ZZ[q][s], sp.ZZ[q], sp.ZZ[q][s]),
+        (sp.ZZ[q][s], sp.QQ[q], sp.QQ[s, q]),
+        (sp.ZZ[q].frac_field(s), sp.ZZ.frac_field(q), sp.ZZ.frac_field(s, q)),
+        (sp.ZZ[q], sp.ZZ.frac_field(q), sp.ZZ.frac_field(q)),
+        (sp.QQ.frac_field(q)[s], sp.ZZ[q], sp.QQ.frac_field(q)[s]),
+        (sp.QQ.frac_field(q)[s], sp.ZZ.frac_field(s), sp.QQ.frac_field(s, q)),
+        (sp.ZZ.frac_field(q)[s], sp.QQ[q], sp.QQ.frac_field(s, q)),
+        (sp.ZZ_I, sp.QQ[q], sp.QQ_I[q]),
+        (ROOT_2, ROOT_3, sp.QQ.algebraic_field(sp.sqrt(2), sp.sqrt(3))),
+        (ROOT_2, sp.ZZ[q], ROOT_2[q]),
+        (sp.QQ, sp.RR, sp.RR),
+        (sp.EX, sp.QQ.frac_field(q), sp.EX),
+        (sp.ZZ, sp.EX, sp.EX),
+    ],
+    ids=str,
+)
+def test_MAP6_the_common_domain(  # noqa: N802
+    left: object, right: object, common: object
+) -> None:
+    """Each map has a coefficient that needs its own domain, a quotient where there
+    is one. The result has the value of the expressions, in both orders."""
+
+    def element(domain: object) -> object:
+        if domain.is_FractionField:
+            return 1 / domain.gens[0]
+        if domain.is_Composite:
+            return domain.gens[0] + element(domain.dom)
+        return domain.unit if domain.is_AlgebraicField else domain(3)
+
+    F, G = identity_plus(left, element(left)), identity_plus(right, element(right))
+
+    assert F.compose(G).ring.domain == common
+    for outer, inner in ((F, G), (G, F)):
+        result = outer.compose(inner)
+        put_in = outer.components[0].subs(p, inner.components[0])
+        if result.ring.domain.characteristic() == 5:
+            assert sp.Poly(result.components[0] - put_in, p, q, s, modulus=5).is_zero
+        else:
+            assert agree(result.components[0], put_in)
+
+
+@pytest.mark.parametrize(
+    "value", [sp.pi, sp.sin(q), sp.exp(q), sp.Abs(q), sp.Function("f")(q)], ids=str
+)
+def test_MAP6_the_identity_changes_no_map_over_ex(value: sp.Expr) -> None:  # noqa: N802
+    """The old way took ``pi`` for a parameter, and MAP-5 refused that."""
+    F = PolynomialMap((p,), (value * p + 1,))
+    identity = PolynomialMap.identity((p,))
+
+    assert F.compose(identity) == identity.compose(F) == F
+
+
+@pytest.mark.parametrize(
+    ("left", "right"),
+    [
+        (FIVE, sp.GF(7)),
+        (FIVE, sp.QQ),
+        (FIVE[q], sp.EX),
+        (FIVE, sp.ZZ.frac_field(q)),
+        (sp.RR, sp.QQ.cyclotomic_field(5)),
+        (sp.RR[q], sp.QQ.cyclotomic_field(5)),
+    ],
+    ids=str,
+)
+def test_MAP6_two_domains_without_a_common_one(left: object, right: object) -> None:  # noqa: N802
+    """The last two have a common base for SymPy, and the coefficient, which is
+    not real, does not fit into it."""
+    entry = right.unit if right.is_AlgebraicField else right.one
+    F, G = identity_plus(left, left.one), identity_plus(right, entry)
+
+    for first, second in ((F, G), (G, F)):
+        with pytest.raises(ValueError, match="No domain is known"):
+            first.compose(second)
+
+
+def test_MAP6_a_number_is_moved_by_its_root() -> None:  # noqa: N802
+    """A wrong number with the root of a right one, as in the test of COL-3. SymPy
+    finds the two equal, and the coefficient became another one on the way."""
+    field = sp.QQ.algebraic_field(sp.AlgebraicNumber(sp.sqrt(83)))
+    F = identity_plus(field, field.unit - field.one)
+    wrong = sp.AlgebraicNumber((sp.Poly(q - 1, q), sp.sqrt(83)))
+    for expression in (wrong - 1, -1 + wrong):
+        sp.expand(expression)
+
+    for other in (sp.QQ[q], ROOT_2, sp.EX):
+        result = F.compose(identity_plus(other, other.one))
+        assert agree(result.components[0], (sp.sqrt(83) - 1) * (p + 1) + 1)

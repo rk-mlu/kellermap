@@ -204,8 +204,26 @@ inf
 
 ```
 
-Both maps must carry the same variables in the same order. Differing but
-compatible coefficient domains are unified.
+Both maps must carry the same variables in the same order. Over different
+coefficient domains the result is over a domain that holds the coefficients of
+both, MAP-6. Integers fit into every domain:
+
+```python
+>>> from sympy import GF
+>>> S, c = ring("c", GF(5))
+>>> shift = PolynomialMap((S.symbols[0],), (S.symbols[0] + 1,))
+>>> shift.ring.domain
+ZZ
+>>> power = PolynomialMap.from_ring(S, (c**5,))
+>>> power.compose(shift).components, power.compose(shift).ring.domain
+((c**5 + 1,), GF(5))
+>>> seven, c = ring("c", GF(7))
+>>> power.compose(PolynomialMap.from_ring(seven, (c,)))
+Traceback (most recent call last):
+    ...
+ValueError: No domain is known for the coefficients over GF(5) and over GF(7) together.
+
+```
 
 ### Jacobian and determinant
 

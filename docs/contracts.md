@@ -56,13 +56,13 @@ number maintained in one place and checked in none does. What it says now holds
 whenever it is read, and the milestone paragraphs below carry the history.
 `docs/errata.md` records the stale one.
 
-**Milestone `0.10`, open.** The milestone adds six obligations. COL-8 came in
+**Milestone `0.10`, open.** The milestone adds seven obligations. COL-8 came in
 work package 8.1 and was extended in work packages 10.1 and 11.2. MAP-5 came in
 work package 15.1 and was extended in work packages 16.1, 17.1 and 18.1. COL-9
 came in work package 15.3, and STEP-6 and RED-9 in work package 16.2, which also amended
 FAC-1, LIN-6, CHC-2, CHC-8, CNJ-1 and RED-3. FMT-13 came in work package 17.2,
-which also amended CHC-8 and FMT-11. The six carry the `[0.10]` marker and are
-implemented. Until
+which also amended CHC-8 and FMT-11. MAP-6 came in work package 18.2. The seven
+carry the `[0.10]` marker and are implemented. Until
 `0.10.0rc3` the milestone added none. It amends eleven places, and each
 amendment says so where it stands: CHK-8 no longer counts its chains, "Files
 and the licence rule" allows a certificate file in the tree under a condition,
@@ -5471,6 +5471,39 @@ polynomial. So the field of such a number was compared with itself, and the
 example above was accepted again. An audit of `0.10.0rc13` found it. The right
 polynomial for the whole generator is not enough. SymPy reads the polynomials
 inside it when it writes an element of the field as an expression.
+
+**MAP-6 — The domain of a composition comes from the domains of the two maps.
+[0.10]** `compose` needs both maps over one coefficient domain. If they are over
+the same one, the result is over it, also when the two rings have different
+monomial orders. If one of the two domains holds the coefficients of both, it is
+taken as it is. So a composition with the identity over `ZZ` changes no map.
+Otherwise the domain is built as follows:
+
+- It has the parameters of both domains, from every level, those of the left map
+  first.
+- It is a field of fractions if one of the two has one at some level.
+- It is built over the base that SymPy finds for the two bases. A polynomial ring
+  over `ZZ`, and `ZZ` itself, can be moved to every base, since there is exactly
+  one homomorphism from `ZZ` to any ring. A field of fractions over `ZZ` cannot,
+  since `1/5` has no image in `GF(5)`.
+- Over `EX` the parameters become expressions.
+
+The result has the monomial order of the left map. If there is no such domain, as
+for `GF(5)` and `GF(7)`, or if a coefficient cannot be moved to it, `compose`
+raises a `ValueError`, as it does for maps in different variables.
+
+So the characteristic of a composition is the one of its parts. Over `GF(5)` the
+composition of `x^5` and `x + 1` is `x^5 + 1`, with the derivative `0`.
+
+The domain can be larger than the result needs. If one map is over `QQ`, the
+result is over `QQ`, also if all its coefficients are integers.
+
+*Added in work package 18.2 of milestone 0.10.* Before, the domain was found from
+the expressions of the coefficients, as the constructor does. An expression does
+not show the characteristic. With two monomial orders the composition above was a
+map over `ZZ`, with the derivative `5(x + 1)^4`. An audit of `0.10.0rc13` found it.
+Since MAP-5 the same way refused the composition of `pi x` with the identity.
+`docs/errata.md` records the defect.
 
 **FAC-1 — A pivot is a unit of the coefficient domain.** The elimination in
 `factorize` divides only by units, asked of the domain with `exquo`. Over a

@@ -423,8 +423,10 @@ This preserves the value semantics of the frozen `PolynomialMap` class.
 For maps over the same ring, composition uses the simultaneous multivariate
 substitution implemented by `PolyElement.compose()`.
 
-If two maps have the same generators but compatible, different coefficient
-domains, they are first coerced into a common `PolyRing`. The usual reduction
+If two maps have the same generators but different coefficient domains, both are
+first moved to a common `PolyRing`. Its domain is built from the two domains,
+MAP-6, and not from the expressions of the coefficients, which do not show a
+characteristic. Two domains without a common one are refused. The usual reduction
 pipeline should keep all related maps in one ring so that this fallback remains
 exceptional.
 

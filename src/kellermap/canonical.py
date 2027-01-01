@@ -160,7 +160,7 @@ def canonical(value: sp.Expr | Any) -> sp.Expr:
     only selects a root of degree one or two, and that root is the normal
     form.
     """
-    expression = _rebuilt(_written_out(sp.sympify(value)))
+    expression = _rebuilt(written_out(sp.sympify(value)))
     expression = _rational(sp.sqrtdenest(sp.expand(expression)))
     if not _plain(expression):
         expression = _rational(sp.expand(_reduced(expression)))
@@ -171,7 +171,7 @@ def canonical(value: sp.Expr | Any) -> sp.Expr:
     return _extracted(expression)
 
 
-def _written_out(value: sp.Expr) -> sp.Expr:
+def written_out(value: sp.Expr) -> sp.Expr:
     """Return the value with each ``AlgebraicNumber`` written by its root.
 
     Such a number also holds a polynomial. A caller can supply it, SymPy does not

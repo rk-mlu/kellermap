@@ -37,9 +37,10 @@ from typing import Any, cast, overload
 
 import sympy as sp
 from sympy.polys.fields import FracElement
-from sympy.polys.polyerrors import CoercionFailed, PolynomialError
+from sympy.polys.polyerrors import CoercionFailed, PolynomialError, UnificationFailed
 from sympy.polys.rings import PolyElement, PolyRing, sring
 
+from .canonical import written_out
 from .errors import InvariantError, shown
 from .variables import (
     DEFAULT_VARIABLE_FACTORY,
@@ -617,6 +618,64 @@ def _is_minimal(generator: sp.Expr, modulus: tuple[Any, ...]) -> bool:
         return bool(found.monic() == given.monic())
     except Exception:  # noqa: BLE001 - a failed comparison shows nothing
         return False
+
+
+def _common_domain(left: Any, right: Any) -> Any:
+    """Return a domain for the coefficients of two maps, MAP-6.
+
+    It is found from the two domains, and not from the coefficients. An
+    expression does not show where it comes from: ``1`` is written over ``GF(5)``
+    as it is over ``ZZ``. An audit of ``0.10.0rc13`` found maps over ``GF(5)``
+    whose composition was a map over ``ZZ``.
+    """
+    if left == right:
+        return left
+
+    (ours, first), (theirs, second) = _parameters(left), _parameters(right)
+    if first.is_ZZ and not _has_fractions(left):
+        base = second
+    elif second.is_ZZ and not _has_fractions(right):
+        base = first
+    else:
+        base = first.unify(second)
+
+    parameters = tuple(dict.fromkeys((*ours, *theirs)))
+    for domain, own, held, other in (
+        (left, first, ours, right),
+        (right, second, theirs, left),
+    ):
+        if own == base and len(held) == len(parameters) and not _has_fractions(other):
+            return domain
+    if not parameters or holds_expressions(base):
+        return base
+    if _has_fractions(left) or _has_fractions(right):
+        return base.frac_field(*parameters)
+
+    return base.poly_ring(*parameters)
+
+
+def _has_fractions(domain: Any) -> bool:
+    """Return whether a level of ``domain`` is a field of fractions."""
+    return bool(
+        domain.is_Composite and (domain.is_FractionField or _has_fractions(domain.dom))
+    )
+
+
+def _moved(polynomial: PolyElement, ring: PolyRing) -> PolyElement:
+    """Return the polynomial in ``ring``, which has the same generators."""
+    source, target = polynomial.ring.domain, ring.domain
+    if source == target:
+        return cast(PolyElement, ring.from_dict(dict(polynomial)))
+
+    return cast(
+        PolyElement,
+        ring.from_dict(
+            {
+                monomial: target.from_sympy(written_out(source.to_sympy(coefficient)))
+                for monomial, coefficient in polynomial.items()
+            }
+        ),
+    )
 
 
 def holds_expressions(domain: Any) -> bool:
@@ -1243,7 +1302,11 @@ class PolynomialMap:
         return self._determinant_polynomial.as_expr()
 
     def compose(self, other: PolynomialMap) -> PolynomialMap:
-        """Return the simultaneous composition ``self o other``."""
+        """Return the simultaneous composition ``self o other``.
+
+        Over different coefficient domains the result is over one that holds the
+        coefficients of both, MAP-6. A ``ValueError`` says that there is none.
+        """
         if self.variables != other.variables:
             raise ValueError("Polynomial maps have different variables.")
 
@@ -1264,14 +1327,20 @@ class PolynomialMap:
         if self._ring == other._ring:
             return self._poly_components, other._poly_components, self._ring
 
-        expressions = self.components + other.components
-        common_ring, common_components = sring(expressions, *self.variables)
-        split = self.dimension
-        return (
-            tuple(common_components[:split]),
-            tuple(common_components[split:]),
-            common_ring,
-        )
+        ours, theirs = self._ring.domain, other._ring.domain
+        try:
+            domain = _common_domain(ours, theirs)
+            common_ring = PolyRing(self._ring.symbols, domain, self._ring.order)
+            return (
+                tuple(_moved(part, common_ring) for part in self._poly_components),
+                tuple(_moved(part, common_ring) for part in other._poly_components),
+                common_ring,
+            )
+        except (CoercionFailed, UnificationFailed, ValueError) as error:
+            raise ValueError(
+                f"No domain is known for the coefficients over {shown(ours)} and "
+                f"over {shown(theirs)} together."
+            ) from error
 
     def degree(self) -> int:
         """Return the largest total degree of a coordinate function."""

@@ -1756,3 +1756,25 @@ cases.
 
 **Worth keeping:** a check that asks an object about itself shows nothing. And an
 equality that leaves out a part of its objects lets a cache exchange them.
+
+## A composition of maps over `GF(5)` was a map over `ZZ`
+
+**Said, by `docs/api.md` as released with `0.9.0`:** that `F.compose(G)` is
+`F o G`, and that different but compatible coefficient domains are unified.
+
+**True:** if the two rings differed, also only in their monomial order, the domain
+of the result was found from the expressions of the coefficients. Over `GF(5)`
+these are integers. So the composition of `x^5` and `x + 1` was `(x + 1)^5` over
+`ZZ`, with the value `32` at `1` and a derivative that is not zero. Its
+coefficients modulo `5` were right.
+
+The steps of a reduction keep one ring, so they do not use this way. No
+certificate was concerned, and none of the maps of this project is over `GF(n)`.
+
+**Found** by the audit of `0.10.0rc13`.
+
+**Now:** MAP-6 says how the domain is found, from the two domains.
+`tests/test_polynomial_map.py` holds the cases.
+
+**Worth keeping:** an expression is the value of an element and not the element.
+What the domain says is lost on the way through it.
