@@ -513,9 +513,7 @@ def validate_ring(polynomial_ring: PolyRing) -> None:
             f"field, RR, CC or EX, and not over {shown(base)}.",
         )
 
-    if base.is_AlgebraicField and not _is_minimal(
-        base.ext.as_expr(), tuple(base.mod.to_list())
-    ):
+    if base.is_AlgebraicField and not _fits_its_generator(base):
         raise InvariantError(
             "MAP-5",
             f"The polynomial of the algebraic field {shown(base)} is not shown to be "
@@ -585,6 +583,23 @@ def _is_admitted(base: Any) -> bool:
         or base.is_CC
         or holds_expressions(base)
     )
+
+
+def _fits_its_generator(field: Any) -> bool:
+    """Return whether ``field`` has the minimal polynomial of its generator.
+
+    The generator can be written with an ``AlgebraicNumber``, which holds a
+    polynomial of its own. ``minimal_polynomial`` returns that one, and SymPy reads
+    it when it writes an element of the field as an expression. So each of them is
+    compared with its root first. An audit of ``0.10.0rc13`` found one that was
+    compared with itself.
+    """
+    generator = field.ext.as_expr()
+
+    return all(
+        _is_minimal(number.root, tuple(number.minpoly.rep.to_list()))
+        for number in generator.atoms(sp.AlgebraicNumber)
+    ) and _is_minimal(generator, tuple(field.mod.to_list()))
 
 
 @lru_cache

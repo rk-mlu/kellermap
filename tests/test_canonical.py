@@ -217,6 +217,47 @@ def test_rational_functions_are_still_decided() -> None:
     assert not agree(parameter, parameter + 1)
 
 
+def contradictory(polynomial: sp.Expr, root: sp.Expr) -> sp.AlgebraicNumber:
+    """Return a number that holds a polynomial in ``T`` of another number.
+
+    Each test takes a root of its own. SymPy can return such a number in place of
+    a right one with the same root, as long as the process runs.
+    """
+    return sp.AlgebraicNumber((sp.Poly(polynomial, T), root))
+
+
+def test_a_number_is_read_by_its_root() -> None:
+    """The polynomial it holds says ``a**2 = 2``, and the root says ``a**2 = 47``."""
+    a = contradictory(T**2 - 2, sp.sqrt(47))
+
+    assert not is_zero(a**2 - 2)
+    assert canonical(a**2 - 2) == 45
+    assert canonical(a) == sp.sqrt(47)
+
+
+def test_the_coefficients_of_a_number_are_not_reduced() -> None:
+    """``as_expr`` of SymPy returns ``1``, the rest of ``T`` modulo ``T - 1``."""
+    a = contradictory(T - 1, sp.sqrt(53))
+
+    assert a.as_expr() == 1
+    assert canonical(a) == sp.sqrt(53)
+
+
+def test_a_number_inside_a_number_is_read_by_its_root() -> None:
+    inner = contradictory(T**2 - 2, sp.sqrt(59))
+    outer = contradictory(T**2 - 3, inner)
+
+    assert canonical(outer**2) == 59
+
+
+def test_a_number_with_coefficients_has_their_value() -> None:
+    """The control, with numbers that SymPy made itself."""
+    a = sp.AlgebraicNumber(sp.sqrt(61), [3, 0, 2, -1])
+
+    assert canonical(a) == 185 * sp.sqrt(61) - 1
+    assert agree(sp.AlgebraicNumber(sp.cbrt(3), [1, 5]), sp.cbrt(3) + 5)
+
+
 def test_distinct_numbers_stay_distinct() -> None:
     """The negative control. Without it the check above finds everything equal."""
     assert not agree(sp.sqrt(2), sp.sqrt(3))

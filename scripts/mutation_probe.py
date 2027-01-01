@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 249 probes. That sentence is held against ``PROBES`` by
+The set holds 253 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -1108,6 +1108,13 @@ PROBES: tuple[Probe, ...] = (
     ),
     Probe(
         "MAP-5",
+        "a number inside the generator brings its own polynomial",
+        "src/kellermap/polynomial_map.py",
+        "        for number in generator.atoms(sp.AlgebraicNumber)\n",
+        "        for number in ()\n",
+    ),
+    Probe(
+        "MAP-5",
         "an algebraic coefficient may be not reduced",
         "src/kellermap/polynomial_map.py",
         "    elif len(value.to_list()) >= len(modulus):",
@@ -1578,8 +1585,29 @@ PROBES: tuple[Probe, ...] = (
         "FMT-12",
         "an unevaluated root reaches sqrtdenest",
         "src/kellermap/canonical.py",
+        "    expression = _rebuilt(_written_out(sp.sympify(value)))",
+        "    expression = _written_out(sp.sympify(value))",
+    ),
+    Probe(
+        "COL-3",
+        "a number is read by the polynomial it holds",
+        "src/kellermap/canonical.py",
+        "    expression = _rebuilt(_written_out(sp.sympify(value)))",
         "    expression = _rebuilt(sp.sympify(value))",
-        "    expression = sp.sympify(value)",
+    ),
+    Probe(
+        "COL-3",
+        "a number is written with the coefficients reduced by its polynomial",
+        "src/kellermap/canonical.py",
+        "{number: _by_its_root(number) for number in numbers}",
+        "{number: number.as_expr() for number in numbers}",
+    ),
+    Probe(
+        "COL-3",
+        "a number inside a number is left as it is",
+        "src/kellermap/canonical.py",
+        "    while numbers := value.atoms(sp.AlgebraicNumber):",
+        "    if numbers := value.atoms(sp.AlgebraicNumber):",
     ),
     Probe(
         "FMT-12",

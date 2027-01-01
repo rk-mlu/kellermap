@@ -1760,6 +1760,61 @@ def test_the_polynomial_of_a_field_belongs_to_its_generator(
         PolynomialMap.from_ring(ring, (generator,))
 
 
+@pytest.mark.parametrize("place", ["alone", "in a sum", "in a product"])
+@pytest.mark.parametrize("root", [0, 1, -3, sp.I, sp.sqrt(71)])
+def test_a_number_does_not_bring_its_own_proof(root: sp.Expr, place: str) -> None:
+    """The case of the audit. SymPy takes the polynomial in the number for the
+    minimal polynomial, so the field was compared with itself. The control is the
+    number that SymPy makes from the root of this polynomial."""
+
+    def field(number: sp.Expr) -> object:
+        forms = {"alone": number, "in a sum": number + 1, "in a product": 2 * number}
+        return sp.QQ.algebraic_field(forms[place])
+
+    wrong = field(sp.AlgebraicNumber((sp.Poly(q**2 - 2, q), sp.sympify(root))))
+    with pytest.raises(InvariantError, match=r"\[MAP-5\] .* minimal polynomial"):
+        PolynomialMap.from_ring(sp.ring((p,), wrong)[0], sp.ring((p,), wrong)[1:])
+
+    right = field(sp.AlgebraicNumber(sp.sqrt(2)))
+    F = PolynomialMap.from_ring(sp.ring((p,), right)[0], sp.ring((p,), right)[1:])
+    assert F.components == (p,)
+
+
+def test_the_right_polynomial_of_a_field_does_not_cover_a_number_inside() -> None:
+    """SymPy reads the polynomial of ``b`` when it writes the square of the
+    generator. So the expression was ``7`` with two roots, and not ``75``."""
+    b = sp.AlgebraicNumber((sp.Poly(q**2 - 5, q), sp.sqrt(73)))
+    generator = sp.AlgebraicNumber(sp.sqrt(2)) + b
+    polynomial = sp.minimal_polynomial(sp.sqrt(2) + sp.sqrt(73), q, polys=True)
+    field = sp.QQ.algebraic_field((polynomial, generator))
+    square = field.to_sympy(field.unit**2).subs(b, sp.sqrt(73))
+    assert not agree(square, (sp.sqrt(2) + sp.sqrt(73)) ** 2)
+
+    ring, generators = sp.ring((p,), field)[0], sp.ring((p,), field)[1:]
+    with pytest.raises(InvariantError, match=r"\[MAP-5\] .* minimal polynomial"):
+        PolynomialMap.from_ring(ring, generators)
+
+
+def test_a_wrong_number_does_not_change_a_right_field() -> None:
+    """SymPy finds two numbers with one root equal, whatever they hold, and its
+    cache returns one for the other. ``F`` is invertible, and ``1`` is no zero of
+    it. The second number made the normal form of ``sqrt(79) - 1`` zero."""
+    field = sp.QQ.algebraic_field(sp.AlgebraicNumber(sp.sqrt(79)))
+    ring, generator = sp.ring((p,), field)
+    entry = field.unit - field.one
+
+    wrong = sp.AlgebraicNumber((sp.Poly(q - 1, q), sp.sqrt(79)))
+    for expression in (wrong - 1, -1 + wrong):
+        sp.expand(expression)
+        sp.cancel(expression)
+
+    F = PolynomialMap.from_ring(ring, (generator * entry,))
+    G = PolynomialMap.from_ring(ring, (generator * entry**-1,))
+    assert F.compose(G) == G.compose(F) == PolynomialMap.from_ring(ring, (generator,))
+    with pytest.raises(VerificationError, match=r"\[COL-3\]"):
+        Collision.at(F, ((0,), (1,)))
+
+
 @pytest.mark.parametrize(
     "field",
     [
@@ -1768,6 +1823,8 @@ def test_the_polynomial_of_a_field_belongs_to_its_generator(
         sp.QQ.cyclotomic_field(12, alias="w"),
         sp.QQ.algebraic_field(sp.sqrt(2), sp.sqrt(3)),
         sp.QQ.algebraic_field(sp.AlgebraicNumber(sp.sqrt(2), [2, 0])),
+        sp.QQ.algebraic_field(sp.AlgebraicNumber(sp.sqrt(5)) + 1),
+        sp.QQ.algebraic_field(sp.AlgebraicNumber(sp.cbrt(3)), sp.sqrt(3)),
         sp.QQ.algebraic_field(sp.cbrt(2)),
         sp.QQ.algebraic_field(sp.GoldenRatio),
         sp.QQ.alg_field_from_poly(sp.Poly(q**5 - q - 1, q)),

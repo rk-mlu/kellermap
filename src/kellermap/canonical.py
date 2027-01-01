@@ -160,7 +160,7 @@ def canonical(value: sp.Expr | Any) -> sp.Expr:
     only selects a root of degree one or two, and that root is the normal
     form.
     """
-    expression = _rebuilt(sp.sympify(value))
+    expression = _rebuilt(_written_out(sp.sympify(value)))
     expression = _rational(sp.sqrtdenest(sp.expand(expression)))
     if not _plain(expression):
         expression = _rational(sp.expand(_reduced(expression)))
@@ -169,6 +169,29 @@ def canonical(value: sp.Expr | Any) -> sp.Expr:
 
     # Last, since a product of two roots can bring a square into a radicand.
     return _extracted(expression)
+
+
+def _written_out(value: sp.Expr) -> sp.Expr:
+    """Return the value with each ``AlgebraicNumber`` written by its root.
+
+    Such a number also holds a polynomial. A caller can supply it, SymPy does not
+    compare it with the root, and ``minimal_polynomial`` returns it. SymPy
+    compares two numbers by the root and the coefficients only, so its cache can
+    return a number with another polynomial. This reads what SymPy compares.
+    ``as_expr`` does not: its coefficients were reduced with the polynomial.
+    """
+    while numbers := value.atoms(sp.AlgebraicNumber):
+        value = value.xreplace({number: _by_its_root(number) for number in numbers})
+
+    return value
+
+
+def _by_its_root(number: sp.AlgebraicNumber) -> sp.Expr:
+    """Return the polynomial with the coefficients of the number, at its root."""
+    root, coefficients = number.args[:2]
+    highest = len(coefficients.args) - 1
+
+    return sp.Add(*(c * root ** (highest - k) for k, c in enumerate(coefficients.args)))
 
 
 def _rebuilt(expression: sp.Expr) -> sp.Expr:

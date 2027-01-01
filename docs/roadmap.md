@@ -1756,6 +1756,36 @@ choice for everything in it. That is more than two independent collisions need,
 and two certificates can hold them. The rule is the same for a step, a chain and a
 certificate then.
 
+### The audit of the thirteenth candidate
+
+`0.10.0rc13` was tagged after WP 17.2. Its audit found the corrections of WP 17
+in place, compared FMT-13 with 719 decisions for each of `EX` and `EXRAW`,
+and recomputed the rank table, the hulls, the certificate files and the intervals,
+without a defect. It advised against a release. Both findings were confirmed.
+
+| finding | defect | since |
+| ---: | --- | --- |
+| A | a wrong polynomial inside an `AlgebraicNumber` passes MAP-5, so a false collision is accepted | `0.10.0rc3` |
+| B | `compose` loses the coefficient domain when the two rings differ, so maps over `GF(5)` have a composition over `ZZ` | `0.9.0` |
+
+Finding A goes further than the audit says. Through the cache of SymPy, a wrong
+number gives a false collision over a right field too, and the proposal of the
+audit does not close that.
+
+### The packages of the fourteenth candidate
+
+**WP 18.1** corrects finding A. **WP 18.2** corrects finding B.
+
+WP 18.1 is done. MAP-5 compares the polynomial of each number inside the generator
+with the root of that number, as the audit proposed. The normal form of a value
+reads such a number by its root and its coefficients. These are what SymPy compares
+when it looks into its cache, so it does not matter which of two equal numbers it
+returns. `as_expr` of SymPy could not be used for it, since it returns the
+coefficients after a reduction with the polynomial.
+
+A field can still be refused although it is right, if a wrong number with the same
+root was made in the process before. SymPy then puts the wrong one into the field.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1772,6 +1802,7 @@ them are done. The audit of `0.10.0rc9` led to WP 14.1, and it is done.
 The audit of `0.10.0rc10` led to WP 15.1 to WP 15.3, and all of them are done.
 The audit of `0.10.0rc11` led to WP 16.1 to WP 16.3, and all of them are
 done. The audit of `0.10.0rc12` led to WP 17.1 and WP 17.2, and both are done.
+The audit of `0.10.0rc13` led to WP 18.1 and WP 18.2, and the first is done.
 
 What a reviewer of `0.10.0rc13` should read first. The section "The audit of the
 twelfth candidate" with its table of findings, and the paragraphs of WP 17.1 and

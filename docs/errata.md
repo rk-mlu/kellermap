@@ -1723,3 +1723,36 @@ cases.
 
 **Worth keeping:** a limit that is written down has to be tried for a false result
 before it is left as a limit.
+
+## The polynomial inside a number was taken as a proof for itself
+
+**Said, by `docs/contracts.md` in `0.10.0rc13`:** MAP-5, that the polynomial of an
+algebraic field is the minimal polynomial of the number that generates it. And
+COL-3, that `F` sends every point to the image.
+
+**True:** SymPy has the class `AlgebraicNumber`, which holds a root and a
+polynomial. A caller can supply both, and SymPy does not compare them. It returns
+the polynomial when it is asked for the minimal polynomial of the number. So a
+field made from such a number passed MAP-5, whatever the root was. With
+`T^2 - 2` and the root `1` an invertible map had a collision that verified. With
+the cache of SymPy switched off it always did, and otherwise it depended on what
+was computed before.
+
+With the cache it happened in a field that is right, too. Two such numbers with the
+same root are equal for SymPy. If a number with the root `sqrt(3)` and the
+polynomial `T - 1` was made in the same process, the normal form of `sqrt(3) - 1`
+over the field of `T^2 - 3` was `0`. The map `(sqrt(3) - 1) x` had the collision
+`0` and `1` then. A field made from `sqrt(3)` directly holds no such number and
+was not concerned.
+
+**Found** by the audit of `0.10.0rc13`, for the field. The cache was found when the
+finding was checked. Both cases are accepted since `0.10.0rc3`, where the normal
+form began to use the minimal polynomial. `0.9.0` refuses them.
+
+**Now:** MAP-5 asks for the minimal polynomial of each number inside the generator.
+The normal form of a value reads such a number by its root, and not by its
+polynomial. `tests/test_polynomial_map.py` and `tests/test_canonical.py` hold the
+cases.
+
+**Worth keeping:** a check that asks an object about itself shows nothing. And an
+equality that leaves out a part of its objects lets a cache exchange them.
