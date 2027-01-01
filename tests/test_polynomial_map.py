@@ -1677,6 +1677,114 @@ def test_a_translation_by_a_root_has_no_collision() -> None:
     assert Collision.at(square, ((root,), (-root,))).image == (2,)
 
 
+RATIONAL_FIELDS = {
+    "the first cyclotomic field": sp.QQ.cyclotomic_field(1),
+    "the second cyclotomic field": sp.QQ.cyclotomic_field(2),
+    "the field of a fraction": sp.QQ.algebraic_field(sp.Rational(3, 2)),
+}
+
+
+@pytest.mark.parametrize("name", RATIONAL_FIELDS)
+def test_the_generator_of_a_field_of_degree_one_is_not_reduced(name: str) -> None:
+    """The case of the audit. SymPy reads the generator as zero. So an
+    invertible map was the zero map, with the points ``sqrt(2)`` and ``-sqrt(2)``
+    for a collision. The product with the one of the field is the control."""
+    field = RATIONAL_FIELDS[name]
+    ring, generator = sp.ring((p,), field)
+    assert field.to_sympy(field.unit) == 0
+
+    with pytest.raises(InvariantError, match=r"\[MAP-5\] .* is not reduced"):
+        PolynomialMap.from_ring(ring, (ring.term_new((1,), field.unit),))
+    with pytest.raises(InvariantError, match=r"\[MAP-5\] .* is not reduced"):
+        ElementaryFactor(
+            sp.ring((p, q), field)[0],
+            0,
+            sp.ring((p, q), field)[0].term_new((0, 1), field.unit),
+        )
+
+    F = PolynomialMap.from_ring(ring, (generator * (field.unit * field.one),))
+    assert F.components == (field.ext.as_expr() * p,)
+    with pytest.raises(VerificationError, match=r"\[COL-3\]"):
+        Collision.at(F, ((sp.sqrt(2),), (-sp.sqrt(2),)))
+
+
+@pytest.mark.parametrize("place", ["the coefficient", "a numerator", "a denominator"])
+@pytest.mark.parametrize("kind", ["not reduced", "another algebraic field"])
+def test_an_algebraic_coefficient_is_read_at_every_level(place: str, kind: str) -> None:
+    """With the reduced element of the same field as the control."""
+    field = sp.QQ.algebraic_field(sp.sqrt(5))
+    others = {
+        "not reduced": field([1, 0, 0]),
+        "another algebraic field": sp.QQ.algebraic_field(sp.sqrt(7)).unit,
+    }
+
+    def build(value: object) -> PolynomialMap:
+        if place == "the coefficient":
+            domain = field[q][s]
+            inner = field[q].ring.term_new((1,), value)
+            entry = domain.ring.term_new((1,), inner)
+        else:
+            domain = field.frac_field(q)
+            held = domain.field.ring.term_new((1,), value)
+            one = domain.field.ring.one
+            pair = (held, one) if place == "a numerator" else (one, held)
+            entry = domain.field.raw_new(*pair)
+        ring, _ = sp.ring((p,), domain)
+        return PolynomialMap.from_ring(ring, (ring.term_new((1,), entry),))
+
+    with pytest.raises(InvariantError, match=rf"\[MAP-5\] .*{kind}"):
+        build(others[kind])
+    assert build(field.unit).degree() == 1
+
+
+@pytest.mark.parametrize(
+    ("polynomial", "root"),
+    [
+        (q**2 - 2, sp.Integer(1)),
+        (q**2 - 2, sp.sqrt(3)),
+        (q**2 - 1, sp.Integer(1)),
+        (q**2 - 2, sp.pi),
+        (q**2 - 2, s),
+    ],
+    ids=["another root", "another degree two", "reducible", "pi", "a symbol"],
+)
+def test_the_polynomial_of_a_field_belongs_to_its_generator(
+    polynomial: sp.Expr, root: sp.Expr
+) -> None:
+    """SymPy does not compare the two. In the first field ``T - 1`` is a unit
+    and its expression is zero, which gave a collision of an invertible map."""
+    field = sp.QQ.algebraic_field((sp.Poly(polynomial, q), root))
+    ring, generator = sp.ring((p,), field)
+
+    with pytest.raises(InvariantError, match=r"\[MAP-5\] .* minimal polynomial"):
+        PolynomialMap.from_ring(ring, (generator,))
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        *RATIONAL_FIELDS.values(),
+        sp.QQ.cyclotomic_field(5),
+        sp.QQ.cyclotomic_field(12, alias="w"),
+        sp.QQ.algebraic_field(sp.sqrt(2), sp.sqrt(3)),
+        sp.QQ.algebraic_field(sp.AlgebraicNumber(sp.sqrt(2), [2, 0])),
+        sp.QQ.algebraic_field(sp.cbrt(2)),
+        sp.QQ.algebraic_field(sp.GoldenRatio),
+        sp.QQ.alg_field_from_poly(sp.Poly(q**5 - q - 1, q)),
+    ],
+    ids=str,
+)
+def test_an_algebraic_field_of_sympy_is_taken(field: object) -> None:
+    """The control. The square of the generator has the value of its expression."""
+    ring, generator = sp.ring((p,), field)
+    unit = field.unit * field.one
+    F = PolynomialMap.from_ring(ring, (generator * unit**2,))
+
+    root = field.ext.as_expr()
+    assert abs(sp.N(F.determinant() - root**2, 30)) < sp.Rational(1, 10**20)
+    assert F.degree() == 1
+
+
 u, v = sp.symbols("u v")
 root_u = sp.sqrt(2) * u
 """A coefficient over ``EX`` with the name of a new variable."""

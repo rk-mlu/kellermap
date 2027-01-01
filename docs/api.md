@@ -121,6 +121,20 @@ kellermap.errors.InvariantError: [MAP-5] Every parameter of the coefficient doma
 
 ```
 
+SymPy can hold an element of an algebraic field that is not reduced, and its
+expression is another element then. `from_ring` refuses such a coefficient. A
+product in the field is reduced:
+
+```python
+>>> K = QQ.cyclotomic_field(2)
+>>> K.to_sympy(K.unit), K.to_sympy(K.unit * K.one)
+(0, -1)
+>>> S, c = ring("c", K)
+>>> PolynomialMap.from_ring(S, (S.ground_new(K.unit * K.one) * c,)).components
+(-c,)
+
+```
+
 ### The expression boundary
 
 `components`, `matrix` and `jacobian()` return SymPy objects for inspection,

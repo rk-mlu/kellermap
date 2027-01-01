@@ -1665,3 +1665,34 @@ carries the marker `cost`, and the runner of the probes leaves it out.
 
 **Worth keeping:** a probe is caught by the first test that fails, and that need
 not be a test of the promise.
+
+## An algebraic coefficient was read as zero, and a false collision was accepted
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** COL-3, that `F` sends
+every point to the image.
+
+**True:** `Certificate.verify` accepted collisions of maps that are invertible,
+over an algebraic field. SymPy stores the generator of `QQ.cyclotomic_field(2)`,
+which is `-1`, as a polynomial that is not reduced, and its expression is `0`. With
+it as a coefficient, built by `term_new`, the map `-x` was read as the zero map,
+and `sqrt(2)` and `-sqrt(2)` were accepted. The product `x * unit` is reduced and
+was never concerned.
+
+The same happened in a field whose polynomial does not belong to its generator.
+`QQ.algebraic_field` takes such a pair without an error. With `T^2 - 2` and the
+root `1` the unit `T - 1` is read as `0`.
+
+Such a map has to be built by hand and given to `from_ring`. No file held one, and
+none of the maps of this project is over such a field.
+
+**Found** by the audit of `0.10.0rc12`, for the element that is not reduced. The
+field was found when the finding was checked. Work package 16.1 had looked at such
+fields and reported that it found no false collision. That was true of the cases
+it tried, and it tried too few.
+
+**Now:** MAP-5 asks for reduced coefficients of the field of the ring, and for the
+minimal polynomial of the generator. `tests/test_polynomial_map.py` holds the
+cases.
+
+**Worth keeping:** a search that finds no counterexample says what was searched,
+and a case left open needs a check and not a search.

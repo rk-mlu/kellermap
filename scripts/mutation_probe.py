@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 238 probes. That sentence is held against ``PROBES`` by
+The set holds 243 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -1089,6 +1089,43 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap/polynomial_map.py",
         "    if not _is_admitted(base):",
         "    if False:",
+    ),
+    Probe(
+        "MAP-5",
+        "the polynomial of a field may belong to another number",
+        "src/kellermap/polynomial_map.py",
+        "        return bool(found.monic() == given.monic())",
+        "        return True",
+    ),
+    Probe(
+        "MAP-5",
+        "a generator that is not algebraic is not compared",
+        "src/kellermap/polynomial_map.py",
+        "    except Exception:  # noqa: BLE001 - a failed comparison shows nothing\n"
+        "        return False",
+        "    except Exception:  # noqa: BLE001 - a failed comparison shows nothing\n"
+        "        return True",
+    ),
+    Probe(
+        "MAP-5",
+        "an algebraic coefficient may be not reduced",
+        "src/kellermap/polynomial_map.py",
+        "    elif len(value.to_list()) >= len(modulus):",
+        "    elif False:",
+    ),
+    Probe(
+        "MAP-5",
+        "an algebraic coefficient may belong to another field",
+        "src/kellermap/polynomial_map.py",
+        "    elif value.mod_to_list() != modulus:",
+        "    elif False:",
+    ),
+    Probe(
+        "MAP-5",
+        "the denominator of an algebraic coefficient is not read",
+        "src/kellermap/polynomial_map.py",
+        "        _validate_algebraic(value.denom, field, modulus)\n",
+        "",
     ),
     Probe(
         "MAP-5",

@@ -1673,7 +1673,8 @@ One case is left as it is. `AlgebraicNumber` takes a polynomial and a root from
 its caller and does not compare them, so a field can be built in which the square
 of `sqrt(3)` is `2`. A search for a false collision over such a field found none,
 because COL-3 and COL-4 refused each one that was tried. The object contradicts
-itself before a map is built from it.
+itself before a map is built from it. WP 17.1 found a false collision over such a
+field, and MAP-5 refuses the field since then.
 
 WP 16.2 is done. The audit proposed to ask for a proof that a divisor is not
 zero, in `Dilation`, in the pivots and in the hull. That is in FAC-1, CHC-2 and
@@ -1709,6 +1710,39 @@ that WP 16.2 had not run were put against this test alone. It caught seven of
 them, and each of the seven is caught by a test of its promise too. So the output
 check of the compression was the only case.
 
+### The audit of the twelfth candidate
+
+`0.10.0rc12` was tagged after WP 16.3. Its audit found the four findings before it
+corrected. It recomputed the rank table, the hulls, the certificate files and the
+intervals, and compared STEP-6 and RED-9 with 697 decisions, without a defect. It
+advised against a release. All three findings were confirmed.
+
+| finding | defect | since |
+| ---: | --- | --- |
+| A | a coefficient of an algebraic field that is not reduced is read as another element, so a false collision of `-x` is accepted | `0.9.0` |
+| B | the dimension of a hull is shown at values of the parameters at which two points of the collision coincide | `0.9.0` |
+| C | the order of the points decides whether the dimension of a hull is shown | `0.10.0rc12` |
+
+Two more defects turned up when the findings were checked. Both give a false
+certificate, both are in `0.9.0`, and the proposal of the audit does not close
+them. A field whose polynomial does not belong to its generator has the defect of
+A. And the chain of a certificate and its collisions had choices of their own, as
+RED-9 said. So a chain that is invertible for `r > 0` only, and a collision of its
+target for `r < 0` only, verified together, although the source is the identity.
+
+### The packages of the thirteenth candidate
+
+**WP 17.1** corrects finding A and the field. **WP 17.2** corrects B and C, and it
+asks for one choice for the whole certificate. The maintainer agreed to the price
+before: over `EX` a certificate is refused if no such choice is found.
+
+WP 17.1 is done. It extends MAP-5 by two clauses. The check of the coefficients is
+the one of the audit. The check of the field compares its polynomial with the
+minimal polynomial that SymPy computes for the generator, once for each field. All
+fields that the constructors of SymPy chose themselves passed it. A coefficient
+that is not reduced is refused and not reduced, as `from_ring` changes nothing it
+is given.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1724,7 +1758,7 @@ both are done. The audit of `0.10.0rc8` led to WP 13.1 to WP 13.3, and all of
 them are done. The audit of `0.10.0rc9` led to WP 14.1, and it is done.
 The audit of `0.10.0rc10` led to WP 15.1 to WP 15.3, and all of them are done.
 The audit of `0.10.0rc11` led to WP 16.1 to WP 16.3, and all of them are
-done.
+done. The audit of `0.10.0rc12` led to WP 17.1 and WP 17.2, and WP 17.1 is done.
 
 What a reviewer of `0.10.0rc12` should read first. The section "The audit of the
 eleventh candidate" with its table of findings, and the paragraphs of WP 16.1 to

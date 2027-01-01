@@ -31,7 +31,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from functools import cached_property
+from functools import cached_property, lru_cache
 from graphlib import CycleError, TopologicalSorter
 from typing import Any, cast, overload
 
@@ -490,6 +490,9 @@ def validate_ring(polynomial_ring: PolyRing) -> None:
     The base of the domain is compared with a list. ``FiniteExtension`` writes
     the class of ``x`` modulo ``x**2 - 2`` as the symbol ``x``, and the relation
     is lost. An audit of ``0.10.0rc11`` found it.
+
+    The generator of an algebraic field is compared with its polynomial, since
+    SymPy takes both from a caller and does not compare them.
     """
     if not polynomial_ring.ngens:
         raise ValueError("A polynomial map needs at least one variable.")
@@ -508,6 +511,15 @@ def validate_ring(polynomial_ring: PolyRing) -> None:
             "A coefficient domain must be built over the integers, the rationals, "
             "the Gaussian integers or rationals, a domain GF(n), an algebraic "
             f"field, RR, CC or EX, and not over {shown(base)}.",
+        )
+
+    if base.is_AlgebraicField and not _is_minimal(
+        base.ext.as_expr(), tuple(base.mod.to_list())
+    ):
+        raise InvariantError(
+            "MAP-5",
+            f"The polynomial of the algebraic field {shown(base)} is not shown to be "
+            "the minimal polynomial of its generator.",
         )
 
     if not all(isinstance(parameter, sp.Symbol) for parameter in parameters):
@@ -575,6 +587,23 @@ def _is_admitted(base: Any) -> bool:
     )
 
 
+@lru_cache
+def _is_minimal(generator: sp.Expr, modulus: tuple[Any, ...]) -> bool:
+    """Return whether ``modulus`` is the minimal polynomial of ``generator``.
+
+    Up to a constant factor: the modulus of the field of ``3/2`` is ``2*T - 3``.
+    The coefficients are a part of the arguments, since SymPy compares two
+    fields by their generators only.
+    """
+    unknown = sp.Dummy()
+    try:
+        found = sp.minimal_polynomial(generator, unknown, polys=True)
+        given = sp.Poly.from_list(list(modulus), unknown, domain=sp.QQ)
+        return bool(found.monic() == given.monic())
+    except Exception:  # noqa: BLE001 - a failed comparison shows nothing
+        return False
+
+
 def holds_expressions(domain: Any) -> bool:
     """Return whether the elements of ``domain`` are arbitrary expressions."""
     return bool(domain.is_EX or domain.is_EXRAW)
@@ -634,15 +663,52 @@ def names_in_use(source: PolynomialMap, ring: PolyRing) -> frozenset[str]:
 
 
 def validate_coefficients(ring: PolyRing, components: Iterable[PolyElement]) -> None:
-    """Refuse a coefficient that holds a generator of ``ring``, MAP-5."""
-    held = held_generators(
-        ring, (value for component in components for value in component.values())
-    )
+    """Refuse a coefficient whose expression is another element, MAP-5.
+
+    Over ``EX`` that is one that holds a generator of ``ring``. Over an algebraic
+    field it is one that is not reduced, or that belongs to another field.
+    """
+    _, base = _parameters(ring.domain)
+    values = [value for component in components for value in component.values()]
+    if base.is_AlgebraicField:
+        modulus = base.mod.to_list()
+        for value in values:
+            _validate_algebraic(value, base, modulus)
+
+    held = held_generators(ring, values)
     if held:
         raise InvariantError(
             "MAP-5",
             f"A coefficient holds {shown(held)}, the name of a generator of the ring. "
             "If the ring was extended, name the new generators differently.",
+        )
+
+
+def _validate_algebraic(value: Any, field: Any, modulus: list[Any]) -> None:
+    """Check the elements of ``field`` in ``value``, at every level of it.
+
+    The generator of ``QQ.cyclotomic_field(2)`` is stored as ``T`` and not as
+    ``-1``, and its expression is ``0``. So this looks at what is stored. An audit
+    of ``0.10.0rc12`` found it.
+    """
+    if isinstance(value, FracElement):
+        _validate_algebraic(value.numer, field, modulus)
+        _validate_algebraic(value.denom, field, modulus)
+    elif isinstance(value, PolyElement):
+        for coefficient in value.values():
+            _validate_algebraic(coefficient, field, modulus)
+    elif value.mod_to_list() != modulus:
+        raise InvariantError(
+            "MAP-5",
+            "A coefficient belongs to another algebraic field than "
+            f"{shown(field)}, the field of the ring.",
+        )
+    elif len(value.to_list()) >= len(modulus):
+        raise InvariantError(
+            "MAP-5",
+            f"A coefficient over {shown(field)} is not reduced modulo the polynomial "
+            "of the field, so its expression is another element. Its product with "
+            "the one of the field is reduced.",
         )
 
 
