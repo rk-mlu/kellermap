@@ -683,7 +683,7 @@ ValueError: The coefficient -1 + cos(1)**2 + sin(1)**2 of a dilation is not show
 
 For the same reason `verify()` of a step over `EX` asks that its maps and its
 data have values, STEP-6, and a `Reduction` asks it of all its steps together,
-RED-9.
+RED-9. A `Certificate` asks it of the chain and its collisions together, FMT-13.
 
 This page said until `0.7.0rc11` that a map read off a paper over `ZZ` has to
 be widened first. That was true of `0.7.0rc8` and false of `0.7.0rc9`, which

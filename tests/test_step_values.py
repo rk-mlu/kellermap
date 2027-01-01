@@ -1,4 +1,4 @@
-"""STEP-6 and RED-9: over ``EX``, what a step says has to be about something.
+"""STEP-6, RED-9 and FMT-13: over ``EX``, what a step says has to be about something.
 
 An element of ``EX`` is an expression. ``hidden`` is zero, and SymPy does not see
 it, so ``EX`` divides by it. ``e`` is zero or one, so ``e`` and ``1 - e`` are
@@ -6,11 +6,13 @@ units at different values and at no common one.
 """
 
 from collections.abc import Callable
+from itertools import permutations
 
 import pytest
 import sympy as sp
 
 from kellermap import (
+    Certificate,
     Collision,
     CompressionStep,
     DescentStep,
@@ -397,3 +399,93 @@ def test_CHC8_the_map_and_the_points_have_values_with_the_pivots() -> None:  # n
     pair = Collision.at(G, ((e, s, 1 / (1 - e)), (e, -s, 1 / (1 - e))))
     with pytest.raises(VerificationError, match=r"\[CHC-8\]"):
         collision_hull(G, pair)
+
+
+PLANE = over_EX(x - x**3 / (1 + e + e**2), y - x**2 * y / (1 + e) ** 2)
+"""``(1, 0)``, ``(e, 0)`` and ``(-1 - e, c)`` have one image for every ``c``."""
+
+
+def test_CHC8_the_points_differ_where_the_hull_has_its_dimension() -> None:  # noqa: N802
+    """At ``e = 0`` the points span a line. At ``e = 1`` they span the plane, and
+    two of them are one point."""
+    pair = Collision.at(PLANE, ((1, 0), (e, 0), (-1 - e, e)))
+    pair.verify(PLANE)
+    with pytest.raises(VerificationError, match=r"\[CHC-8\] .* the points differ"):
+        collision_hull(PLANE, pair)
+
+    line = over_EX(x - x**3, y - x**2 * y)
+    fixed = Collision.at(line, ((1, 0), (0, 0), (-1, 0)))
+    assert collision_hull(line, fixed)[1] == (1, 1)
+
+
+@pytest.mark.parametrize("order", list(permutations(range(3))), ids=str)
+@pytest.mark.parametrize("last", [1, 1 - e])
+def test_CHC8_a_second_order_of_the_points_is_tried(  # noqa: N802
+    order: tuple[int, ...], last: sp.Expr | int
+) -> None:
+    """With ``(e, 0)`` first the pivot is ``e``, and the points differ at
+    ``e = 0`` only. With ``(1, 0)`` first there is a choice."""
+    points = ((1, 0), (e, 0), (-1 - e, last))
+    pair = Collision.at(PLANE, tuple(points[index] for index in order))
+    basis, dimensions = collision_hull(PLANE, pair)
+    assert dimensions == (2, 2)
+    assert basis == ((1, 0), (0, 1))
+
+
+# --------------------------------------------------------------------------
+# FMT-13
+# --------------------------------------------------------------------------
+
+r = sp.Symbol("r", real=True)
+positive, negative = sp.Abs(r) + r, sp.Abs(r) - r
+"""The product is zero. The first is not zero for ``r > 0``, the other for
+``r < 0``."""
+
+
+def test_FMT13_the_chain_and_a_collision_have_values_together() -> None:  # noqa: N802
+    """The source is the identity, and the step is an invertible scaling. The
+    points are a collision of the target where the scaling is by zero."""
+    step = LinearStep.build(over_EX(x, y), scaling(positive))
+    chain = Reduction((step,))
+    chain.verify()
+    pair = Collision.at(step.target, ((0, 0), (negative, 0)))
+    pair.verify(step.target)
+
+    with pytest.raises(VerificationError, match=r"\[FMT-13\]") as failure:
+        Certificate(chain, ((1, pair),)).verify()
+    assert failure.value.step is None
+    assert failure.value.location is None
+
+    Certificate(step.target, ((0, pair),)).verify()
+    step = LinearStep.build(over_EX(x**2, y), scaling(positive))
+    pair = Collision.at(step.target, ((negative + 1, 0), (-negative - 1, 0)))
+    Certificate(Reduction((step,)), ((1, pair),)).verify()
+
+
+def test_FMT13_two_collisions_have_values_together() -> None:  # noqa: N802
+    """Each of them is one, for another sign of ``r``."""
+    F = over_EX(sp.pi * x**2, y)  # noqa: N806
+    first, second = (
+        Collision.at(F, ((value, 0), (-value, 0))) for value in (positive, negative)
+    )
+    for pair in (first, second):
+        Certificate(F, ((0, pair),)).verify()
+    Certificate(F, ((0, first), (0, first))).verify()
+    with pytest.raises(VerificationError, match=r"\[FMT-13\]"):
+        Certificate(F, ((0, first), (0, second))).verify()
+
+
+def test_FMT13_a_single_map_has_values() -> None:  # noqa: N802
+    Certificate(over_EX(x + y / e, y)).verify()
+    with pytest.raises(VerificationError, match=r"\[FMT-13\]"):
+        Certificate(over_EX(x + y / hidden, y)).verify()
+
+
+def test_FMT13_is_not_asked_outside_EX() -> None:  # noqa: N802
+    """In ``ZZ[r]`` and its like a parameter is an indeterminate."""
+    F = PolynomialMap((x, y), (x**2, y))  # noqa: N806
+    assert F.ring.domain == sp.ZZ
+    pairs = tuple(
+        (0, Collision.at(F, ((value, 0), (-value, 0)))) for value in (e, 1 - e)
+    )
+    Certificate(F, pairs).verify()

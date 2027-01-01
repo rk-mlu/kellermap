@@ -1696,3 +1696,30 @@ cases.
 
 **Worth keeping:** a search that finds no counterexample says what was searched,
 and a case left open needs a check and not a search.
+
+## Two parts of a proof held at different values of a parameter
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** FMT-11, that a
+certificate verifies the chain and each collision, and CHC-8, that
+`collision_hull` returns the hull of the collision.
+
+**True:** over `EX` the two parts could hold at different values of the parameters.
+Let `r` be a real number. The step from `x` to `(|r| + r) x` is invertible for
+`r > 0`, and `0` and `|r| - r` are a collision of the target for `r < 0`. The
+certificate with both verified. So a map that is a scaling of the identity seemed
+to have a collision.
+
+In the same way `collision_hull` returned dimension two for three points that span
+a plane only where two of them are one point. A map over `EX` had to be given to
+`from_ring`, and no file held one. None of the maps of this project is over `EX`.
+
+**Found** by the audit of `0.10.0rc12`, for the hull. The certificate was found
+when the finding was checked. RED-9 of the candidate had said that a collision has
+a choice of its own, and gave that as a limit. The limit was a false certificate.
+
+**Now:** FMT-13 asks for one choice for the whole certificate, and CHC-8 for points
+that differ where the pivots are not zero. `tests/test_step_values.py` holds the
+cases.
+
+**Worth keeping:** a limit that is written down has to be tried for a false result
+before it is left as a limit.

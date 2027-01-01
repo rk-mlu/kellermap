@@ -404,7 +404,8 @@ Otherwise the ring and the expressions could describe two different maps.
 `EX` divides by every expression that SymPy does not see to be zero. So over `EX`
 nothing is taken for a unit, and nothing is taken to have a value, unless
 `kellermap.canonical` shows it with numbers put in for the parameters. COL-9 asks
-this of a collision, STEP-6 of a step, RED-9 of a chain, and FAC-1 of a pivot.
+this of a collision, STEP-6 of a step, RED-9 of a chain, FMT-13 of a certificate,
+and FAC-1 of a pivot.
 
 `PolyElement` inherits from `dict` and is mutable, and so is a coefficient
 that is itself a `PolyElement` — over `k[T]` the copy must therefore descend

@@ -521,16 +521,20 @@ def unproved_pair(
         left = [
             pair
             for pair in combinations(range(len(points)), 2)
-            if not any(
-                _nonzero(known[a] - known[b])
-                for a, b in zip(*(rows[index] for index in pair), strict=True)
-            )
+            if not _apart(rows[pair[0]], rows[pair[1]], known)
         ]
         if not left:
             return None
         unproved = min(unproved, left, key=len)
 
     return unproved[0]
+
+
+def _apart(
+    left: Sequence[sp.Expr], right: Sequence[sp.Expr], known: dict[sp.Expr, sp.Expr]
+) -> bool:
+    """Return whether two points are shown to differ where they are ``known``."""
+    return any(_nonzero(known[a] - known[b]) for a, b in zip(left, right, strict=True))
 
 
 def without_shown_value(values: Iterable[sp.Expr | Any]) -> sp.Expr | None:
@@ -546,20 +550,33 @@ def without_shown_value(values: Iterable[sp.Expr | Any]) -> sp.Expr | None:
     return None
 
 
-def shown_together(values: Iterable[sp.Expr | Any]) -> bool:
+def shown_together(
+    values: Iterable[sp.Expr | Any], families: Iterable[Sequence[Sequence[Any]]] = ()
+) -> bool:
     """Return whether one choice is found at which all values are shown to be one.
 
     For STEP-6 and the clauses that ask for a unit over ``EX``. A caller that
     needs ``c`` to be other than zero passes ``c`` and ``1/c``. An error of
     SymPy shows nothing, so the answer is ``False`` then.
+
+    ``families`` are the points of collisions, for CHC-8 and FMT-13. Their
+    coordinates have values at the choice too, and every two points of one
+    collision are shown to differ there.
     """
-    expressions = list(dict.fromkeys(map(sp.sympify, values)))
+    collisions = [[[*map(sp.sympify, p)] for p in points] for points in families]
+    coordinates = [value for points in collisions for p in points for value in p]
+    expressions = list(dict.fromkeys([*map(sp.sympify, values), *coordinates]))
     if not expressions:
         return True
 
     try:
         return any(
-            len(_shown_values(expressions, chosen)) == len(expressions)
+            len(known := _shown_values(expressions, chosen)) == len(expressions)
+            and all(
+                _apart(left, right, known)
+                for points in collisions
+                for left, right in combinations(points, 2)
+            )
             for chosen in _settings(expressions)
         )
     except Exception:  # noqa: BLE001 - nothing is shown then

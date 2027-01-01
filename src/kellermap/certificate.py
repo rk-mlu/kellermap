@@ -1,7 +1,7 @@
 """A certificate written to a file, and read back.
 
 ``docs/contracts.md`` states the format under "The certificate file", FMT-1 to
-FMT-12. A file holds every map of a chain once, every step as the parameters of
+FMT-13. A file holds every map of a chain once, every step as the parameters of
 its public constructor, collisions attached to maps by position, and a witness
 that names its parts. It holds nothing that can be derived from them.
 
@@ -39,7 +39,7 @@ from sympy.polys.rings import PolyElement, PolyRing
 from .bcw.homogenization import HomogenizationStep
 from .bcw.step import BCWStep, Carried, Fresh
 from .bcw.unipotent import UnipotentStep
-from .canonical import RADICAND_DIGITS
+from .canonical import RADICAND_DIGITS, shown_together
 from .collision import Collision
 from .compression import CompressionStep
 from .descent import DescentStep
@@ -53,8 +53,13 @@ from .linear import (
     Transposition,
     Transvection,
 )
-from .polynomial_map import PolynomialMap
-from .reduction import LinearStep, Reduction, Step, TranslationStep
+from .polynomial_map import (
+    PolynomialMap,
+    coefficients_of,
+    held_expressions,
+    holds_expressions,
+)
+from .reduction import LinearStep, Reduction, Step, TranslationStep, values_of
 from .vanishing import VanishingWitness
 
 FORMAT = "kellermap-certificate"
@@ -218,7 +223,8 @@ class Certificate:
 
         FMT-11. Nothing is computed beyond what the parts verify. A failure
         keeps the obligation of the part and names where it failed: the step
-        by RED-4, or the collision, or the witness.
+        by RED-4, or the collision, or the witness. FMT-13 comes last, and
+        names no part.
         """
         if isinstance(self.chain, Reduction):
             self.chain.verify()
@@ -241,6 +247,28 @@ class Certificate:
                 raise VerificationError(
                     failure.obligation, failure.message, location="witness"
                 ) from failure
+
+        self._verify_values()
+
+    def _verify_values(self) -> None:
+        """FMT-13: one choice of the parameters for the chain and the collisions.
+
+        A step from ``x`` to ``a*x`` and a collision of ``a*x`` can hold at
+        different values. Then they say nothing of ``x`` together.
+        """
+        if not any(holds_expressions(part._ring.domain) for part in self.maps):
+            return
+
+        values = [value for step in self.steps for value in values_of(step)]
+        for part in self.maps:
+            values += held_expressions(part._ring.domain, coefficients_of(part))
+        if not shown_together(values, [held.points for _, held in self.collisions]):
+            raise VerificationError(
+                "FMT-13",
+                "No choice of the parameters is found at which the maps and the "
+                "steps of the certificate have values and the points of each of "
+                "its collisions have values and differ.",
+            )
 
     def dumps(self) -> str:
         """Return the text of the file, FMT-12.

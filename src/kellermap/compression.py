@@ -350,10 +350,45 @@ def collision_hull(
     The sequence of dimensions is returned beside the basis and is not stored
     anywhere. It is what a control compares against: on Thompson's map it has
     to be ``2, 4, 11, 20, 20``.
+
+    Over ``EX`` a pivot can be zero where the points differ. Then the points
+    without parameters are taken first, once.
     """
     collision.verify(source)
 
     domain = _field(source, "CHC-8")
+    constant_first = sorted(
+        collision.points, key=lambda point: any(c.free_symbols for c in point)
+    )
+    for points in dict.fromkeys((collision.points, tuple(constant_first))):
+        echelon, dimensions = _hull(source, points, domain)
+
+        # At one choice for all, so that there is a collision of this dimension.
+        # Every vector was formed from the points and the coefficients.
+        if not holds_expressions(domain) or shown_together(
+            (
+                *echelon.held_values(),
+                *held_expressions(domain, coefficients_of(source)),
+            ),
+            (points,),
+        ):
+            basis = tuple(
+                tuple(domain.to_sympy(value) for value in row) for row in echelon.rows
+            )
+            return basis, tuple(dimensions)
+
+    raise VerificationError(
+        "CHC-8",
+        "The dimension of the hull is not shown: no choice of the parameters is "
+        "found at which every pivot of the elimination has a value other than "
+        "zero, the map and the points have values, and the points differ.",
+    )
+
+
+def _hull(
+    source: PolynomialMap, points: tuple[Vector, ...], domain: Domain
+) -> tuple[_Echelon, list[int]]:
+    """Return the hull of the points and the dimensions that reached it."""
     degree = _degree(source)
     displacement = source.displacement().to_polynomials()
 
@@ -361,7 +396,7 @@ def collision_hull(
     factorial = domain.from_sympy(sp.Integer(sp.factorial(degree)))
 
     echelon = _Echelon(domain)
-    for point in collision.points:
+    for point in points:
         echelon.offer(_to_domain(point, domain))
 
     dimensions = [len(echelon)]
@@ -378,27 +413,7 @@ def collision_hull(
         if dimensions[-1] == dimensions[-2]:
             break
 
-    # At one choice for all, so that the dimension is right there. Every vector
-    # was formed from the points and the coefficients.
-    if holds_expressions(domain) and not shown_together(
-        (
-            *echelon.held_values(),
-            *held_expressions(domain, coefficients_of(source)),
-            *(value for point in collision.points for value in point),
-        )
-    ):
-        raise VerificationError(
-            "CHC-8",
-            "The dimension of the hull is not shown: no choice of the parameters is "
-            "found at which every pivot of the elimination has a value other than "
-            "zero and the map and the points have values.",
-        )
-
-    basis = tuple(
-        tuple(domain.to_sympy(value) for value in row) for row in echelon.rows
-    )
-
-    return basis, tuple(dimensions)
+    return echelon, dimensions
 
 
 @dataclass(frozen=True, eq=False)

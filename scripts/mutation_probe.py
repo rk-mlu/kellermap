@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 243 probes. That sentence is held against ``PROBES`` by
+The set holds 249 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -2037,21 +2037,63 @@ PROBES: tuple[Probe, ...] = (
         "CHC-8",
         "a pivot of the hull may be zero",
         "src/kellermap/compression.py",
-        "    if holds_expressions(domain) and not shown_together(\n        (\n",
-        "    if False and not shown_together(\n        (\n",
+        "        if not holds_expressions(domain) or shown_together(\n",
+        "        if True or shown_together(\n",
     ),
     Probe(
         "CHC-8",
         "the map has a choice of its own in the hull",
         "src/kellermap/compression.py",
-        "            *held_expressions(domain, coefficients_of(source)),\n",
+        "                *held_expressions(domain, coefficients_of(source)),\n",
         "",
+    ),
+    Probe(
+        "CHC-8",
+        "the points may coincide where the hull has its dimension",
+        "src/kellermap/canonical.py",
+        "                _apart(left, right, known)\n                for points",
+        "                True\n                for points",
+    ),
+    Probe(
+        "CHC-8",
+        "the hull is refused without a second order of the points",
+        "src/kellermap/compression.py",
+        "(collision.points, tuple(constant_first))",
+        "(collision.points,)",
+    ),
+    Probe(
+        "FMT-13",
+        "the chain and the collisions have choices of their own",
+        "src/kellermap/certificate.py",
+        "        self._verify_values()\n",
+        "",
+    ),
+    Probe(
+        "FMT-13",
+        "the points of the collisions are not looked at",
+        "src/kellermap/certificate.py",
+        "[held.points for _, held in self.collisions]",
+        "[]",
+    ),
+    Probe(
+        "FMT-13",
+        "the reciprocals of the steps are not looked at",
+        "src/kellermap/certificate.py",
+        "values = [value for step in self.steps for value in values_of(step)]",
+        "values: list[sp.Expr] = []",
+    ),
+    Probe(
+        "FMT-13",
+        "the coefficients of a single map are not looked at",
+        "src/kellermap/certificate.py",
+        "values += held_expressions(part._ring.domain, coefficients_of(part))",
+        "pass",
     ),
     Probe(
         "CHC-8",
         "the points have a choice of their own in the hull",
         "src/kellermap/compression.py",
-        "            *(value for point in collision.points for value in point),\n",
+        "            (points,),\n",
         "",
     ),
     Probe(

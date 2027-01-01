@@ -1743,6 +1743,19 @@ fields that the constructors of SymPy chose themselves passed it. A coefficient
 that is not reduced is refused and not reduced, as `from_ring` changes nothing it
 is given.
 
+WP 17.2 is done. CHC-8 asks that the points differ at the choice that shows the
+pivots, and a hull that is refused is computed once more with the points without
+parameters first. Both are the proposals of the audit. The second is a help and no
+complete search, and CHC-8 says so.
+
+FMT-13 is new and not from the audit. RED-9 had given the separate choices of a
+chain and a collision as a limit. Then the identity was scaled by `|r| + r`, and
+the target had the collision `0` and `|r| - r`. The certificate verified, although
+one of the two factors is zero for every real `r`. So a certificate asks for one
+choice for everything in it. That is more than two independent collisions need,
+and two certificates can hold them. The rule is the same for a step, a chain and a
+certificate then.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1758,7 +1771,7 @@ both are done. The audit of `0.10.0rc8` led to WP 13.1 to WP 13.3, and all of
 them are done. The audit of `0.10.0rc9` led to WP 14.1, and it is done.
 The audit of `0.10.0rc10` led to WP 15.1 to WP 15.3, and all of them are done.
 The audit of `0.10.0rc11` led to WP 16.1 to WP 16.3, and all of them are
-done. The audit of `0.10.0rc12` led to WP 17.1 and WP 17.2, and WP 17.1 is done.
+done. The audit of `0.10.0rc12` led to WP 17.1 and WP 17.2, and both are done.
 
 What a reviewer of `0.10.0rc12` should read first. The section "The audit of the
 eleventh candidate" with its table of findings, and the paragraphs of WP 16.1 to

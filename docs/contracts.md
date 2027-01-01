@@ -56,12 +56,13 @@ number maintained in one place and checked in none does. What it says now holds
 whenever it is read, and the milestone paragraphs below carry the history.
 `docs/errata.md` records the stale one.
 
-**Milestone `0.10`, open.** The milestone adds five obligations. COL-8 came in
+**Milestone `0.10`, open.** The milestone adds six obligations. COL-8 came in
 work package 8.1 and was extended in work packages 10.1 and 11.2. MAP-5 came in
 work package 15.1 and was extended in work packages 16.1 and 17.1. COL-9 came in
 work package 15.3, and STEP-6 and RED-9 in work package 16.2, which also amended
-FAC-1, LIN-6, CHC-2, CHC-8, CNJ-1 and RED-3. The five carry the `[0.10]` marker
-and are implemented. Until
+FAC-1, LIN-6, CHC-2, CHC-8, CNJ-1 and RED-3. FMT-13 came in work package 17.2,
+which also amended CHC-8 and FMT-11. The six carry the `[0.10]` marker and are
+implemented. Until
 `0.10.0rc3` the milestone added none. It amends eleven places, and each
 amendment says so where it stands: CHK-8 no longer counts its chains, "Files
 and the licence rule" allows a certificate file in the tree under a condition,
@@ -92,7 +93,7 @@ homogenization. All three are self-checks: none can fail after the identity of
 its step. `docs/milestones.md` under "Version 0.9" gives the reason for
 stating them anyway.
 
-The other twenty were stated in work package 2. FMT-1 to FMT-12 are the file a
+The other twenty were stated in work package 2. FMT-1 to FMT-13 are the file a
 certificate is written to, under "The certificate file", and were implemented
 in work package 3. CHK-1 to CHK-8 are the checker that reads it without the
 library, under "The independent checker", and were implemented in work
@@ -2259,14 +2260,29 @@ it and nothing checked it. Both are preconditions of this obligation now, and
 `collision_hull` raises against it. Theorem 3 of that paper works over a field
 of characteristic zero throughout.
 
-Over `EX` the pivots have to be shown to be units, as under CHC-2, and the
-coefficients of `source` and the coordinates of the points have to have values at
-the same choice. If no choice is found, `collision_hull` raises against this
-obligation. It returns no dimension then, also where the true one is known by
-other means. *Amended in work package 16.2 of milestone 0.10.* Before, the points
+Over `EX` the pivots have to be shown to be units, as under CHC-2. At the same
+choice the coefficients of `source` and the points have to have values, and every
+two points have to differ. So there is a collision of these points whose hull has
+the dimension that is returned.
+
+The pivots depend on the order of the points, and a collision is a set of points,
+COL-6. If no choice is found for the order in which the points were given,
+`collision_hull` takes the points without parameters first and tries once more. A
+first pivot without a parameter excludes no choice. If that fails too, or changes
+nothing, it raises against this obligation. It returns no dimension then, also
+where the true one is known by other means. Another order can still give the
+dimension where this one is refused, since two orders are not all.
+
+*Amended in work package 16.2 of milestone 0.10.* Before, the points
 `(b, s)` and `(b, -s)` with `b = sin(1)^2 + cos(1)^2 - 1` gave a hull of dimension
 two. The true dimension is one, since `b` is zero. An audit of `0.10.0rc11` found
 it.
+
+*Amended in work package 17.2 of milestone 0.10.* That the points differ at the
+choice, and the second order, were added. With `e` in `0` and `1`, the points
+`(1, 0)`, `(e, 0)` and `(-1 - e, e)` span the plane at `e = 1` only, and two of them
+are one point there. The dimension two was returned. An audit of `0.10.0rc12`
+found both.
 
 The returned sequence is *descriptive*. It is not stored on the step and it is
 not part of any certificate: a supplied basis has no sequence, and storing one
@@ -3029,10 +3045,9 @@ A chain of both went from a map of determinant `1` to one of determinant
 A step of a type that is not in the table of STEP-6 is a step of a caller. Its
 two maps are looked at, and its data are not.
 
-A certificate can hold collisions beside a chain, and this obligation does not
-cover them. COL-9 is checked for each collision with a choice of its own. That a
-collision of `source` gives one of `target` is shown by `transport()`, which
-checks COL-9 at the target.
+A certificate can hold collisions beside a chain. FMT-13 asks for one choice for
+both. `transport()` does not. It returns a collision of `target`, which COL-9 has
+checked there, and it says nothing of the chain.
 
 *Added in work package 16.2 of milestone 0.10*, when STEP-6 was written.
 
@@ -3430,6 +3445,9 @@ map at its position, and the witness. It computes nothing of its own, which is
 RED-3 again. A failure names the obligation of the part and where it failed:
 the index of the step by RED-4, the index of the collision, or the witness.
 
+Over `EX` there is one more check, FMT-13. *Amended in work package 17.2 of
+milestone 0.10.* As RED-9 in a chain, it does not follow from the parts.
+
 **FMT-12 — Writing is deterministic, and reading inverts it.** The text
 `dumps` writes depends only on what the certificate holds. It is JSON in ASCII,
 with no whitespace outside strings, with the keys of every object sorted by
@@ -3456,6 +3474,29 @@ wording asked for a fixed order of the terms and did not say which, so an
 independent writer could not tell whether it agrees with this one. It also left
 two equal collisions, whose points arrive in different orders, to be written as
 two texts.
+
+**FMT-13 — The parts of a certificate have values together. [0.10]** Over `EX`
+there has to be one choice of values for the parameters that serves the whole
+certificate. At it the steps have the values of RED-9, or the single map has
+coefficients with values. The points of every collision have values, and every two
+points of one collision differ. The image then has a value too. Otherwise
+`verify()` raises `VerificationError`, which names no part. The check comes last.
+
+Each part can have a choice of its own while the certificate has none. Let `r` be a
+real number, `a = |r| + r` and `b = |r| - r`. Then `a b = 0`. The step from `x` to
+`a x` is invertible for `r > 0`. The points `0` and `b` are a collision of `a x` for
+`r < 0`. Together they said that the identity, scaled by a unit, has a collision.
+
+The obligation is stricter than it has to be for two collisions that say nothing
+of each other. Two certificates hold them. In every other domain the parameters
+are indeterminates, as COL-9 says, and nothing is asked. A file cannot hold a map
+over `EX`, FMT-5, so the obligation is not one on files, and the checker needs no
+new check.
+
+*Added in work package 17.2 of milestone 0.10.* RED-9 said before that a collision
+of a certificate has a choice of its own, and gave it as a limit. It was looked at
+again when an audit of `0.10.0rc12` found the same cause in CHC-8.
+`docs/errata.md` records the defect.
 
 ### Files and the licence rule
 
@@ -3505,7 +3546,7 @@ FMT-1 to FMT-9 can fail on a file from outside. Each of them is a reason to
 refuse a file, and FMT-9 is also a reason to refuse the arguments of the
 constructor. FMT-10 and FMT-12 are obligations on the library's own conduct.
 FMT-11 adds no check of its own; what can fail there is what can fail in the
-parts.
+parts. FMT-13 can fail on a certificate built in Python, and not on a file.
 
 ### Deliberate non-obligations of the format
 
