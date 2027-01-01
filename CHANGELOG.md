@@ -5,6 +5,47 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc13
+
+The thirteenth release candidate. It corrects what the audit of `0.10.0rc12`
+found, and two defects that were found when the audit was checked. Certificates
+were accepted that are false. They need a coefficient of an algebraic field that
+is built by hand, or a map over `EX`. No map of this project is concerned.
+
+### Corrected
+
+- A false collision was accepted for a map with a coefficient of an algebraic
+  field that is not reduced, such as the generator `unit` of
+  `QQ.cyclotomic_field(2)`. This was shipped with `0.9.0`.
+- A false collision was accepted for a map over an algebraic field whose
+  polynomial does not belong to its generator. SymPy builds such a field without
+  an error. This was shipped with `0.9.0`.
+- Over `EX`, a certificate was accepted whose chain and whose collision hold at
+  different values of a parameter only. This was shipped with `0.9.0`.
+- Over `EX`, `collision_hull` returned a dimension that the points have only where
+  two of them are one point. This was shipped with `0.9.0`.
+
+### Changed
+
+- A coefficient over an algebraic field has to be reduced and has to belong to the
+  field of the ring, MAP-5. The product with the one of the field is reduced.
+- The polynomial of an algebraic field has to be the minimal polynomial of its
+  generator, MAP-5.
+- Over `EX`, `Certificate.verify` asks for one choice of the parameters at which
+  the chain and all collisions have values and the points of each collision
+  differ, FMT-13. Two collisions that hold at different values only need two
+  certificates.
+- Over `EX`, `collision_hull` tries a second order of the points before it
+  refuses.
+
+`docs/contracts.md` adds FMT-13 and amends MAP-5, CHC-8 and FMT-11.
+
+### Evidence
+
+`docs/roadmap.md` under "The audit of the twelfth candidate" has the table of
+findings, and the paragraphs of WP 17.1 and WP 17.2 say what changed.
+`docs/errata.md` records the defects of `0.9.0` in its last two entries.
+
 ## 0.10.0rc12
 
 The twelfth release candidate. It corrects what the audit of `0.10.0rc11` found,
