@@ -22,6 +22,7 @@ import sympy as sp
 
 from kellermap import (
     Collision,
+    ElementaryFactor,
     LinearAutomorphism,
     LinearStep,
     PolynomialMap,
@@ -844,3 +845,76 @@ def test_a_column_of_non_units_over_a_residue_ring_factors_in_three() -> None:
     )
 
     assert sp.Matrix(factored.matrix(ring)) == normalized
+
+
+# --------------------------------------------------------------------------
+# Products that are zero over Z/nZ. SymPy 1.14 keeps a zero in the power of a
+# single term and in the substitution, and then raises KeyError.
+# --------------------------------------------------------------------------
+
+t, u = sp.symbols("t u")
+
+
+@pytest.mark.parametrize(
+    ("modulus", "left", "right"),
+    [(4, 2, 2), (6, 2, 3), (9, 3, 3), (10, 2, 5), (12, 4, 3)],
+)
+@pytest.mark.parametrize("parameters", [(), (t,)], ids=["numbers", "parameter"])
+def test_a_substitution_with_a_product_that_is_zero(
+    modulus: int, left: int, right: int, parameters: tuple[sp.Symbol, ...]
+) -> None:
+    """The cases of the audit of ``0.10.0rc14``, for a map and for a factor."""
+    base = sp.GF(modulus)
+    ring, x, y = sp.ring("x,y", base[parameters] if parameters else base)
+    outer = PolynomialMap.from_ring(ring, (left * x, y))
+    inner = PolynomialMap.from_ring(ring, (right * x, y))
+    assert outer.compose(inner) == PolynomialMap.from_ring(ring, (ring.zero, y))
+
+    shear = PolynomialMap.from_ring(ring, (x, y + right * x))
+    factor = ElementaryFactor(ring, 0, left * y)
+    expected = PolynomialMap.from_ring(ring, (x + left * y, y + right * x))
+    assert factor.apply_to(shear) == expected
+    assert factor.to_polynomial_map().compose(shear) == expected
+
+
+def test_a_substitution_over_a_residue_ring_is_the_map_of_the_values() -> None:
+    """Every quadratic map of one variable over ``Z/4Z`` in every other one."""
+    ring, x = sp.ring("x", sp.GF(4))
+    maps = [
+        PolynomialMap.from_ring(ring, (a * x**2 + b * x + c,))
+        for a, b, c in product(range(4), repeat=3)
+    ]
+    values = [tuple(int(F(k)[0]) % 4 for k in range(4)) for F in maps]
+
+    for outer, outer_values in zip(maps, values, strict=True):
+        for inner, inner_values in zip(maps[::5], values[::5], strict=True):
+            composed = outer.compose(inner)
+            assert [int(composed(k)[0]) % 4 for k in range(4)] == [
+                outer_values[value] for value in inner_values
+            ]
+
+
+@pytest.mark.parametrize(
+    "domain", [sp.GF(4)[t], sp.GF(4)[t][u], sp.GF(4)[u][t]], ids=str
+)
+def test_an_expression_with_a_power_that_is_zero_is_read(domain: object) -> None:
+    """``(2 t + 2)^2`` is zero over ``Z/4Z``, and ``(2 t + 1)^2`` is one."""
+    ring, _, y = sp.ring("x,y", domain)
+    zero, one = (2 * t + 2) ** 2, (2 * t + 1) ** 2
+    symbol = ring.symbols[1]
+
+    for value in (zero + symbol, symbol * one, symbol + zero * symbol):
+        assert ElementaryFactor(ring, 0, value) == ElementaryFactor(ring, 0, y)
+    assert ElementaryFactor(ring, 0, zero) == ElementaryFactor(ring, 0, ring.zero)
+    identity = PolynomialMap.from_ring(ring, ring.gens)
+    parameter = domain.symbols[0]
+    assert identity(zero + parameter, 1) == sp.Matrix([parameter, 1])
+
+
+def test_a_quotient_is_not_expanded_away_over_a_residue_ring() -> None:
+    """Only powers are written out. ``x (1/x + 1)`` is refused as before."""
+    ring = sp.ring("x,y", sp.GF(4)[t])[0]
+    y = ring.symbols[1]
+
+    with pytest.raises(ValueError, match="must be a polynomial"):
+        ElementaryFactor(ring, 0, y * (1 / y + 1))

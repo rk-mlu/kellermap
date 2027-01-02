@@ -1810,3 +1810,49 @@ for a step.
 
 **Worth keeping:** a defect that is closed at one place has to be looked for at its
 cause. The cause was the object in the expression, and not the place that read it.
+
+## A composition with the identity made a parameter a unit
+
+**Said, by `docs/contracts.md` in `0.10.0rc14`:** MAP-6, that a composition with the
+identity over a part of the domain of a map changes no map.
+
+**True:** the identity over `QQ(t)` moved a map over `QQ(t)[u]` to `QQ(u, t)`. MAP-6
+made every parameter of the result a unit when one of the two domains had a field of
+fractions at some level. So the map `u x`, which has no inverse over `QQ(t)[u]`, had
+one after the composition, and a `LinearStep` verified with it. The values were
+right, and the step was right over the domain it named. The domain was another one
+than that of the map.
+
+**Found** by the audit of `0.10.0rc14`. The defect came with work package 18.2, so
+no release has it.
+
+**Now:** MAP-6 says which parameters can stand in a denominator. These are the ones
+that can do so in one of the two domains. The coefficients are moved level by level
+and not as expressions. `tests/test_polynomial_map.py` holds the cases.
+
+**Worth keeping:** whether a domain is a field is a statement about each of its
+parameters, and not about the domain as a whole.
+
+## A product that is zero stopped a composition over `Z/4Z`
+
+**Said, by `docs/api.md` as released with `0.9.0`:** that `F.compose(G)` is `F o G`.
+
+**True:** over `GF(n)` with a composite `n` a product of two coefficients can be
+zero. SymPy 1.14 keeps such a zero in the polynomial and raises a `KeyError` when it
+adds the term. So the composition of `(2 x, y)` with itself over `GF(4)` stopped,
+and so did `ElementaryFactor.apply_to`. An expression with a power that is zero, as
+`(2 t + 2)^2 + y` over `GF(4)[t]`, could not be read as a factor either. No wrong
+result was given.
+
+None of the maps of this project is over such a domain.
+
+**Found** by the audit of `0.10.0rc14`, for the composition and the factor. The
+reading of an expression was found when the finding was checked.
+
+**Now:** over a domain with zero divisors the substitution is a sum of products of
+polynomials, which hold no zero, and powers of sums are written out before an
+expression is read. `tests/test_positive_characteristic.py` holds the cases.
+
+**Worth keeping:** the derivative had the same defect, and `0.7.0rc6` corrected it
+there only. Each operation of SymPy that builds a term without a look at its
+coefficient has it.

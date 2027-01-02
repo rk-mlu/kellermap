@@ -1942,14 +1942,18 @@ ROOT_3 = sp.QQ.algebraic_field(sp.sqrt(3))
         (sp.ZZ[q], FIVE, FIVE[q]),
         (FIVE[s], sp.ZZ[q], FIVE[s, q]),
         (sp.ZZ, sp.QQ, sp.QQ),
-        (sp.ZZ.frac_field(q), sp.QQ[s], sp.QQ.frac_field(q, s)),
+        (sp.ZZ.frac_field(q), sp.QQ[s], sp.QQ.frac_field(q)[s]),
         (sp.ZZ[q][s], sp.ZZ[q], sp.ZZ[q][s]),
         (sp.ZZ[q][s], sp.QQ[q], sp.QQ[s, q]),
-        (sp.ZZ[q].frac_field(s), sp.ZZ.frac_field(q), sp.ZZ.frac_field(s, q)),
+        (sp.ZZ[q].frac_field(s), sp.ZZ.frac_field(q), sp.ZZ[q].frac_field(s)),
         (sp.ZZ[q], sp.ZZ.frac_field(q), sp.ZZ.frac_field(q)),
         (sp.QQ.frac_field(q)[s], sp.ZZ[q], sp.QQ.frac_field(q)[s]),
         (sp.QQ.frac_field(q)[s], sp.ZZ.frac_field(s), sp.QQ.frac_field(s, q)),
-        (sp.ZZ.frac_field(q)[s], sp.QQ[q], sp.QQ.frac_field(s, q)),
+        (sp.ZZ.frac_field(q)[s], sp.QQ[q], sp.QQ.frac_field(q)[s]),
+        (sp.QQ.frac_field(q)[s], sp.QQ.frac_field(q), sp.QQ.frac_field(q)[s]),
+        (sp.QQ.frac_field(q)[s], sp.QQ.frac_field(s), sp.QQ.frac_field(s, q)),
+        (sp.QQ[q], sp.QQ.frac_field(s), sp.QQ.frac_field(s)[q]),
+        (sp.QQ[q].frac_field(s), sp.QQ[q, s], sp.QQ[q].frac_field(s)),
         (sp.ZZ_I, sp.QQ[q], sp.QQ_I[q]),
         (ROOT_2, ROOT_3, sp.QQ.algebraic_field(sp.sqrt(2), sp.sqrt(3))),
         (ROOT_2, sp.ZZ[q], ROOT_2[q]),
@@ -1982,6 +1986,44 @@ def test_MAP6_the_common_domain(  # noqa: N802
             assert sp.Poly(result.components[0] - put_in, p, q, s, modulus=5).is_zero
         else:
             assert agree(result.components[0], put_in)
+
+
+@pytest.mark.parametrize("base", [sp.ZZ, sp.QQ, FIVE], ids=str)
+@pytest.mark.parametrize("other", [sp.ZZ, sp.ZZ[s], sp.ZZ[q], "inner"], ids=str)
+def test_MAP6_a_composition_makes_no_parameter_a_unit(  # noqa: N802
+    base: object, other: object
+) -> None:
+    """The case of the audit. ``s p`` has an inverse over ``QQ(q, s)`` and none over
+    ``QQ(q)[s]``, so the identity must not move it there."""
+    inner = base.frac_field(q)
+    domain = inner[s]
+    ring, generator = sp.ring((p,), domain)
+    scale = PolynomialMap.from_ring(ring, (generator * domain.from_sympy(s),))
+    line, variable = sp.ring((p,), inner if other == "inner" else other)
+    identity = PolynomialMap.from_ring(line, (variable,))
+
+    for result in (scale.compose(identity), identity.compose(scale)):
+        assert result == scale
+        assert result.ring.domain == domain
+        with pytest.raises(ValueError, match="not invertible|no inverse|unit"):
+            LinearStep.normalize(result)
+
+
+@pytest.mark.parametrize("base", [sp.ZZ, sp.QQ, FIVE], ids=str)
+def test_MAP6_moves_a_quotient_to_a_quotient(base: object) -> None:  # noqa: N802
+    """The numerator and the denominator have both parameters. SymPy does not read
+    such a quotient from its expression in every domain with two levels."""
+    source = base[q].frac_field(s)
+    entry = source.exquo(source.from_sympy(q * s + 1), source.from_sympy(q + s))
+    ring, generator = sp.ring((p,), source)
+    F = PolynomialMap.from_ring(ring, (generator * ring.ground_new(entry),))
+
+    for other in (base.frac_field(s, q), base.frac_field(q)):
+        line, variable = sp.ring((p,), other)
+        result = F.compose(PolynomialMap.from_ring(line, (variable,)))
+        domain, (component,) = result.ring.domain, result.to_polynomials()
+        divisor, product = (domain.from_sympy(value) for value in (q + s, q * s + 1))
+        assert component.LC * divisor == product
 
 
 @pytest.mark.parametrize(

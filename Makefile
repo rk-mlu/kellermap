@@ -116,6 +116,13 @@ check-full: lint typecheck test-all
 # Build and test in an isolated environment
 # --------------------------------------------------------------------------
 
+# The gates check against released versions. An audit of 0.10.0rc14 ran them
+# with a newer uv. It installed the wheel of a release candidate and took a
+# release candidate of SymPy with it, whose different output failed 14 tests.
+# An option of each install and not UV_PRERELEASE for the whole file, since
+# `uv lock --check` compares that setting with the one in uv.lock.
+STABLE = --prerelease disallow
+
 # What is checked is the package and not the working tree. The virtual
 # environment does not see src/, so `import kellermap` in the tests resolves to
 # the installed wheel.
@@ -136,7 +143,7 @@ build-test:
 	# version breaks more often than the newest. The CI covers the newest.
 	uv venv --python 3.10 build_env
 	@echo "--> Installing the wheel and pytest..."
-	VIRTUAL_ENV=build_env uv pip install dist/*.whl pytest
+	VIRTUAL_ENV=build_env uv pip install $(STABLE) dist/*.whl pytest
 	@echo "--> Checking the PEP 561 marker in the installed package..."
 	build_env/bin/python -c "import kellermap, pathlib, sys; sys.exit(None if (pathlib.Path(kellermap.__file__).parent / 'py.typed').exists() else 'py.typed is missing from the wheel: kellermap would be untyped for type checkers downstream')"
 	@echo "--> Running the test suite against the installed package..."
@@ -165,7 +172,7 @@ sdist-test:
 	@echo "--> Creating a fresh venv (sdist_env)..."
 	uv venv --python 3.10 sdist_env
 	@echo "--> Installing the unpacked archive and pytest..."
-	VIRTUAL_ENV=sdist_env uv pip install ./sdist_tree pytest
+	VIRTUAL_ENV=sdist_env uv pip install $(STABLE) ./sdist_tree pytest
 	@echo "--> Running the suite the archive ships, from the archive..."
 	cd sdist_tree && ../sdist_env/bin/python -m pytest -q
 	@echo "--> Running the reconstructions and measurements the archive ships..."
@@ -189,14 +196,14 @@ test-minimum:
 	@echo "--> Installing the smallest permitted dependencies..."
 	# Deliberately without --locked: the lockfile pins the resolved versions
 	# and not the smallest ones. It is being bypassed here on purpose.
-	VIRTUAL_ENV=min_env uv pip install --resolution lowest-direct -e .
+	VIRTUAL_ENV=min_env uv pip install $(STABLE) --resolution lowest-direct -e .
 	# pytest in a second step and without the rule. What is checked are the
 	# lower bounds this package declares and not those of the test runner. On
 	# the same line pytest would be a direct dependency, and
 	# --resolution lowest-direct would pull pytest 2.0.0 from 2011, which no
 	# longer builds with current setuptools.
 	@echo "--> Installing the test runner (normal resolution)..."
-	VIRTUAL_ENV=min_env uv pip install pytest
+	VIRTUAL_ENV=min_env uv pip install $(STABLE) pytest
 	@echo "--> Showing the resolved versions..."
 	min_env/bin/python -c "import sympy; print(f'    sympy {sympy.__version__}')"
 	@echo "--> Running the test suite..."

@@ -61,9 +61,9 @@ work package 8.1 and was extended in work packages 10.1 and 11.2. MAP-5 came in
 work package 15.1 and was extended in work packages 16.1, 17.1, 18.1 and 19.1. COL-9
 came in work package 15.3, and STEP-6 and RED-9 in work package 16.2, which also amended
 FAC-1, LIN-6, CHC-2, CHC-8, CNJ-1 and RED-3. FMT-13 came in work package 17.2,
-which also amended CHC-8 and FMT-11. MAP-6 came in work package 18.2. The seven
-carry the `[0.10]` marker and are implemented. Until
-`0.10.0rc3` the milestone added none. It amends eleven places, and each
+which also amended CHC-8 and FMT-11. MAP-6 came in work package 18.2 and was
+amended in work package 19.2. The seven carry the `[0.10]` marker and are implemented.
+Until `0.10.0rc3` the milestone added none. It amends eleven places, and each
 amendment says so where it stands: CHK-8 no longer counts its chains, "Files
 and the licence rule" allows a certificate file in the tree under a condition,
 since work package 6.2 the search for files and views reaches the built
@@ -5498,25 +5498,37 @@ coefficient that `from_ring()` is given can be wrong already, so it is refused.
 **MAP-6 — The domain of a composition comes from the domains of the two maps.
 [0.10]** `compose` needs both maps over one coefficient domain. If they are over
 the same one, the result is over it, also when the two rings have different
-monomial orders. If one of the two domains holds the coefficients of both, it is
-taken as it is. So a composition with the identity over `ZZ` changes no map.
-Otherwise the domain is built as follows:
+monomial orders. Otherwise the domain is found as follows:
 
 - It has the parameters of both domains, from every level, those of the left map
   first.
-- It is a field of fractions if one of the two has one at some level.
+- A parameter can stand in a denominator if one of the two domains allows it
+  there, and only then. Those are the parameters of the outermost field of
+  fractions and of every level below it. `QQ(t)[u]` has quotients by `t` and none
+  by `u`. So its common domain with `QQ(t)` has none by `u` either. The result is
+  a polynomial ring in the other parameters over the field of fractions in these.
 - It is built over the base that SymPy finds for the two bases. A polynomial ring
   over `ZZ`, and `ZZ` itself, can be moved to every base, since there is exactly
   one homomorphism from `ZZ` to any ring. A field of fractions over `ZZ` cannot,
   since `1/5` has no image in `GF(5)`.
 - Over `EX` the parameters become expressions.
 
-The result has the monomial order of the left map. If there is no such domain, as
-for `GF(5)` and `GF(7)`, or if a coefficient cannot be moved to it, `compose`
-raises a `ValueError`, as it does for maps in different variables.
+If one of the two domains has this base, all the parameters and all the
+denominators, it is taken as it is. So a composition with the identity over `ZZ`,
+or over a part of the domain of a map, changes no map.
+
+Each coefficient is moved by the homomorphism that sends every parameter to
+itself. The result has the monomial order of the left map. If there is no such
+domain, as for `GF(5)` and `GF(7)`, or if a coefficient cannot be moved to it,
+`compose` raises a `ValueError`, as it does for maps in different variables.
 
 So the characteristic of a composition is the one of its parts. Over `GF(5)` the
-composition of `x^5` and `x + 1` is `x^5 + 1`, with the derivative `0`.
+composition of `x^5` and `x + 1` is `x^5 + 1`, with the derivative `0`. And a
+parameter that is a unit in neither domain is no unit in the result. So a linear
+map that has no inverse over its domain gets none by a composition with the
+identity.
+
+A product of two coefficients can be zero over `Z/nZ`. The result has no such term.
 
 The domain can be larger than the result needs. If one map is over `QQ`, the
 result is over `QQ`, also if all its coefficients are integers.
@@ -5527,6 +5539,15 @@ not show the characteristic. With two monomial orders the composition above was 
 map over `ZZ`, with the derivative `5(x + 1)^4`. An audit of `0.10.0rc13` found it.
 Since MAP-5 the same way refused the composition of `pi x` with the identity.
 `docs/errata.md` records the defect.
+
+*Amended in work package 19.2 of milestone 0.10.* The clause on the denominators
+took the place of this one: the domain is a field of fractions if one of the two
+has one at some level. With it the identity over `QQ(t)` moved the map `u x` from
+`QQ(t)[u]` to `QQ(u, t)`, where it has an inverse. An audit of `0.10.0rc14` found
+it. The sentence on the homomorphism was added, because SymPy does not read every
+quotient in a domain of several levels from an expression. The sentence on a
+product that is zero was added for a second finding of that audit, a `KeyError` of
+SymPy. `docs/errata.md` records both defects.
 
 **FAC-1 — A pivot is a unit of the coefficient domain.** The elimination in
 `factorize` divides only by units, asked of the domain with `exquo`. Over a

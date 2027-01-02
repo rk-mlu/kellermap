@@ -474,6 +474,30 @@ sees each outcome directly, so the lists do not name it.
 """
 
 
+def installs_without(option: str, recipes: list[str]) -> list[str]:
+    """Return the commands that install packages and do not carry ``option``."""
+    return [
+        recipe
+        for recipe in recipes
+        if "uv pip install " in recipe and f"uv pip install {option} " not in recipe
+    ]
+
+
+def test_every_gate_installs_released_versions_only() -> None:
+    """``uv`` can take a release candidate of SymPy beside one of this package.
+
+    An audit of ``0.10.0rc14`` had that with a newer ``uv``, and 14 tests failed
+    on the output of a SymPy that was not released.
+    """
+    recipes = makefile_recipes()
+    text = (ROOT / "Makefile").read_text(encoding="utf-8")
+
+    assert "\nSTABLE = --prerelease disallow\n" in text
+    assert sum("uv pip install " in recipe for recipe in recipes) == 4
+    assert not installs_without("$(STABLE)", recipes)
+    assert installs_without("$(STABLE)", ["uv pip install dist/*.whl"])
+
+
 def target_body(target: str) -> list[str]:
     """Return the lines of one Makefile target, without the ``uv run`` prefix."""
     lines = (ROOT / "Makefile").read_text(encoding="utf-8").splitlines()

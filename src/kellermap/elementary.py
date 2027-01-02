@@ -27,6 +27,7 @@ from .polynomial_map import (
     PolynomialMap,
     clone_ring,
     copy_polynomial,
+    substituted,
     to_polynomial,
     validate_coefficients,
     validate_ring,
@@ -196,10 +197,8 @@ class ElementaryFactor:
             raise ValueError("The factor and the map use different rings.")
 
         components = list(other.to_polynomials())
-        substitution = dict(zip(self._ring.gens, components, strict=True))
-
-        components[self._index] = components[self._index] + self._polynomial.compose(
-            substitution
+        components[self._index] = components[self._index] + substituted(
+            self._polynomial, components
         )
 
         return PolynomialMap.from_ring(self._ring, components)

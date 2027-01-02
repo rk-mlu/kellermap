@@ -43,7 +43,7 @@ from .bcw.grading import squared_terms
 from .bcw.step import Carried, Factor, Fresh
 from .context import ReductionContext
 from .guards import counts, maps, searched_domain
-from .polynomial_map import CopiedDomain, PolynomialMap
+from .polynomial_map import CopiedDomain, PolynomialMap, to_polynomial
 from .reduction import Reduction
 from .search import Candidate, Slot
 
@@ -427,7 +427,7 @@ def _agree_in_ring(source: PolynomialMap, left: Slot, right: Slot) -> bool:
 
     ring = source.ring
 
-    return bool(ring.from_expr(left) == ring.from_expr(right))
+    return bool(to_polynomial(ring, left) == to_polynomial(ring, right))
 
 
 def _slot(value: sp.Expr, carried: dict[sp.Expr, int]) -> Slot:

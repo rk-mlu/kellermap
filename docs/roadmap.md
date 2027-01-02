@@ -1827,6 +1827,23 @@ The price is the notation. A component over `QQ.cyclotomic_field(5)` holds the r
 The limit of WP 18.1 remains. A right field can be refused if a wrong number with
 the same root was made in the process before.
 
+WP 19.2 is done. For finding B the audit proposed to keep the domain of one map if
+it holds the other one, and to build a field of fractions in all other cases. MAP-6
+goes further. `QQ(t)[u]` and `QQ(t)[v]` give `QQ(t)[u, v]`, so a parameter is a unit
+in the result only if it is one in a domain of the two maps. The coefficients are
+moved level by level, because SymPy does not read every element of such a domain
+from an expression. Over `GF(5)[q](s)` it does not read `q`.
+
+For finding C the substitution over a domain with zero divisors is a sum of products
+of polynomials. The same `KeyError` came from a third place, the reading of an
+expression with a power that is zero. That is corrected as well.
+
+The audit also ran the gates with a release candidate of SymPy, `1.15.0rc3`. Its
+`uv` had taken that one on its own. 14 tests failed. The audit found no wrong
+acceptance behind them, but another form of some expressions and other messages. The
+gates install released versions only now, and one test holds the Makefile to it. The
+14 tests are adapted when SymPy 1.15 is released.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1844,7 +1861,7 @@ The audit of `0.10.0rc10` led to WP 15.1 to WP 15.3, and all of them are done.
 The audit of `0.10.0rc11` led to WP 16.1 to WP 16.3, and all of them are
 done. The audit of `0.10.0rc12` led to WP 17.1 and WP 17.2, and both are done.
 The audit of `0.10.0rc13` led to WP 18.1 and WP 18.2, and both are done.
-The audit of `0.10.0rc14` led to WP 19.1 and WP 19.2, and WP 19.1 is done.
+The audit of `0.10.0rc14` led to WP 19.1 and WP 19.2, and both are done.
 
 What a reviewer of `0.10.0rc14` should read first. The section "The audit of the
 thirteenth candidate" with its table of findings, and the paragraphs of WP 18.1

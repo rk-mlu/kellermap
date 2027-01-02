@@ -257,7 +257,7 @@ def _value(source: PolynomialMap, slot: Slot) -> PolyElement:
             source.to_polynomials()[slot.index] - source.ring.gens[slot.index],
         )
 
-    return cast(PolyElement, source.ring.from_expr(slot))
+    return to_polynomial(source.ring, slot)
 
 
 def _expressible(source: PolynomialMap, value: sp.Expr) -> PolyElement | None:

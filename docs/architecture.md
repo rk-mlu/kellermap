@@ -422,6 +422,8 @@ This preserves the value semantics of the frozen `PolynomialMap` class.
 
 For maps over the same ring, composition uses the simultaneous multivariate
 substitution implemented by `PolyElement.compose()`.
+Over a domain with zero divisors it is a sum of products of polynomials instead,
+because that method stops at a product of coefficients that is zero.
 
 If two maps have the same generators but different coefficient domains, both are
 first moved to a common `PolyRing`. Its domain is built from the two domains,

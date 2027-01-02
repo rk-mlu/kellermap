@@ -667,33 +667,43 @@ def _common_domain(left: Any, right: Any) -> Any:
         return left
 
     (ours, first), (theirs, second) = _parameters(left), _parameters(right)
-    if first.is_ZZ and not _has_fractions(left):
+    if first.is_ZZ and not _denominators(left):
         base = second
-    elif second.is_ZZ and not _has_fractions(right):
+    elif second.is_ZZ and not _denominators(right):
         base = first
     else:
         base = first.unify(second)
 
     parameters = tuple(dict.fromkeys((*ours, *theirs)))
-    for domain, own, held, other in (
-        (left, first, ours, right),
-        (right, second, theirs, left),
-    ):
-        if own == base and len(held) == len(parameters) and not _has_fractions(other):
+    inverted = {*_denominators(left), *_denominators(right)}
+    for domain, own, held in ((left, first, ours), (right, second, theirs)):
+        if (
+            own == base
+            and len(held) == len(parameters)
+            and len(_denominators(domain)) == len(inverted)
+        ):
             return domain
     if not parameters or holds_expressions(base):
         return base
-    if _has_fractions(left) or _has_fractions(right):
-        return base.frac_field(*parameters)
 
-    return base.poly_ring(*parameters)
+    units = [parameter for parameter in parameters if parameter in inverted]
+    others = [parameter for parameter in parameters if parameter not in inverted]
+    if units:
+        base = base.frac_field(*units)
+
+    return base.poly_ring(*others) if others else base
 
 
-def _has_fractions(domain: Any) -> bool:
-    """Return whether a level of ``domain`` is a field of fractions."""
-    return bool(
-        domain.is_Composite and (domain.is_FractionField or _has_fractions(domain.dom))
-    )
+def _denominators(domain: Any) -> tuple[Any, ...]:
+    """Return the parameters that an element of ``domain`` can have in a denominator.
+
+    They are those of the outermost field of fractions and of every level below
+    it. A polynomial ring over that field has no further units.
+    """
+    while domain.is_PolynomialRing:
+        domain = domain.dom
+
+    return _parameters(domain)[0]
 
 
 def _moved(polynomial: PolyElement, ring: PolyRing) -> PolyElement:
@@ -706,11 +716,55 @@ def _moved(polynomial: PolyElement, ring: PolyRing) -> PolyElement:
         PolyElement,
         ring.from_dict(
             {
-                monomial: target.from_sympy(source.to_sympy(coefficient))
+                monomial: _image(coefficient, source, target)
                 for monomial, coefficient in polynomial.items()
             }
         ),
     )
+
+
+def _image(element: Any, source: Any, target: Any) -> Any:
+    """Return the image of ``element`` in ``target``, a domain of MAP-6.
+
+    Each parameter goes to itself, and an element of the base by its expression.
+    So this is a homomorphism by its construction. SymPy does not read every
+    element of a domain with several levels from an expression. Over
+    ``GF(5)[q](s)`` it does not read ``q``.
+    """
+    if not source.is_Composite:
+        return _atom(source.to_sympy(element), target)
+    if source.is_FractionField:
+        ring = source.field.ring
+        numerator, denominator = (
+            _image(part, ring.to_domain(), target)
+            for part in (element.numer, element.denom)
+        )
+        return target.exquo(numerator, denominator)
+
+    total = target.zero
+    images = [_atom(symbol, target) for symbol in source.symbols]
+    for monomial, coefficient in element.iterterms():
+        term = _image(coefficient, source.dom, target)
+        for image, exponent in zip(images, monomial, strict=True):
+            if exponent:
+                term = term * image**exponent
+        total = total + term
+
+    return total
+
+
+def _atom(value: sp.Expr, target: Any) -> Any:
+    """Return a parameter or an element of the base in ``target``, level by level."""
+    if not target.is_Composite:
+        return target.from_sympy(value)
+    if value in target.symbols:
+        return target.gens[target.symbols.index(value)]
+
+    inner = _atom(value, target.dom)
+    if target.is_FractionField:
+        return target.field.raw_new(target.field.ring.ground_new(inner))
+
+    return target.ring.ground_new(inner)
 
 
 def holds_expressions(domain: Any) -> bool:
@@ -832,13 +886,51 @@ def _validate_algebraic(value: Any, field: Any, modulus: list[Any]) -> None:
         )
 
 
+def substituted(polynomial: PolyElement, images: Sequence[PolyElement]) -> PolyElement:
+    """Return ``polynomial`` with ``images`` in the place of its generators.
+
+    SymPy 1.14 raises ``KeyError`` in ``compose`` where the product of two
+    coefficients is zero, as for ``2 (2 x)`` over ``Z/4Z``. It keeps the zero in
+    the term and then deletes an entry that is not there. A product of two
+    polynomials leaves such a term out.
+    """
+    ring = polynomial.ring
+    if not has_zero_divisors(ring.domain):
+        pairs = dict(zip(ring.gens, images, strict=True))
+        return cast(PolyElement, polynomial.compose(pairs))
+
+    total = ring.zero
+    for monomial, coefficient in polynomial.iterterms():
+        term = ring.ground_new(coefficient)
+        for image, exponent in zip(images, monomial, strict=True):
+            if exponent:
+                term = term * image**exponent
+        total = total + term
+
+    return cast(PolyElement, total)
+
+
+def _readable(domain: Any, expression: sp.Expr) -> sp.Expr:
+    """Return ``expression`` in a form that SymPy reads over ``domain``.
+
+    With zero divisors the power of a single term can be zero, as for
+    ``(2 t + 2)^2`` over ``(Z/4Z)[t]``. SymPy 1.14 keeps that zero in the term and
+    raises ``KeyError`` when the term is added. So powers of sums are written out.
+    """
+    written = written_out(expression)
+    if has_zero_divisors(domain):
+        written = sp.expand_multinomial(written)
+
+    return written
+
+
 def to_coefficient(ring: PolyRing, value: sp.Expr) -> Any:
     """Return ``value`` in the domain of ``ring``, or raise ``CoercionFailed``.
 
     ``EX`` converts every expression, so ``from_sympy`` takes one that holds a
     generator for a constant. This refuses it, as every other domain does.
     """
-    coefficient = ring.domain.from_sympy(written_out(value))
+    coefficient = ring.domain.from_sympy(_readable(ring.domain, value))
     held = held_generators(ring, (coefficient,))
     if held:
         raise CoercionFailed(f"the value holds the generators {shown(held)}")
@@ -852,7 +944,8 @@ def to_polynomial(ring: PolyRing, expression: sp.Expr) -> PolyElement:
     Over ``EX`` ``from_expr`` reads ``1/x`` as a coefficient. This refuses it,
     as every other domain does.
     """
-    polynomial = cast(PolyElement, ring.from_expr(written_out(expression)))
+    written = _readable(ring.domain, expression)
+    polynomial = cast(PolyElement, ring.from_expr(written))
     held = held_generators(ring, polynomial.values())
     if held:
         raise ValueError(f"the expression is no polynomial in {shown(held)}")
@@ -1358,8 +1451,7 @@ class PolynomialMap:
             raise ValueError("Polynomial maps have different variables.")
 
         left, right, common_ring = self._coerce_to_common_ring(other)
-        substitutions = dict(zip(common_ring.gens, right, strict=True))
-        components = tuple(component.compose(substitutions) for component in left)
+        components = tuple(substituted(component, right) for component in left)
 
         return PolynomialMap.from_ring(common_ring, components)
 
@@ -1613,7 +1705,7 @@ class PolynomialMap:
         point = []
         for argument in args:
             try:
-                point.append(domain.from_sympy(sp.sympify(argument)))
+                point.append(domain.from_sympy(_readable(domain, sp.sympify(argument))))
             except (
                 CoercionFailed,
                 NotImplementedError,
