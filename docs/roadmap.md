@@ -1863,23 +1863,26 @@ done. The audit of `0.10.0rc12` led to WP 17.1 and WP 17.2, and both are done.
 The audit of `0.10.0rc13` led to WP 18.1 and WP 18.2, and both are done.
 The audit of `0.10.0rc14` led to WP 19.1 and WP 19.2, and both are done.
 
-What a reviewer of `0.10.0rc14` should read first. The section "The audit of the
-thirteenth candidate" with its table of findings, and the paragraphs of WP 18.1
-and WP 18.2, which say what changed and where they leave the proposals of the
-audit. Then MAP-5 and MAP-6 in `docs/contracts.md`, and the paragraph on an
-`AlgebraicNumber` under `Collision`. Then `_fits_its_generator`, `_common_domain`
-and `_moved` in `kellermap.polynomial_map`, and `written_out` in
-`kellermap.canonical`. `tests/test_polynomial_map.py` and
-`tests/test_canonical.py` have the cases. There are four questions for them. Is
-there another object of SymPy that holds a statement about itself which the
-library takes for a proof? Can an object made elsewhere in the process change a
-verdict in another way? Is there a pair of domains for which the move of MAP-6 is
-not a homomorphism, apart from the rounding of `RR` and `CC`? And is there another
-place that reads a coefficient back from its expression, and loses its domain? The
-entries of `docs/errata.md` are its last two.
+What a reviewer of `0.10.0rc15` should read first. The section "The audit of the
+fourteenth candidate" with its table of findings, and the paragraphs of WP 19.1
+and WP 19.2, which say what changed and where they leave the proposals of the
+audit. Then MAP-5 and MAP-6 in `docs/contracts.md`. Then `_written_by_roots`,
+`_common_domain`, `_denominators`, `_image`, `substituted` and `_readable` in
+`kellermap.polynomial_map`. `tests/test_algebraic_numbers.py`,
+`tests/test_polynomial_map.py` and `tests/test_positive_characteristic.py` have the
+cases. There are four questions for them. Is there still a way for an
+`AlgebraicNumber` into an expression of the library? Is there another object of
+SymPy whose equality leaves out a part that the library reads? Does MAP-6 give a
+unit, or take one away, for some pair of domains? And which other operation of
+SymPy keeps a term with the coefficient zero, or refuses an element of a domain
+with several levels? The entries of `docs/errata.md` are its last three.
 
-What a reviewer of each candidate from `0.10.0rc9` to `0.10.0rc13` was asked to
-read first is still the way into the corrections before. For `0.10.0rc13` that is
+What a reviewer of each candidate from `0.10.0rc9` to `0.10.0rc14` was asked to
+read first is still the way into the corrections before. For `0.10.0rc14` that is
+the section "The audit of the thirteenth candidate" with WP 18.1 and WP 18.2, MAP-5
+and MAP-6 in `docs/contracts.md`, the paragraph on an `AlgebraicNumber` under
+`Collision`, `_fits_its_generator` and `_moved` in `kellermap.polynomial_map`, and
+`written_out` in `kellermap.canonical`. For `0.10.0rc13` it is
 the section "The audit of the twelfth candidate" with WP 17.1 and WP 17.2, CHC-8
 and FMT-13 in `docs/contracts.md`, `validate_coefficients` and
 `_validate_algebraic` in `kellermap.polynomial_map`, `shown_together` in
@@ -1916,15 +1919,16 @@ before. It was searched again on 28 December 2026, when `0.10.0rc5` was cut,
 and `0.10.0rc6` was cut on the same day. `0.10.0rc7` was cut on 29 December
 2026, `0.10.0rc8`, `0.10.0rc9` and `0.10.0rc10` on 30 December 2026, and
 `0.10.0rc11` and `0.10.0rc12` on 31 December 2026, and `0.10.0rc13` and
-`0.10.0rc14` on 1 January 2027. All eight rest on the search of 28 December 2026.
-Nothing found changes a table of `docs/references.md`.
+`0.10.0rc14` on 1 January 2027, and `0.10.0rc15` on 2 January 2027. All nine rest
+on the search of 28 December 2026. Nothing found changes a table of
+`docs/references.md`.
 
 `0.10.0rc1` was tagged after WP 5, `0.10.0rc2` after WP 6.6, `0.10.0rc3`
 after WP 7.4, `0.10.0rc4` after WP 8.3, `0.10.0rc5` after WP 9.3,
 `0.10.0rc6` after WP 10.3, `0.10.0rc7` after WP 11.3, `0.10.0rc8` after
 WP 12.2, `0.10.0rc9` after WP 13.3, `0.10.0rc10` after WP 14.1,
 `0.10.0rc11` after WP 15.3, `0.10.0rc12` after WP 16.3, `0.10.0rc13` after
-WP 17.2, and `0.10.0rc14` after WP 18.2.
+WP 17.2, `0.10.0rc14` after WP 18.2, and `0.10.0rc15` after WP 19.2.
 
 ---
 

@@ -5,6 +5,43 @@ Notable changes per release. The plan of a milestone and its reasoning live in
 its release, the binding obligations of the verification surface in
 `docs/contracts.md`.
 
+## 0.10.0rc15
+
+The fifteenth release candidate. It corrects the three findings of the audit of
+`0.10.0rc14`, and two more ways to them that were found when the audit was
+checked. Steps with a wrong target were accepted. They need an `AlgebraicNumber` of
+SymPy whose polynomial the caller supplied and that does not fit its root, made in
+the same process. No map of this project is concerned.
+
+### Corrected
+
+- A step with a wrong target could verify over a right algebraic field that holds
+  a number with the same root. This concerns translations, BCW steps, unipotent
+  steps, compressions and symmetric lifts. The value of a map and the matrix of a
+  linear step could be wrong in the same way. This was shipped with `0.9.0`.
+- The composition of a map over `QQ(t)[u]` with the identity over `QQ(t)` was a map
+  over `QQ(u, t)`, where `u` has an inverse. This is so since `0.10.0rc14`.
+- `compose` and `ElementaryFactor.apply_to` stopped with a `KeyError` over `GF(n)`
+  for a composite `n`, if a product of coefficients is zero. So did the reading of
+  an expression with a power that is zero. This was shipped with `0.9.0`.
+
+### Changed
+
+- No expression of the library holds an `AlgebraicNumber`, MAP-5. A component over
+  `QQ.cyclotomic_field(5)` is written with the root and not with `zeta`.
+- `PolynomialMap.from_ring` refuses a coefficient over `EX` that holds such a
+  number. The constructor for expressions writes it by its root.
+- A parameter is a unit in the domain of a composition only if it is one in a
+  domain of the two maps, MAP-6.
+
+`docs/contracts.md` amends MAP-5 and MAP-6.
+
+### Evidence
+
+`docs/roadmap.md` under "The audit of the fourteenth candidate" has the table of
+findings, and the paragraphs of WP 19.1 and WP 19.2 say what changed.
+`docs/errata.md` records the defects in its last three entries.
+
 ## 0.10.0rc14
 
 The fourteenth release candidate. It corrects what the audit of `0.10.0rc13`
