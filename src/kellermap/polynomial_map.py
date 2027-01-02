@@ -28,10 +28,11 @@ obligation can fail on supplied data: MAP-5, on which rings a map may have.
 
 from __future__ import annotations
 
+import copy
 import math
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from functools import cached_property, lru_cache
+from functools import cached_property, lru_cache, partial
 from graphlib import CycleError, TopologicalSorter
 from typing import Any, cast, overload
 
@@ -245,6 +246,8 @@ def clone_domain(domain: Any) -> Any:
     ``lex``, so the clone did not compare equal to its original, and two maps
     over genuinely different domains compared equal to each other.
     """
+    if domain.is_AlgebraicField:
+        return _written_by_roots(domain)
     if not domain.is_Composite:
         return domain
 
@@ -259,6 +262,38 @@ def clone_domain(domain: Any) -> Any:
         raise ValueError(_UNSUPPORTED_DOMAIN.format(domain=shown(domain)))
 
     return clone_domain(domain.dom).poly_ring(*domain.symbols, order=sparse_ring.order)
+
+
+def _written_by_roots(field: Any) -> Any:
+    """Return a copy of ``field`` that writes and reads no ``AlgebraicNumber``.
+
+    SymPy writes an element with the generator of its field, and the generator can
+    hold such a number. The cache of SymPy can then put a number with the same
+    root and another polynomial into every later expression. An audit of
+    ``0.10.0rc14`` found steps with a wrong target that verified in this way.
+
+    The copy equals ``field`` and has the same elements. Only its two conversions
+    differ. They are those of the same field with the root as the generator.
+    """
+    copied = copy.copy(field)
+    plain = _plain_field(written_out(field.ext.as_expr()), tuple(field.mod.to_list()))
+    copied.to_sympy = plain.to_sympy
+    copied.from_sympy = partial(_from_written, plain)
+
+    return copied
+
+
+@lru_cache
+def _plain_field(generator: sp.Expr, modulus: tuple[Any, ...]) -> Any:
+    """Return the field of the polynomial ``modulus`` with this generator."""
+    polynomial = sp.Poly.from_list(list(modulus), sp.Dummy(), domain=sp.QQ)
+
+    return sp.QQ.algebraic_field((polynomial, generator))
+
+
+def _from_written(field: Any, value: Any) -> Any:
+    """Return the element of ``field`` with this value, read by its roots."""
+    return field.from_sympy(written_out(sp.sympify(value)))
 
 
 def determinant_without_division(
@@ -671,7 +706,7 @@ def _moved(polynomial: PolyElement, ring: PolyRing) -> PolyElement:
         PolyElement,
         ring.from_dict(
             {
-                monomial: target.from_sympy(written_out(source.to_sympy(coefficient)))
+                monomial: target.from_sympy(source.to_sympy(coefficient))
                 for monomial, coefficient in polynomial.items()
             }
         ),
@@ -739,8 +774,10 @@ def names_in_use(source: PolynomialMap, ring: PolyRing) -> frozenset[str]:
 def validate_coefficients(ring: PolyRing, components: Iterable[PolyElement]) -> None:
     """Refuse a coefficient whose expression is another element, MAP-5.
 
-    Over ``EX`` that is one that holds a generator of ``ring``. Over an algebraic
-    field it is one that is not reduced, or that belongs to another field.
+    Over ``EX`` that is one that holds a generator of ``ring``, or an
+    ``AlgebraicNumber``, which SymPy can exchange for another number. Over an
+    algebraic field it is one that is not reduced, or that belongs to another
+    field.
     """
     _, base = _parameters(ring.domain)
     values = [value for component in components for value in component.values()]
@@ -755,6 +792,15 @@ def validate_coefficients(ring: PolyRing, components: Iterable[PolyElement]) -> 
             "MAP-5",
             f"A coefficient holds {shown(held)}, the name of a generator of the ring. "
             "If the ring was extended, name the new generators differently.",
+        )
+    if any(
+        value.has(sp.AlgebraicNumber) for value in held_expressions(ring.domain, values)
+    ):
+        raise InvariantError(
+            "MAP-5",
+            "A coefficient over EX holds an AlgebraicNumber of SymPy, which does not "
+            "determine its value. Write it with its root, or give the components as "
+            "expressions.",
         )
 
 
@@ -792,7 +838,7 @@ def to_coefficient(ring: PolyRing, value: sp.Expr) -> Any:
     ``EX`` converts every expression, so ``from_sympy`` takes one that holds a
     generator for a constant. This refuses it, as every other domain does.
     """
-    coefficient = ring.domain.from_sympy(value)
+    coefficient = ring.domain.from_sympy(written_out(value))
     held = held_generators(ring, (coefficient,))
     if held:
         raise CoercionFailed(f"the value holds the generators {shown(held)}")
@@ -806,7 +852,7 @@ def to_polynomial(ring: PolyRing, expression: sp.Expr) -> PolyElement:
     Over ``EX`` ``from_expr`` reads ``1/x`` as a coefficient. This refuses it,
     as every other domain does.
     """
-    polynomial = cast(PolyElement, ring.from_expr(expression))
+    polynomial = cast(PolyElement, ring.from_expr(written_out(expression)))
     held = held_generators(ring, polynomial.values())
     if held:
         raise ValueError(f"the expression is no polynomial in {shown(held)}")
@@ -851,6 +897,7 @@ class PolynomialMap:
         components_tuple = tuple(components)
 
         self._validate_expr_input(variables_tuple, components_tuple)
+        components_tuple = tuple(map(written_out, components_tuple))
 
         try:
             polynomial_ring, polynomial_components = sring(
@@ -1524,6 +1571,10 @@ class PolynomialMap:
         if len(args) != self.dimension:
             raise ValueError(f"Expected {self.dimension} arguments, got {len(args)}.")
 
+        args = tuple(
+            written_out(argument) if isinstance(argument, sp.Expr) else argument
+            for argument in args
+        )
         evaluated = self._evaluate_in_domain(args)
         if evaluated is not None:
             return evaluated

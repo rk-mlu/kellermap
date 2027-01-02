@@ -58,7 +58,7 @@ whenever it is read, and the milestone paragraphs below carry the history.
 
 **Milestone `0.10`, open.** The milestone adds seven obligations. COL-8 came in
 work package 8.1 and was extended in work packages 10.1 and 11.2. MAP-5 came in
-work package 15.1 and was extended in work packages 16.1, 17.1 and 18.1. COL-9
+work package 15.1 and was extended in work packages 16.1, 17.1, 18.1 and 19.1. COL-9
 came in work package 15.3, and STEP-6 and RED-9 in work package 16.2, which also amended
 FAC-1, LIN-6, CHC-2, CHC-8, CNJ-1 and RED-3. FMT-13 came in work package 17.2,
 which also amended CHC-8 and FMT-11. MAP-6 came in work package 18.2. The seven
@@ -5405,6 +5405,16 @@ requires the following, at every level of the domain:
   polynomial or a fraction as well.
 - A domain with parameters is not built over `EX`.
 - Over `EX`, no coefficient holds the name of a variable of the map.
+- Over `EX`, no coefficient holds an `AlgebraicNumber` of SymPy.
+
+No expression that the library makes holds an `AlgebraicNumber`. Such a number is
+written by its root and its coefficients. This concerns `components`,
+`determinant()`, the value of a map at a point, and the data of a step. An
+expression that the library is given is read in the same way, before anything is
+computed from it. For this, the domain of `F.ring` is a copy of the domain that the
+caller gave. The two are equal and have the same elements. They differ in how an
+element of an algebraic field is written and read. So over
+`QQ.cyclotomic_field(5)` a component has the root `CRootOf(...)` and not `zeta`.
 
 The elements of `EX` are expressions, so there is nothing to tell apart. The
 constructor from expressions uses it where SymPy would choose a parameter that
@@ -5471,6 +5481,19 @@ polynomial. So the field of such a number was compared with itself, and the
 example above was accepted again. An audit of `0.10.0rc13` found it. The right
 polynomial for the whole generator is not enough. SymPy reads the polynomials
 inside it when it writes an element of the field as an expression.
+
+*Extended in work package 19.1 of milestone 0.10.* The last clause of the list and
+the paragraph below it were added. Two numbers with the same root are equal for
+SymPy, also if they hold different polynomials, and its cache returns one for the
+other. Work package 18.1 closed this for the normal form of a value only. A step
+writes its data as an expression and reads it back. So with a wrong number made
+elsewhere in the process, the translation by `sqrt(79) - 1` was the identity, and
+a wrong target verified. This was so for five kinds of steps. An audit of
+`0.10.0rc14` found it, and proposed to read the coefficients by their root at each
+place. Two ways through a factor were not among these places. Without such a number
+in any expression there is nothing for the cache to exchange. Over `EX` the
+coefficient that `from_ring()` is given can be wrong already, so it is refused.
+`docs/errata.md` records the defect.
 
 **MAP-6 — The domain of a composition comes from the domains of the two maps.
 [0.10]** `compose` needs both maps over one coefficient domain. If they are over

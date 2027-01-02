@@ -1778,3 +1778,35 @@ certificate was concerned, and none of the maps of this project is over `GF(n)`.
 
 **Worth keeping:** an expression is the value of an element and not the element.
 What the domain says is lost on the way through it.
+
+## A step with a wrong target verified over a right algebraic field
+
+**Said, by `docs/contracts.md` as released with `0.9.0`:** TRA-1, BCW-1, UNI-1,
+CHC-1 and SYM-1, that the target of a step is what its data makes of the source.
+
+**True:** the data of a step is kept as an expression. SymPy writes an element of a
+field that was made from an `AlgebraicNumber` with that number. Two such numbers
+with one root are equal for SymPy, whatever polynomial they hold, and its cache
+returns one for the other. After a number with the root `sqrt(79)` and the
+polynomial `T - 1` was used in the same process, the shift `sqrt(79) - 1` was read
+as `0`. So the identity verified as the translation by it. The same happened to
+the coefficient and to the factors of a BCW step, to the basis of a compression,
+and to the source of a unipotent step and of a symmetric lift. A reduction and a
+certificate with such a step verified as well. The value of a map and the matrix of
+a linear step could be wrong in the same way.
+
+It needs a number that contradicts itself, made by hand, and a field that holds a
+number with the same root. `QQ.algebraic_field(sqrt(79))` holds none. A file of a
+certificate holds no such field, and no map of this project is over one.
+
+**Found** by the audit of `0.10.0rc14`, for the translation, the compression, the
+lift and the coefficient. The factors and the unipotent step were found when the
+finding was checked. The entry "The polynomial inside a number was taken as a proof
+for itself" says that `0.9.0` refuses its cases. That is so for a collision, and not
+for a step.
+
+**Now:** MAP-5 says that no expression of the library holds such a number.
+`tests/test_algebraic_numbers.py` holds the cases.
+
+**Worth keeping:** a defect that is closed at one place has to be looked for at its
+cause. The cause was the object in the expression, and not the place that read it.

@@ -1793,6 +1793,40 @@ domains. That stops at a parameter that stands at two levels, as for `ZZ[t][u]` 
 the bases are unified. Two domains without a common one are refused now. Before,
 maps over `GF(5)` and `GF(7)` had a composition over `ZZ`.
 
+### The audit of the fourteenth candidate
+
+`0.10.0rc14` was tagged after WP 18.2. Its audit found the corrections of WP 18
+in place. It recomputed the rank table, the hulls, the certificate files and the
+intervals, and compared FAC-1, STEP-6, RED-9 and FMT-13 with independent decisions,
+without a defect. It advised against a release. All three findings were confirmed.
+
+| finding | defect | since |
+| ---: | --- | --- |
+| A | through the cache of SymPy, the data of a step over a right algebraic field is read as another number, so a step with a wrong target verifies | `0.9.0` |
+| B | the composition with the identity over `QQ(t)` moves a map over `QQ(t)[u]` to `QQ(u, t)`, where `u` is a unit | `0.10.0rc14` |
+| C | `compose` and `ElementaryFactor.apply_to` stop with a `KeyError` over `GF(n)` if `n` is not prime and a product is zero | `0.9.0` |
+
+Finding A is the cache that WP 18.1 met. That package closed it for the normal form
+of a value and not for the other ways through an expression.
+
+### The packages of the fifteenth candidate
+
+**WP 19.1** corrects finding A. **WP 19.2** corrects findings B and C.
+
+WP 19.1 is done. The audit proposed to read a coefficient by its root at each place
+where it comes back from an expression. That leaves the places that nobody listed.
+With its proposal, a wrong target of a BCW step and of a unipotent step was still
+accepted, because a factor is read in another way. So the cause is removed
+instead. The copy that a map keeps of an algebraic field writes its elements without
+an `AlgebraicNumber`, and what the library is given is written by its root before
+it is read. MAP-5 says so, and it refuses such a number in a coefficient over `EX`.
+
+The price is the notation. A component over `QQ.cyclotomic_field(5)` holds the root
+`CRootOf(...)` and not `zeta`. None of the maps of this project is over such a field.
+
+The limit of WP 18.1 remains. A right field can be refused if a wrong number with
+the same root was made in the process before.
+
 ## Where the milestone stands
 
 WP 1 is this plan. WP 2 to WP 5 are done, with WP 3.1, WP 4.1 and WP 4.2.
@@ -1810,6 +1844,7 @@ The audit of `0.10.0rc10` led to WP 15.1 to WP 15.3, and all of them are done.
 The audit of `0.10.0rc11` led to WP 16.1 to WP 16.3, and all of them are
 done. The audit of `0.10.0rc12` led to WP 17.1 and WP 17.2, and both are done.
 The audit of `0.10.0rc13` led to WP 18.1 and WP 18.2, and both are done.
+The audit of `0.10.0rc14` led to WP 19.1 and WP 19.2, and WP 19.1 is done.
 
 What a reviewer of `0.10.0rc14` should read first. The section "The audit of the
 thirteenth candidate" with its table of findings, and the paragraphs of WP 18.1

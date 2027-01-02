@@ -44,7 +44,7 @@ They ask today's question of today's code. Every one of them should report
 ``tests/test_scripts.py`` checks that every fragment still matches the code it
 aims at.
 
-The set holds 263 probes. That sentence is held against ``PROBES`` by
+The set holds 270 probes. That sentence is held against ``PROBES`` by
 ``tests/test_scripts.py``, which is the only reason to write a number here at
 all. Until ``0.7.0rc11`` this paragraph carried a running total instead, one
 audit's addition at a time, and an audit of ``0.7.0rc10`` found it one too
@@ -1115,6 +1115,62 @@ PROBES: tuple[Probe, ...] = (
     ),
     Probe(
         "MAP-5",
+        "an algebraic field keeps the conversions of SymPy",
+        "src/kellermap/polynomial_map.py",
+        "    if domain.is_AlgebraicField:\n        return _written_by_roots(domain)\n",
+        "",
+    ),
+    Probe(
+        "MAP-5",
+        "an element is written with the number in the generator",
+        "src/kellermap/polynomial_map.py",
+        "    copied.to_sympy = plain.to_sympy\n",
+        "",
+    ),
+    Probe(
+        "MAP-5",
+        "the data of a step is read with its number",
+        "src/kellermap/polynomial_map.py",
+        "partial(_from_written, plain)",
+        "plain.from_sympy",
+    ),
+    Probe(
+        "MAP-5",
+        "the constructor takes the components with their numbers",
+        "src/kellermap/polynomial_map.py",
+        "        components_tuple = tuple(map(written_out, components_tuple))\n",
+        "",
+    ),
+    Probe(
+        "MAP-5",
+        "a coefficient is read with its number",
+        "src/kellermap/polynomial_map.py",
+        "ring.domain.from_sympy(written_out(value))",
+        "ring.domain.from_sympy(value)",
+    ),
+    Probe(
+        "MAP-5",
+        "a polynomial is read with its numbers",
+        "src/kellermap/polynomial_map.py",
+        "ring.from_expr(written_out(expression))",
+        "ring.from_expr(expression)",
+    ),
+    Probe(
+        "MAP-5",
+        "a number is substituted into a map",
+        "src/kellermap/polynomial_map.py",
+        "written_out(argument) if isinstance(argument, sp.Expr) else argument",
+        "argument",
+    ),
+    Probe(
+        "MAP-5",
+        "a coefficient over EX may hold a number",
+        "src/kellermap/polynomial_map.py",
+        "        value.has(sp.AlgebraicNumber) for",
+        "        False for",
+    ),
+    Probe(
+        "MAP-5",
         "an algebraic coefficient may be not reduced",
         "src/kellermap/polynomial_map.py",
         "    elif len(value.to_list()) >= len(modulus):",
@@ -1190,13 +1246,6 @@ PROBES: tuple[Probe, ...] = (
         "src/kellermap/polynomial_map.py",
         "(domain.is_FractionField or _has_fractions(domain.dom))",
         "domain.is_FractionField",
-    ),
-    Probe(
-        "MAP-6",
-        "a number is moved to another domain with its polynomial",
-        "src/kellermap/polynomial_map.py",
-        "target.from_sympy(written_out(source.to_sympy(coefficient)))",
-        "target.from_sympy(source.to_sympy(coefficient))",
     ),
     Probe(
         "MAP-6",
